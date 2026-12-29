@@ -92,6 +92,31 @@ private fun WebScenesManagerCard(activity: MainActivity) {
                 }
             }
 
+            val activeScene = WebSceneStore.activeItem(webState)
+            if (activeScene != null) {
+                val posOptions = listOf(
+                    WebSceneItem.CLOCK_AUTO to AppLang.t("Auto", "Auto"),
+                    WebSceneItem.CLOCK_TOP to AppLang.t("Oben", "Top"),
+                    WebSceneItem.CLOCK_CENTER to AppLang.t("Mitte", "Center"),
+                    WebSceneItem.CLOCK_BOTTOM to AppLang.t("Unten", "Bottom"),
+                    WebSceneItem.CLOCK_OFF to AppLang.t("Aus", "Off"),
+                )
+                val currentPos = WebSceneStore.effectiveClockPos(webState, activeScene)
+                val selectedIdx = posOptions.indexOfFirst { it.first == currentPos }.coerceAtLeast(0)
+                MiuixPillsRow(
+                    label = AppLang.t("Uhr über „${activeScene.title}“", "Clock over “${activeScene.title}”"),
+                    subtitle = AppLang.t(
+                        "Nutzt Schrift, Farbe, Größe & Position aus dem Uhr-Tab",
+                        "Uses font, color, size & position from the Clock tab",
+                    ),
+                    options = posOptions.map { it.second },
+                    selectedIndex = selectedIdx,
+                    onSelect = { idx ->
+                        activity.setWebSceneClockPos(activeScene.id, posOptions[idx].first)
+                    },
+                )
+            }
+
             if (webState.customItems.isNotEmpty()) {
                 Text(
                     text = AppLang.t("Gespeicherte Webseiten & Server", "Saved Websites & Servers"),
@@ -277,6 +302,16 @@ private fun WebSceneEditorDialog(
         mutableIntStateOf(opts.indexOf(initial.reloadSec).coerceAtLeast(0))
     }
     var safeArea by remember(initial) { mutableStateOf(initial.safeArea) }
+    val clockValues = listOf(
+        WebSceneItem.CLOCK_AUTO,
+        WebSceneItem.CLOCK_TOP,
+        WebSceneItem.CLOCK_CENTER,
+        WebSceneItem.CLOCK_BOTTOM,
+        WebSceneItem.CLOCK_OFF,
+    )
+    var clockIdx by remember(initial) {
+        mutableIntStateOf(clockValues.indexOf(initial.clockPos).coerceAtLeast(0))
+    }
 
     val scaleValues = listOf(0, 60, 75, 85, 100)
     val optValues = listOf(WebSceneItem.OPT_SOFT, WebSceneItem.OPT_FOCUS, WebSceneItem.OPT_OFF)
@@ -367,6 +402,19 @@ private fun WebSceneEditorDialog(
                 onSelect = { reloadIdx = it },
             )
 
+            MiuixPillsRow(
+                label = AppLang.t("Uhr-Position", "Clock position"),
+                options = listOf(
+                    AppLang.t("Auto", "Auto"),
+                    AppLang.t("Oben", "Top"),
+                    AppLang.t("Mitte", "Center"),
+                    AppLang.t("Unten", "Bottom"),
+                    AppLang.t("Aus", "Off"),
+                ),
+                selectedIndex = clockIdx,
+                onSelect = { clockIdx = it },
+            )
+
             MiuixSwitchRow(
                 title = AppLang.t("Kamera-Safe-Area", "Camera safe area"),
                 summary = AppLang.t(
@@ -400,6 +448,7 @@ private fun WebSceneEditorDialog(
                                     optMode = optValues[optIdx],
                                     reloadSec = reloadValues[reloadIdx],
                                     safeArea = safeArea,
+                                    clockPos = clockValues[clockIdx],
                                 ),
                             )
                         }
