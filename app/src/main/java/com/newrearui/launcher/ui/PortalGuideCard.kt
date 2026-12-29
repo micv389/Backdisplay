@@ -101,7 +101,7 @@ object PortalGuideCard {
         val builder = Modal.builder(activity)
             .setTitle("How to use the portal")
             .setView(ScrollView(activity).apply { addView(column) })
-            .setPositiveButton("Done", null)
+            .setPositiveButton(AppLang.t("Fertig", "Done"), null)
         if (onTile != null) builder.setNeutralButton("Add the tile") { _, _ -> onTile() }
         Modal.show(builder)
     }
