@@ -42,6 +42,7 @@ import com.newrearui.launcher.rear.RearActivity
 import com.newrearui.launcher.rear.RearDialView
 import com.newrearui.launcher.rear.RearDensity
 import com.newrearui.launcher.rear.ShizukuBridge
+import rikka.shizuku.Shizuku
 import com.newrearui.launcher.service.Graph
 import com.newrearui.launcher.service.PortalAppsLoader
 import com.newrearui.launcher.service.UpdateCheck
@@ -111,6 +112,16 @@ class MainActivity : ComponentActivity() {
     private var portalPreviewContent: PortalPreviewContent? = null
     private var portalPreviewJob: Job? = null
     private var updateCheckJob: Job? = null
+    private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
+        if (grantResult == PackageManager.PERMISSION_GRANTED) {
+            graph.bridge.bind()
+            autoGrantNotificationAccessViaShizuku(silent = true)
+        }
+        runOnUiThread {
+            refreshStatus()
+            buildSetupRows(autoOpen = false)
+        }
+    }
 
     private data class PortalPreviewContent(
         val packages: List<String>,
@@ -165,6 +176,10 @@ class MainActivity : ComponentActivity() {
             continueOnboarding()
         }
 
+        runCatching { Shizuku.addRequestPermissionResultListener(shizukuPermissionListener) }
+        if (graph.bridge.status().ready && !Setup.notificationAccess(this)) {
+            autoGrantNotificationAccessViaShizuku(silent = true)
+        }
         UpdateCheck.ensureNotificationChannel(this)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -212,7 +227,14 @@ class MainActivity : ComponentActivity() {
         val resumeCfg = ConfigStore(this).load()
         loadPortalPreview(resumeCfg.portalApps, resumeCfg.portalOnlySelected, again = true)
 
-        if (graph.bridge.status().granted) graph.bridge.bind()
+        if (graph.bridge.status().granted) {
+            graph.bridge.bind()
+            if (!Setup.notificationAccess(this)) {
+                autoGrantNotificationAccessViaShizuku(silent = true)
+            }
+        }
+        uiWebSceneState.value = WebSceneStore.load(this)
+        refreshPreview()
         refreshStatus()
         buildSetupRows(autoOpen = false)
         checkForUpdates()
@@ -238,14 +260,22 @@ class MainActivity : ComponentActivity() {
 
     internal fun setActiveWebScene(id: String?) {
         uiWebSceneState.value = WebSceneStore.setActive(this, id)
+        refreshPreview()
     }
 
     internal fun saveWebScene(item: WebSceneItem, activate: Boolean = true) {
         uiWebSceneState.value = WebSceneStore.upsertCustom(this, item, activate = activate)
+        refreshPreview()
     }
 
     internal fun deleteWebScene(id: String) {
         uiWebSceneState.value = WebSceneStore.deleteCustom(this, id)
+        refreshPreview()
+    }
+
+    internal fun setWebSceneClockPos(sceneId: String, pos: String) {
+        uiWebSceneState.value = WebSceneStore.setClockPos(this, sceneId, pos)
+        refreshPreview()
     }
 
     internal fun dismissUpdateBanner(tag: String) {
@@ -268,6 +298,8 @@ class MainActivity : ComponentActivity() {
         fakeNotifHandler.removeCallbacksAndMessages(null)
         geocodeJob?.cancel()
         imageImportJob?.cancel()
+        runCatching { Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener) }
+        previewView?.releaseWebPreview()
         previewBound = false
         runCatching { unregisterReceiver(previewRelay) }
         super.onDestroy()
@@ -388,6 +420,7 @@ class MainActivity : ComponentActivity() {
                 addAction(RearActivity.ACTION_NOTIFICATION)
                 addAction(RearActivity.ACTION_MEDIA)
                 addAction(RearActivity.ACTION_MIRROR)
+                addAction(RearActivity.ACTION_WEB_SCENE)
             },
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
@@ -411,6 +444,9 @@ class MainActivity : ComponentActivity() {
         preview.config = config
         preview.state = PanelState.EMPTY
         preview.weather = WeatherPoll.readingFor(config)
+        val webState = uiWebSceneState.value
+        val activeWeb = WebSceneStore.activeItem(webState)
+        preview.setWebScene(activeWeb, WebSceneStore.effectiveClockPos(webState, activeWeb))
         applyTabToPreview(preview, currentTab)
         loadPortalPreview(config.portalApps, config.portalOnlySelected)
     }
@@ -495,6 +531,8 @@ class MainActivity : ComponentActivity() {
             applyExplicitSurface(preview, override)
             return
         }
+        val showWebOnTab = (tab == TAB_GENERAL || tab == TAB_SCREENS || tab == TAB_INFO) && !uiPreviewSelector.value
+        preview.setWebSceneHidden(!showWebOnTab)
         when (tab) {
             TAB_SCREENS -> {
                 preview.forceClock(false)
@@ -565,6 +603,7 @@ class MainActivity : ComponentActivity() {
 
     private fun applyExplicitSurface(preview: PanelPreviewView, surface: Int) {
         preview.selector(false)
+        preview.setWebSceneHidden(surface != PREVIEW_CLOCK)
         preview.forceClock(surface == PREVIEW_CLOCK || surface == PREVIEW_AOD)
         when (surface) {
             PREVIEW_CLOCK -> {
@@ -667,6 +706,10 @@ class MainActivity : ComponentActivity() {
                     ),
                     dim = intent.getBooleanExtra(RearActivity.EXTRA_MIRROR_DIM, false),
                 )
+                RearActivity.ACTION_WEB_SCENE -> {
+                    uiWebSceneState.value = WebSceneStore.load(this@MainActivity)
+                    refreshPreview()
+                }
                 RearActivity.ACTION_MEDIA -> preview.showMedia(
                     intent.getBooleanExtra(RearActivity.EXTRA_MEDIA_ACTIVE, false),
                     intent.getStringExtra(RearActivity.EXTRA_MEDIA_TITLE).orEmpty(),
@@ -816,6 +859,14 @@ class MainActivity : ComponentActivity() {
             toast(AppLang.t("Starte zuerst Shizuku – eine Zeile darüber", "Start Shizuku first — the row above"))
             return
         }
+        if (step.kind == Setup.Kind.NOTIFICATIONS) {
+            activeDialog.value = ActiveDialog.PrivacyDisclosure(
+                access = Privacy.Access.NOTIFICATIONS,
+                next = step.next,
+                onConfirm = { grantNotificationAccessSmartPub() },
+            )
+            return
+        }
         val access = step.access
         if (access == null) {
             go()
@@ -830,21 +881,62 @@ class MainActivity : ComponentActivity() {
 
     internal fun askNotificationAccessPub(feature: String, declined: () -> Unit) {
         if (Setup.notificationAccess(this)) return
+        val viaShizuku = graph.bridge.status().ready
         activeDialog.value = ActiveDialog.PrivacyDisclosure(
             access = Privacy.Access.NOTIFICATIONS,
             lead = AppLang.t("$feature benötigt Androids Benachrichtigungszugriff.", "$feature needs Android's notification access."),
-            next = AppLang.t("Erlaube den Zugriff für diese App auf dem nächsten Bildschirm.", "Allow it for this app on the next screen."),
+            next = if (viaShizuku) {
+                AppLang.t("Backdisplay schaltet den Zugriff direkt über Shizuku frei.", "Backdisplay will grant access directly via Shizuku.")
+            } else {
+                AppLang.t("Erlaube den Zugriff für diese App auf dem nächsten Bildschirm.", "Allow it for this app on the next screen.")
+            },
             onCancel = declined,
-            onConfirm = { openNotificationAccess() },
+            onConfirm = { grantNotificationAccessSmartPub() },
         )
     }
 
     internal fun discloseNotificationAccessPub() {
+        val viaShizuku = graph.bridge.status().ready
         activeDialog.value = ActiveDialog.PrivacyDisclosure(
             access = Privacy.Access.NOTIFICATIONS,
-            next = AppLang.t("Erlaube den Zugriff für diese App auf dem nächsten Bildschirm.", "Allow it for this app on the next screen."),
-            onConfirm = { openNotificationAccess() },
+            next = if (viaShizuku) {
+                AppLang.t("Backdisplay schaltet den Zugriff direkt über Shizuku frei.", "Backdisplay will grant access directly via Shizuku.")
+            } else {
+                AppLang.t("Erlaube den Zugriff für diese App auf dem nächsten Bildschirm.", "Allow it for this app on the next screen.")
+            },
+            onConfirm = { grantNotificationAccessSmartPub() },
         )
+    }
+
+    private fun autoGrantNotificationAccessViaShizuku(silent: Boolean) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val ok = graph.bridge.grantNotificationAccess()
+            val active = ok || Setup.notificationAccess(this@MainActivity)
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
+                uiHasNotificationAccess.value = Setup.notificationAccess(this@MainActivity)
+                buildSetupRows(autoOpen = false)
+                if (active && !silent) {
+                    toast(AppLang.t("Benachrichtigungszugriff über Shizuku aktiviert", "Notification access enabled via Shizuku"))
+                } else if (!active && !silent) {
+                    openNotificationAccess()
+                }
+            }
+        }
+    }
+
+    internal fun grantNotificationAccessSmartPub() {
+        if (Setup.notificationAccess(this)) {
+            uiHasNotificationAccess.value = true
+            buildSetupRows(autoOpen = false)
+            return
+        }
+        if (graph.bridge.status().ready) {
+            toast(AppLang.t("Aktiviere Benachrichtigungszugriff über Shizuku…", "Enabling notification access via Shizuku…"))
+            autoGrantNotificationAccessViaShizuku(silent = false)
+        } else {
+            openNotificationAccess()
+        }
     }
 
     private fun openNotificationAccess() {
