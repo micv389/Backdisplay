@@ -1,5 +1,6 @@
 package com.newrearui.launcher.ui
 
+import com.newrearui.launcher.data.AppLang
 import android.Manifest
 import android.app.KeyguardManager
 import android.content.Intent
@@ -290,7 +291,7 @@ class FaceSetupActivity : ComponentActivity() {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            MiuixButton(if (camera == null) AppLang.t("Fertig", "Done") else "Cancel", { finish() },
+            MiuixButton(if (camera == null) AppLang.t("Fertig", "Done") else AppLang.t("Abbrechen", "Cancel"), { finish() },
                 enabled = !saving, modifier = Modifier.fillMaxWidth())
         }
     }
