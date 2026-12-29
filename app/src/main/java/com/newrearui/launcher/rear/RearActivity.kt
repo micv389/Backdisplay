@@ -491,6 +491,26 @@ class RearActivity : Activity() {
     private lateinit var dial: RearDialView
     private lateinit var panelContainer: FrameLayout
     private lateinit var webOverlay: WebSceneOverlayView
+    private lateinit var sceneSwitcher: RearSceneSwitcherOverlay
+    private var webLongPressArmed = false
+    private var webDownRawX = 0f
+    private var webDownRawY = 0f
+    private val webLongPressTask = Runnable {
+        if (!webLongPressArmed || inAod || covered || calibrating || dial.isLocked || !::sceneSwitcher.isInitialized) {
+            webLongPressArmed = false
+            return@Runnable
+        }
+        webLongPressArmed = false
+        panelContainer.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        // Cancel ongoing WebView touch cleanly so no stray click fires.
+        val cancelEv = MotionEvent.obtain(
+            SystemClock.uptimeMillis(), SystemClock.uptimeMillis(),
+            MotionEvent.ACTION_CANCEL, 0f, 0f, 0,
+        )
+        runCatching { webOverlay.dispatchTouchEvent(cancelEv) }
+        cancelEv.recycle()
+        openRearSceneSwitcher()
+    }
     private var cameraSwipe: CameraSwipe? = null
 
     /** Between onStart and onStop — stopped behind a guest, the sleep timer stands down. */
@@ -744,6 +764,7 @@ class RearActivity : Activity() {
                     .putExtra(EXTRA_MAIN_SCREEN, screenId),
             )
         }
+        dial.onLongPressMainScreen = { openRearSceneSwitcher() }
         // Same shape, same reason: the session lives in the main process, so a press
         // here is a message rather than an action. The panel does NOT optimistically
         // flip its own play/pause glyph on the way out — the player answers with a real
@@ -913,9 +934,28 @@ class RearActivity : Activity() {
             armSleep()
         }
         webOverlay = WebSceneOverlayView(this)
+        sceneSwitcher = RearSceneSwitcherOverlay(
+            context = this,
+            onPickMainScreen = { screenId ->
+                WebSceneStore.setActive(this, null)
+                refreshWebScene()
+                dial.config = dial.config.copy(activeMainScreen = screenId)
+                sendBroadcast(
+                    Intent(ACTION_MAIN_SCREEN_SELECTED)
+                        .setPackage(packageName)
+                        .putExtra(EXTRA_MAIN_SCREEN, screenId),
+                )
+            },
+            onPickWebScene = { sceneId ->
+                WebSceneStore.setActive(this, sceneId)
+                refreshWebScene()
+            },
+            onClosed = { armSleep() },
+        )
         panelContainer = FrameLayout(this).apply {
             addView(dial, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(webOverlay, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(sceneSwitcher, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
         setContentView(panelContainer)
         cameraSwipe = CameraSwipe(
@@ -1007,6 +1047,7 @@ class RearActivity : Activity() {
             val mediaEnabled = decoded.config.showMedia &&
                 (!dial.config.showMedia || (dial.config.demoMode && !decoded.config.demoMode))
             dial.config = decoded.config
+            if (::webOverlay.isInitialized) webOverlay.applyConfig(decoded.config)
             dial.state = decoded.state
             dial.weather = decoded.weather
             // A paused player may never send another update. Ask after the receiver
@@ -1242,6 +1283,39 @@ class RearActivity : Activity() {
                 )
             ) holdScreen(true)
             armSleep()
+        }
+        // Handle touches for the unified RearSceneSwitcherOverlay in real display pixels first.
+        if (::sceneSwitcher.isInitialized && sceneSwitcher.isOpen) {
+            window.decorView.removeCallbacks(webLongPressTask)
+            webLongPressArmed = false
+            return sceneSwitcher.dispatchTouchEvent(ev)
+        }
+        // When an HTML/Web scene is actively shown on the unlocked awake rear screen,
+        // preserve raw display coordinates for the WebView while supporting 450ms hold-to-switch & double-tap sleep.
+        if (::webOverlay.isInitialized && webOverlay.visibility == android.view.View.VISIBLE && !inAod && !calibrating && !dial.isLocked) {
+            val panelW = panelContainer.width.takeIf { it > 0 } ?: Panel.WIDTH
+            val cutoutPx = (Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()) * panelW
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    window.decorView.removeCallbacks(webLongPressTask)
+                    webDownRawX = ev.x
+                    webDownRawY = ev.y
+                    webLongPressArmed = ev.x >= cutoutPx
+                    if (webLongPressArmed) window.decorView.postDelayed(webLongPressTask, 450L)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (webLongPressArmed && kotlin.math.hypot((ev.x - webDownRawX).toDouble(), (ev.y - webDownRawY).toDouble()) > 26.0) {
+                        webLongPressArmed = false
+                        window.decorView.removeCallbacks(webLongPressTask)
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    webLongPressArmed = false
+                    window.decorView.removeCallbacks(webLongPressTask)
+                }
+            }
+            if (systemDoubleTapTakenOver) doubleTaps.onTouchEvent(ev)
+            return super.dispatchTouchEvent(ev)
         }
         dial.toPanel(ev) // real pixels into panel units — the Pro Max's display is larger
         if (aodActiveOrPeek && inAod && dial.isLocked && !aodSleepRequested) {
@@ -2043,7 +2117,10 @@ class RearActivity : Activity() {
         intent ?: return
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
-        if (level >= 0) batteryPercent = (level * 100) / scale
+        if (level >= 0) {
+            batteryPercent = (level * 100) / scale
+            if (::webOverlay.isInitialized) webOverlay.setBatteryPercent(batteryPercent)
+        }
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         batteryCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
             status == BatteryManager.BATTERY_STATUS_FULL
@@ -2667,6 +2744,9 @@ class RearActivity : Activity() {
         cameraSwipe?.pause()
         super.onPause()
         panelResumed = false
+        window.decorView.removeCallbacks(webLongPressTask)
+        webLongPressArmed = false
+        if (::sceneSwitcher.isInitialized) sceneSwitcher.close()
         if (::webOverlay.isInitialized) webOverlay.setDisplayActive(false)
         window.decorView.removeCallbacks(evictIfStranded)
     }
@@ -2716,10 +2796,18 @@ class RearActivity : Activity() {
         super.onDestroy()
     }
 
+    private fun openRearSceneSwitcher() {
+        if (!::sceneSwitcher.isInitialized || inAod || calibrating || covered || dial.isLocked) return
+        sceneSwitcher.open(dial.config.activeMainScreen)
+    }
+
     private fun refreshWebScene() {
         if (!::webOverlay.isInitialized) return
-        val active = WebSceneStore.activeItem(this)
-        webOverlay.applyScene(active)
+        val state = WebSceneStore.load(this)
+        val active = WebSceneStore.activeItem(state)
+        webOverlay.applyConfig(dial.config)
+        webOverlay.setBatteryPercent(batteryPercent)
+        webOverlay.applyScene(active, WebSceneStore.effectiveClockPos(state, active))
         webOverlay.setSystemHidden(calibrating || inAod || covered)
         webOverlay.setDisplayActive(panelResumed && dial.displayAwake)
     }
