@@ -1,5 +1,6 @@
 package com.newrearui.launcher.ui
 
+import com.newrearui.launcher.data.AppLang
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -37,7 +38,7 @@ internal fun MiuixClockProfiles(activity: MainActivity, config: PanelConfig) {
     LaunchedEffect(profiles.active, profiles.entries.size) {
         row.animateScrollToItem(profiles.active)
     }
-    MiuixSectionCard(title = "Clock profiles") {
+    MiuixSectionCard(title = AppLang.t("Uhr-Profile", "Clock profiles")) {
         LazyRow(
             state = row,
             modifier = Modifier.fillMaxWidth().selectableGroup(),
@@ -63,7 +64,7 @@ internal fun MiuixClockProfiles(activity: MainActivity, config: PanelConfig) {
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
-                        text = if (active) "Active · $style" else style, color = ink, fontSize = 12.sp,
+                        text = if (active) AppLang.t("Aktiv · $style", "Active · $style") else style, color = ink, fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
@@ -71,7 +72,7 @@ internal fun MiuixClockProfiles(activity: MainActivity, config: PanelConfig) {
                         color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = entry.description.ifEmpty { if (active) "Changes save automatically" else "Tap to switch" },
+                        text = entry.description.ifEmpty { if (active) AppLang.t("Änderungen werden automatisch gespeichert", "Changes save automatically") else AppLang.t("Zum Wechseln tippen", "Tap to switch") },
                         fontSize = 13.sp, color = colors.onSurfaceVariantSummary,
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
@@ -82,9 +83,9 @@ internal fun MiuixClockProfiles(activity: MainActivity, config: PanelConfig) {
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            MiuixButton("Edit profile", { editing = profiles.active }, modifier = Modifier.weight(1f))
+            MiuixButton(AppLang.t("Profil bearbeiten", "Edit profile"), { editing = profiles.active }, modifier = Modifier.weight(1f))
             MiuixButton(
-                "New profile", { editing = -1 }, modifier = Modifier.weight(1f),
+                AppLang.t("Neues Profil", "New profile"), { editing = -1 }, modifier = Modifier.weight(1f),
                 primary = true, enabled = profiles.entries.size < ClockProfiles.LIMIT,
             )
         }
@@ -107,9 +108,9 @@ private fun ClockProfileDialog(activity: MainActivity, profiles: ClockProfiles, 
     val available = profiles.nameAvailable(name, index)
     if (confirming && entry != null) {
         MiuixConfirmDialog(
-            title = "Delete profile?",
-            message = "“${entry.name}” and its clock settings will be deleted.",
-            confirmText = "Delete", danger = true, onCancel = { confirming = false },
+            title = AppLang.t("Profil löschen?", "Delete profile?"),
+            message = AppLang.t("„${entry.name}“ und die zugehörigen Uhr-Einstellungen werden gelöscht.", "“${entry.name}” and its clock settings will be deleted."),
+            confirmText = AppLang.t("Löschen", "Delete"), danger = true, onCancel = { confirming = false },
             onConfirm = {
                 activity.writeConfig { it.removeClockProfile(index) }
                 dismiss()
@@ -118,13 +119,13 @@ private fun ClockProfileDialog(activity: MainActivity, profiles: ClockProfiles, 
         return
     }
     MiuixDialogShell(
-        title = if (creating) "New clock profile" else "Edit clock profile",
+        title = if (creating) AppLang.t("Neues Uhr-Profil", "New clock profile") else AppLang.t("Uhr-Profil bearbeiten", "Edit clock profile"),
         onDismiss = dismiss,
         buttons = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MiuixButton("Cancel", dismiss, modifier = Modifier.weight(1f))
+                MiuixButton(AppLang.t("Abbrechen", "Cancel"), dismiss, modifier = Modifier.weight(1f))
                 MiuixButton(
-                    text = if (creating) "Create" else "Save",
+                    text = if (creating) AppLang.t("Erstellen", "Create") else AppLang.t("Speichern", "Save"),
                     modifier = Modifier.weight(1f), enabled = available, primary = true,
                     onClick = {
                         activity.writeConfig {
@@ -138,23 +139,23 @@ private fun ClockProfileDialog(activity: MainActivity, profiles: ClockProfiles, 
         },
     ) {
         if (creating) Text(
-            "Start with a copy of “${profiles.entries[profiles.active].name}”. Changes will save to the new profile.",
+            AppLang.t("Startet als Kopie von „${profiles.entries[profiles.active].name}“. Änderungen werden im neuen Profil gespeichert.", "Start with a copy of “${profiles.entries[profiles.active].name}”. Changes will save to the new profile."),
             color = colors.onSurfaceVariantSummary, fontSize = 14.sp,
         )
         TextField(
-            value = name, label = "Profile name", singleLine = true, modifier = Modifier.fillMaxWidth(),
+            value = name, label = AppLang.t("Profilname", "Profile name"), singleLine = true, modifier = Modifier.fillMaxWidth(),
             onValueChange = { name = it.take(ClockProfiles.NAME_LIMIT) },
         )
         if (name.isNotBlank() && !available) {
-            Text("Choose a different name. This one is in use.", color = colors.primary, fontSize = 13.sp)
+            Text(AppLang.t("Bitte einen anderen Namen wählen – dieser ist bereits vergeben.", "Choose a different name. This one is in use."), color = colors.primary, fontSize = 13.sp)
         }
         TextField(
-            value = description, label = "Description (optional)", singleLine = false,
+            value = description, label = AppLang.t("Beschreibung (optional)", "Description (optional)"), singleLine = false,
             modifier = Modifier.fillMaxWidth().heightIn(max = 132.dp),
             onValueChange = { description = it.take(ClockProfiles.DESCRIPTION_LIMIT) },
         )
         if (!creating && profiles.entries.size > 1) {
-            MiuixButton("Delete profile", { confirming = true }, modifier = Modifier.fillMaxWidth(), danger = true)
+            MiuixButton(AppLang.t("Profil löschen", "Delete profile"), { confirming = true }, modifier = Modifier.fillMaxWidth(), danger = true)
         }
     }
 }
