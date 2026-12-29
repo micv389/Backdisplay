@@ -29,9 +29,15 @@ data class WebSceneItem(
         const val OPT_OFF = "off"
 
         const val CLOCK_AUTO = "auto"
+        const val CLOCK_TOP_LEFT = "top_left"
         const val CLOCK_TOP = "top"
+        const val CLOCK_TOP_RIGHT = "top_right"
+        const val CLOCK_CENTER_LEFT = "center_left"
         const val CLOCK_CENTER = "center"
+        const val CLOCK_CENTER_RIGHT = "center_right"
+        const val CLOCK_BOTTOM_LEFT = "bottom_left"
         const val CLOCK_BOTTOM = "bottom"
+        const val CLOCK_BOTTOM_RIGHT = "bottom_right"
         const val CLOCK_OFF = "off"
     }
 }
