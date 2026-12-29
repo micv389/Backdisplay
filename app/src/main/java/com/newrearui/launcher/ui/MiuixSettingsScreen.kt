@@ -953,19 +953,84 @@ private fun LazyListScope.creditsAndUpdateItems(activity: MainActivity) {
     val installedVersion = UpdateCheck.version(activity)
     val releaseLabel = release?.tag?.let(UpdateCheck::displayTag)
     val statusTitle = when {
-        update.checking -> "Checking for updates…"
-        update.error != null -> "Couldn't check for updates"
-        hasUpdate -> "Update available"
-        release != null || update.checked -> "You're up to date"
-        else -> "Updates"
+        update.checking -> AppLang.t("Suche nach Updates…", "Checking for updates…")
+        update.error != null -> AppLang.t("Update-Check fehlgeschlagen", "Couldn't check for updates")
+        hasUpdate -> AppLang.t("Update verfügbar", "Update available")
+        release != null || update.checked -> AppLang.t("Auf dem neuesten Stand", "You're up to date")
+        else -> AppLang.t("Updates", "Updates")
     }
     val statusDetail = when {
         update.checking -> null
         update.error != null -> update.error
-        hasUpdate -> "Version $releaseLabel available. You have $installedVersion."
-        release != null -> "Latest is $releaseLabel. You have $installedVersion."
-        update.checked -> "No newer version found."
-        else -> "Check GitHub Releases for a newer version."
+        hasUpdate -> AppLang.t("Version $releaseLabel verfügbar. Installiert: $installedVersion.", "Version $releaseLabel available. You have $installedVersion.")
+        release != null -> AppLang.t("Aktuellste Version: $releaseLabel. Installiert: $installedVersion.", "Latest is $releaseLabel. You have $installedVersion.")
+        update.checked -> AppLang.t("Keine neuere Version gefunden.", "No newer version found.")
+        else -> AppLang.t("Auf GitHub Releases nach einer neueren Version suchen.", "Check GitHub Releases for a newer version.")
+    }
+    if (hasUpdate && !update.isDismissed && release != null) {
+        item(key = "card_update_banner") {
+            val dark = isSystemInDarkTheme()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .clip(miuixShape(16.dp))
+                    .background(if (dark) Color(0xFF13263F) else Color(0xFFE5F0FF))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = AppLang.t(
+                            "Neue Version verfügbar: $releaseLabel",
+                            "New version available: $releaseLabel",
+                        ),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "×",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier
+                            .clickable { activity.dismissUpdateBanner(release.tag) }
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+                Text(
+                    text = AppLang.t(
+                        "Installiert: $installedVersion · Einmal wegdrückbar.",
+                        "Installed: $installedVersion · Dismissible.",
+                    ),
+                    fontSize = 12.5.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MiuixButton(
+                        text = AppLang.t("Release öffnen", "View release"),
+                        primary = true,
+                        onClick = { activity.openRelease(release) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    MiuixButton(
+                        text = AppLang.t("Ausblenden", "Dismiss"),
+                        primary = false,
+                        onClick = { activity.dismissUpdateBanner(release.tag) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
     }
     item(key = "card_credits") {
         val subtle = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -1033,7 +1098,7 @@ private fun LazyListScope.creditsAndUpdateItems(activity: MainActivity) {
         }
     }
     item(key = "card_updates") {
-        MiuixSectionCard(title = "Updates") {
+        MiuixSectionCard(title = AppLang.t("Updates", "Updates")) {
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1083,7 +1148,7 @@ private fun LazyListScope.creditsAndUpdateItems(activity: MainActivity) {
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 Text(
-                                    text = "Show full changelog",
+                                    text = AppLang.t("Vollständiges Changelog anzeigen", "Show full changelog"),
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MiuixTheme.colorScheme.onSurface,
@@ -1128,7 +1193,7 @@ private fun LazyListScope.creditsAndUpdateItems(activity: MainActivity) {
                                     },
                                 )
                                 MiuixButton(
-                                    text = "Close",
+                                    text = AppLang.t("Schließen", "Close"),
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = { showChangelog = false },
                                 )
@@ -1179,14 +1244,14 @@ private fun LazyListScope.creditsAndUpdateItems(activity: MainActivity) {
                         )
                     }
                     MiuixButton(
-                        text = "View release",
+                        text = AppLang.t("Release anzeigen", "View release"),
                         primary = true,
                         onClick = { activity.openRelease(release!!) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 MiuixButton(
-                    text = if (update.checking) "Checking…" else "Check for updates",
+                    text = if (update.checking) AppLang.t("Prüfe…", "Checking…") else AppLang.t("Nach Updates suchen", "Check for updates"),
                     enabled = !update.checking,
                     onClick = { activity.checkForUpdates(force = true) },
                     modifier = Modifier.fillMaxWidth(),
@@ -1200,7 +1265,7 @@ private fun LazyListScope.recoveryStatusItems(activity: MainActivity) {
     val status = activity.uiShizukuState.value
     if (!status.running || !status.granted || status.rearDisplayId < 0) {
         item(key = "card_recovery") {
-            MiuixSectionCard(title = "Rear display status") {
+            MiuixSectionCard(title = AppLang.t("Rückdisplay-Status", "Rear display status")) {
                 Column(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1301,9 +1366,9 @@ private fun LazyListScope.generalTabItems(
     }
 
     item(key = "general_security") {
-        MiuixSectionCard(title = "Security") {
+        MiuixSectionCard(title = AppLang.t("Sicherheit", "Security")) {
             MiuixArrowRow(
-                title = "Rear face unlock",
+                title = AppLang.t("Rückseiten-Gesichtsentsperrung", "Rear face unlock"),
                 summary = when {
                     !activity.uiFaceEnrolled.value -> "Look at the rear camera to unlock"
                     !activity.uiFaceCameraAllowed.value -> "Paused · Allow camera access to resume"
@@ -1315,7 +1380,7 @@ private fun LazyListScope.generalTabItems(
     }
 
     item(key = "general_look") {
-        MiuixSectionCard(title = "Appearance") {
+        MiuixSectionCard(title = AppLang.t("Darstellung", "Appearance")) {
             val themes = listOf(PanelTheme.GLASS, PanelTheme.MATERIAL_YOU, PanelTheme.MIUIX)
             MiuixPillsRow(
                 label = "Design",
@@ -3625,7 +3690,7 @@ private fun LazyListScope.mediaTabItems(activity: MainActivity) {
                             }
                         },
                     )
-                    MiuixArrowRow("How to use the media page") {
+                    MiuixArrowRow(AppLang.t("Medien-Seite verwenden", "How to use the media page")) {
                         activity.activeDialog.value = ActiveDialog.MediaHelp
                     }
                 }
