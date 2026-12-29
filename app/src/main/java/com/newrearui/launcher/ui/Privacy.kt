@@ -5,36 +5,30 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import com.newrearui.launcher.data.AppLang
 
 /**
- * What this app tells the user about their data, in one place: the notice shown once, the
- * link to the policy, and the few sentences said before each settings page or grant the
- * app sends them to.
- *
- * In one file rather than beside each button because these are promises, not labels. A
- * sentence about what is sent where has to stay true as the code changes, and a promise
- * scattered over a 2,000-line activity is one nobody re-reads when the code under it moves.
- * Anything here must match what the code does — the album in the lyrics request was left
- * out of the note under the switch once, and that is exactly the kind of drift this guards.
+ * What this app tells the user about their data, in one place (German & English).
  */
 object Privacy {
 
     /** Set this to your own published privacy-policy URL. */
     const val POLICY_URL = ""
 
-    /**
-     * The notice's version. Bump it when [NOTICE] changes in a way someone who has read the
-     * old one should see: an update that brings a new one shows it once more, and an update
-     * that leaves this alone does not. Stored as the last version seen, not a "seen" flag,
-     * so the first notice and every later one are the same mechanism.
-     */
     const val NOTICE_VERSION = 2
 
-    /**
-     * Short on purpose: what leaves the phone, what stays, and what is not there at all.
-     * The detail is in the policy, one button away.
-     */
-    const val NOTICE =
+    private const val NOTICE_DE =
+        "Was dein Handy verlässt:\n" +
+            "• Nur wenn du es aktivierst: Wetterdaten von Open-Meteo (der eingegebene Ort oder " +
+            "dein ungefährer Standort) und Songtexte von lrclib.net (Titel, Interpret, Album und Dauer).\n" +
+            "• Bei der Rückseiten-Gesichtsentsperrung kann Google ML Kit Geräte- und Installations-IDs " +
+            "sowie Diagnose- und Nutzungsdaten an Google senden.\n\n" +
+            "Was lokal bleibt: Benachrichtigungen auf dem Rückdisplay werden niemals gespeichert oder gesendet. " +
+            "Die Gesichtserkennung läuft lokal auf dem Gerät. Kamerabilder werden sofort verworfen und das " +
+            "verschlüsselte Gesichtsmuster ist von Backups ausgeschlossen. Du kannst es unter System → " +
+            "Rückseiten-Gesichtsentsperrung jederzeit löschen."
+
+    private const val NOTICE_EN =
         "What leaves your phone:\n" +
             "• Only if you turn them on: the weather, from Open-Meteo (the place you type, or " +
             "your approximate location), and lyrics, from lrclib.net (the song's name, artist, " +
@@ -43,31 +37,22 @@ object Privacy {
             "usage metrics and diagnostics to Google.\n\n" +
             "What stays on it: notifications shown on the back are never stored or sent. " +
             "Face matching happens on this phone. Camera frames are discarded and the " +
-            "encrypted face template is excluded from backups. Delete it in General → Rear face unlock."
+            "encrypted face template is excluded from backups. Delete it in System → Rear face unlock."
 
-    /**
-     * Its own preferences file, not the panel config: "Reset every setting" puts the config
-     * back to how it shipped, and having read the notice is not a setting.
-     */
+    val NOTICE: String
+        get() = AppLang.t(NOTICE_DE, NOTICE_EN)
+
     private const val PREFS = "privacy"
     private const val KEY_SEEN = "notice_version_seen"
 
-    /** Whether this install has not yet seen the notice as it now reads. */
     fun noticeDue(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_SEEN, 0) < NOTICE_VERSION
 
-    /**
-     * Shows the notice. Closing it any way at all — OK, Back, a tap beside it — counts as
-     * seen and runs [onDone]: it is information, not consent to anything, and a notice that
-     * cannot be closed would be one more dialog standing between someone and the setup it is
-     * in front of. "Privacy policy" opens the page and leaves the notice where it is, so
-     * coming back from the browser finds it still there to be closed.
-     */
     fun showNotice(context: Context, onDone: () -> Unit): AlertDialog {
         val dialog = Modal.show(Modal.builder(context)
-            .setTitle("Your privacy")
+            .setTitle(AppLang.t("Datenschutz", "Your privacy"))
             .setMessage(NOTICE)
-            .setNeutralButton("Privacy policy", null)   // rewired below so it does not close
+            .setNeutralButton(AppLang.t("Datenschutzerklärung", "Privacy policy"), null)
             .setPositiveButton("OK", null))
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener { openPolicy(context) }
         dialog.setOnDismissListener {
@@ -78,28 +63,40 @@ object Privacy {
         return dialog
     }
 
-    /** Open the distributor's privacy policy when one has been configured. */
     fun openPolicy(context: Context) {
         if (POLICY_URL.isBlank()) {
-            Toast.makeText(context, "No privacy policy URL configured", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                context,
+                AppLang.t("Keine Datenschutzerklärungs-URL hinterlegt", "No privacy policy URL configured"),
+                Toast.LENGTH_LONG,
+            ).show()
             return
         }
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(POLICY_URL))) }
-            .onFailure { Toast.makeText(context, "Could not open $POLICY_URL", Toast.LENGTH_LONG).show() }
+            .onFailure {
+                Toast.makeText(
+                    context,
+                    AppLang.t("Konnte $POLICY_URL nicht öffnen", "Could not open $POLICY_URL"),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
     }
 
-    /**
-     * What is said right before the app sends someone to a settings page or a grant: what
-     * that access is for, and what does and does not leave the phone because of it.
-     *
-     * One or two sentences each, and exact. "Nothing is sent" appears only where nothing
-     * is; where something is, it says what and to whom. The Shizuku text is the longest
-     * because it is the widest grant — shell rights — and a list of what they are used for
-     * is the only honest way to describe them.
-     */
-    enum class Access(val title: String, val text: String) {
+    enum class Access(
+        val titleDe: String,
+        val titleEn: String,
+        val textDe: String,
+        val textEn: String,
+    ) {
         NOTIFICATIONS(
+            "Benachrichtigungszugriff erlauben?",
             "Allow notification access?",
+            "Mit Benachrichtigungszugriff kann das Rückdisplay Hinweise anderer Apps anzeigen und die " +
+                "Medienwiedergabe steuern. Standardmäßig werden nur App-Name und Titel angezeigt – der " +
+                "Nachrichtentext nur, wenn du das einschaltest. Bedenke, dass das Rückdisplay nach außen " +
+                "zeigt; ist „Mit Front-Benachrichtigungen synchronisieren“ aktiv, löscht das Wegwischen " +
+                "hinten die Meldung auch vorn. Benachrichtigungen werden nie gespeichert oder versendet; " +
+                "Titelinfos werden nur für Songtexte gesendet, falls du diese aktivierst.",
             "With notification access the back can show other apps' notifications and control " +
                 "what is playing. It shows a notification's app and title — the message text " +
                 "only if you turn that on — and the back faces away from you, so people behind " +
@@ -108,7 +105,16 @@ object Privacy {
                 "off the phone; what is playing leaves it only for lyrics, if you turn them on.",
         ),
         SHIZUKU(
+            "Über Shizuku",
             "About Shizuku",
+            "Shizuku erlaubt dieser App, einen Hilfsdienst mit Android-Shell-Rechten (ADB) auszuführen, " +
+                "die das Rückdisplay benötigt. Der Dienst zeigt das Panel und angepinnte Apps auf der " +
+                "Rückseite an, verschiebt oder schließt sie dort, liest Eingaben am Rück-Touchscreen, " +
+                "erfasst den Rückbildschirm kurz im Speicher für Übergänge und Kameraleisten-Farben, " +
+                "erkennt die aktive App vorn (für „Nach hinten senden“), regelt Helligkeit und DPI, " +
+                "schaltet WLAN, Bluetooth und mobile Daten per Tippen um und blendet auf Wunsch Xiaomis " +
+                "Rückdisplay-App aus. Der Frontbildschirm wird nie erfasst, nichts wird gespeichert und " +
+                "es werden keine Netzwerkverbindungen aufgebaut.",
             "Shizuku lets this app run a helper with Android's shell (adb) rights, which the " +
                 "rear display needs. The helper puts the panel and the apps you pin on the " +
                 "back and moves or closes them there, reads the rear touchscreen, captures the " +
@@ -119,38 +125,50 @@ object Privacy {
                 "the front screen, saves no captures and makes no network connections.",
         ),
         BATTERY(
+            "Keine Akku-Beschränkungen",
             "No battery restrictions",
+            "Ohne Beschränkung wird der Hintergrunddienst nicht vom System beendet. So bleiben " +
+                "Rückdisplay, Wetter und Widgets aktuell, solange das Panel wach ist. Die App erhält " +
+                "dadurch keinen Zugriff auf andere Daten.",
             "Unrestricted, the service that keeps the panel current is not stopped in the " +
                 "background. It keeps the rear display, weather and widgets current while the " +
                 "panel is awake. This gives the app no access to anything else.",
         ),
         AUTOSTART(
             "Autostart",
+            "Autostart",
+            "Mit Autostart darf HyperOS den Dienst nach einem Neustart oder Prozess-Stopp " +
+                "automatisch wieder starten, sodass dein Rückdisplay von selbst zurückkehrt. " +
+                "Es werden dadurch keine weiteren Rechte erteilt.",
             "Autostart lets HyperOS restart this app's service after a reboot, or after the " +
                 "system has stopped it, so the panel comes back on its own. It gives the app " +
                 "no access to anything else.",
         ),
         LOCATION(
+            "Standort des Handys verwenden?",
             "Use the phone's location?",
+            "Für das Wetter wird der ungefähre Standort vor jeder Aktualisierung – alle 5 Minuten, " +
+                "solange das Rückdisplay aktiv ist – ausgelesen und für die Vorhersage an Open-Meteo " +
+                "gesendet. Er wird nicht gespeichert und ein genauer GPS-Standort wird nie abgefragt.",
             "For the weather, the phone's approximate location is read before each update — " +
                 "every 5 minutes while the panel on the back is awake — and sent to Open-Meteo " +
                 "for the forecast. It is not saved, and precise location is never asked for.",
         ),
         TILE(
+            "Kachel „Nach hinten senden“ hinzufügen?",
             "Add the \"Send to back\" tile?",
+            "Über diese Schnelleinstellungs-Kachel verschiebst du die aktuell geöffnete App per " +
+                "Shizuku direkt aufs Rückdisplay. Dabei wird nur erkannt, welche App vorn läuft – " +
+                "es verlassen keine Daten das Gerät.",
             "Tapped in Quick Settings, the tile moves the app on this screen to the back, " +
                 "through Shizuku. It reads only which app is in front, and nothing leaves " +
                 "the phone.",
-        ),
+        );
+
+        val title: String get() = AppLang.t(titleDe, titleEn)
+        val text: String get() = AppLang.t(textDe, textEn)
     }
 
-    /**
-     * [access]'s disclosure; Continue runs [open], the page or grant itself. [lead] goes
-     * before the text — which feature asked, when there is one — and [next] after it — what
-     * the next screen is, when that is not obvious. Cancel, Back or a tap beside it run
-     * [onCancel]: a switch that was flipped on to get here has to go back off when the
-     * person decides not to go on, or it would read as on with nothing behind it.
-     */
     fun disclose(
         context: Context,
         access: Access,
@@ -164,10 +182,8 @@ object Privacy {
         val dialog = Modal.show(Modal.builder(context)
             .setTitle(access.title)
             .setMessage(text)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Continue") { _, _ -> went = true; open() })
-        // On dismiss rather than on the Cancel button alone, so Back and a tap outside
-        // decline the same way Cancel does.
+            .setNegativeButton(AppLang.t("Abbrechen", "Cancel"), null)
+            .setPositiveButton(AppLang.t("Weiter", "Continue")) { _, _ -> went = true; open() })
         dialog.setOnDismissListener { if (!went) onCancel() }
     }
 }
