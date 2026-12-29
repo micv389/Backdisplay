@@ -62,7 +62,7 @@ object Credits {
         Modal.show(Modal.builder(context)
             .setTitle(AppLang.t("Credits & Herkunft", "Credits & Attribution"))
             .setView(box)
-            .setPositiveButton(AppLang.t("Schließen", AppLang.t("Schließen", "Close")), null))
+            .setPositiveButton(AppLang.t("Schließen", "Close"), null))
     }
 
     private fun dp(context: Context, value: Int) =
