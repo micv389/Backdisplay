@@ -2,9 +2,15 @@ package com.newrearui.launcher.rear
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
+import android.text.format.DateFormat
+import android.view.MotionEvent
 import android.view.View
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -14,17 +20,31 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import com.newrearui.launcher.Panel
+import com.newrearui.launcher.data.AppLang
+import com.newrearui.launcher.data.PanelConfig
 import com.newrearui.launcher.data.WebSceneItem
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Renders either a local HTTP/HTTPS dashboard URL or an offline HTML scene
- * (from Rueckdisplay-Mod) directly on the rear display, with Auto-Zoom,
- * Soft/Focus CSS optimization, camera safe-area padding and auto-reload.
+ * (from Rueckdisplay-Mod) directly on the rear display AND inside the front
+ * live preview, complete with a live Clock / Date / Battery HUD synced to
+ * Backdisplay's Clock tab settings (font, color, 12h/24h, seconds, scale,
+ * offsets, rotation, vertical layout, and per-scene clock position).
  */
-class WebSceneOverlayView(context: Context) : FrameLayout(context) {
+class WebSceneOverlayView(
+    context: Context,
+    private val previewMode: Boolean = false,
+) : FrameLayout(context) {
 
     private var webView: WebView? = null
+    private val clockHud = ClockHudView(context)
     private var currentItem: WebSceneItem? = null
+    private var currentClockPos: String = WebSceneItem.CLOCK_AUTO
+    private var currentConfig: PanelConfig = PanelConfig.DEFAULT
+    private var batteryPercent: Int = readInitialBattery(context)
     private var displayActive: Boolean = true
     private var hiddenBySystem: Boolean = false
 
@@ -32,9 +52,18 @@ class WebSceneOverlayView(context: Context) : FrameLayout(context) {
     private val reloadTask = object : Runnable {
         override fun run() {
             val item = currentItem ?: return
-            if (item.reloadSec > 0 && displayActive && !hiddenBySystem && visibility == View.VISIBLE) {
+            if (!previewMode && item.reloadSec > 0 && displayActive && !hiddenBySystem && visibility == View.VISIBLE) {
                 webView?.reload()
                 handler.postDelayed(this, item.reloadSec * 1000L)
+            }
+        }
+    }
+    private val clockTickTask = object : Runnable {
+        override fun run() {
+            if (isClockActive()) {
+                clockHud.invalidate()
+                val delay = if (currentConfig.clockSeconds) 1_000L else 5_000L
+                handler.postDelayed(this, delay)
             }
         }
     }
@@ -42,28 +71,53 @@ class WebSceneOverlayView(context: Context) : FrameLayout(context) {
     init {
         setBackgroundColor(Color.BLACK)
         visibility = View.GONE
+        addView(clockHud, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
+
+    private fun readInitialBattery(ctx: Context): Int = runCatching {
+        val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+        bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 } ?: 85
+    }.getOrDefault(85)
 
     fun hasActiveScene(): Boolean = currentItem != null
 
-    fun applyScene(item: WebSceneItem?) {
-        val same = item != null && currentItem == item && webView != null
+    fun applyConfig(config: PanelConfig) {
+        currentConfig = config
+        clockHud.invalidate()
+        scheduleClockTick()
+    }
+
+    fun setBatteryPercent(percent: Int) {
+        if (percent in 0..100 && batteryPercent != percent) {
+            batteryPercent = percent
+            clockHud.invalidate()
+        }
+    }
+
+    fun applyScene(item: WebSceneItem?, clockPos: String = item?.clockPos ?: WebSceneItem.CLOCK_AUTO) {
+        val sameUrl = item != null && currentItem?.url == item.url && webView != null
+        val sameItem = item != null && currentItem == item && webView != null
         currentItem = item
+        currentClockPos = clockPos
         handler.removeCallbacks(reloadTask)
         if (item == null) {
             visibility = View.GONE
+            handler.removeCallbacks(clockTickTask)
             destroyWeb()
             return
         }
         updateVisibility()
         applySafeAreaPadding(item)
-        if (!same) {
+        if (!sameUrl) {
             val wv = ensureWebView()
             wv.loadUrl(item.url)
-        } else {
+        } else if (!sameItem) {
             webView?.let { applyWebOptimize(it, item) }
         }
+        clockHud.bringToFront()
+        clockHud.invalidate()
         scheduleReload()
+        scheduleClockTick()
     }
 
     fun setSystemHidden(hidden: Boolean) {
@@ -79,6 +133,19 @@ class WebSceneOverlayView(context: Context) : FrameLayout(context) {
         syncWebLifecycle()
     }
 
+    override fun onInterceptTouchEvent(ev: MotionEvent?): Boolean {
+        // In front preview mode, never steal scroll/tap events from the settings list.
+        return previewMode
+    }
+
+    private fun isClockActive(): Boolean =
+        currentItem != null &&
+            displayActive &&
+            !hiddenBySystem &&
+            visibility == View.VISIBLE &&
+            currentClockPos != WebSceneItem.CLOCK_OFF &&
+            (currentConfig.infoClockOn || currentConfig.infoDateOn || currentConfig.infoBatteryOn(noReadout = true))
+
     private fun updateVisibility() {
         val shouldShow = currentItem != null && !hiddenBySystem
         visibility = if (shouldShow) View.VISIBLE else View.GONE
@@ -90,8 +157,10 @@ class WebSceneOverlayView(context: Context) : FrameLayout(context) {
             webView?.onResume()
             webView?.resumeTimers()
             scheduleReload()
+            scheduleClockTick()
         } else {
             handler.removeCallbacks(reloadTask)
+            handler.removeCallbacks(clockTickTask)
             webView?.onPause()
         }
     }
@@ -99,8 +168,16 @@ class WebSceneOverlayView(context: Context) : FrameLayout(context) {
     private fun scheduleReload() {
         handler.removeCallbacks(reloadTask)
         val item = currentItem ?: return
-        if (item.reloadSec > 0 && displayActive && !hiddenBySystem && visibility == View.VISIBLE) {
+        if (!previewMode && item.reloadSec > 0 && displayActive && !hiddenBySystem && visibility == View.VISIBLE) {
             handler.postDelayed(reloadTask, item.reloadSec * 1000L)
+        }
+    }
+
+    private fun scheduleClockTick() {
+        handler.removeCallbacks(clockTickTask)
+        if (isClockActive()) {
+            val delay = if (currentConfig.clockSeconds) 1_000L else 5_000L
+            handler.postDelayed(clockTickTask, delay)
         }
     }
 
@@ -115,7 +192,13 @@ class WebSceneOverlayView(context: Context) : FrameLayout(context) {
         } else {
             0
         }
-        setPadding(leftPad, 0, 0, 0)
+        webView?.let { wv ->
+            val lp = (wv.layoutParams as? LayoutParams) ?: LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+            if (lp.leftMargin != leftPad) {
+                lp.leftMargin = leftPad
+                wv.layoutParams = lp
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -126,6 +209,11 @@ class WebSceneOverlayView(context: Context) : FrameLayout(context) {
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
+            if (previewMode) {
+                isClickable = false
+                isFocusable = false
+                isLongClickable = false
+            }
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -159,8 +247,10 @@ class WebSceneOverlayView(context: Context) : FrameLayout(context) {
                 }
             }
         }
-        addView(wv, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        // Insert WebView below clockHud so the clock & date always render cleanly on top.
+        addView(wv, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         webView = wv
+        currentItem?.let { applySafeAreaPadding(it) }
         return wv
     }
 
@@ -211,6 +301,7 @@ class WebSceneOverlayView(context: Context) : FrameLayout(context) {
 
     fun destroyWeb() {
         handler.removeCallbacks(reloadTask)
+        handler.removeCallbacks(clockTickTask)
         webView?.let { wv ->
             runCatching {
                 wv.stopLoading()
@@ -219,5 +310,217 @@ class WebSceneOverlayView(context: Context) : FrameLayout(context) {
             }
         }
         webView = null
+    }
+
+    /**
+     * Lightweight transparent HUD rendering Clock, Date & Battery over any HTML/Web scene,
+     * staying in lock-step with Backdisplay's Clock tab configuration.
+     */
+    private inner class ClockHudView(context: Context) : View(context) {
+        private val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+        }
+        private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+        }
+        private val battStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+        }
+        private val battFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+        }
+        private val battRect = RectF()
+        private val nowDate = Date()
+
+        init {
+            isClickable = false
+            isFocusable = false
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            if (currentItem == null || currentClockPos == WebSceneItem.CLOCK_OFF) return
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w <= 0f || h <= 0f) return
+
+            val cfg = currentConfig
+            val showClock = cfg.infoClockOn
+            val showDate = cfg.infoDateOn
+            val showBattery = cfg.infoBatteryOn(noReadout = true)
+            if (!showClock && !showDate && !showBattery) return
+
+            val sx = w / Panel.WIDTH.toFloat()
+            val sy = h / Panel.HEIGHT.toFloat()
+            val s = minOf(sx, sy)
+            val safeLeft = Panel.CUTOUT_RIGHT * sx
+            val usableW = (w - safeLeft).coerceAtLeast(1f)
+            val baseCx = safeLeft + usableW * 0.5f
+
+            val baseCyFraction = when (currentClockPos) {
+                WebSceneItem.CLOCK_TOP -> 0.27f
+                WebSceneItem.CLOCK_BOTTOM -> 0.75f
+                else -> 0.48f
+            }
+            val baseCy = h * baseCyFraction
+
+            val face = PanelType.face(resources, cfg.theme, cfg.font)
+            nowDate.time = System.currentTimeMillis()
+            val loc = if (AppLang.isGerman()) Locale.GERMANY else Locale.US
+            val is12h = cfg.twelveHour(DateFormat.is24HourFormat(context))
+
+            // ── 1. Clock ─────────────────────────────────────────────────────
+            var clockBottomY = baseCy
+            var clockTopY = baseCy
+            if (showClock) {
+                face.set(timePaint, 700)
+                timePaint.color = cfg.infoClockTint
+                timePaint.setShadowLayer(12f * s, 0f, 3f * s, 0xCC000000.toInt())
+
+                val scale = cfg.clockScale.coerceIn(0.65f, 2.0f)
+                val cx = (if (cfg.clockVertical) safeLeft + usableW * cfg.verticalClockX.coerceIn(0.15f, 0.85f) else baseCx) +
+                    cfg.clockOffsetX * sx
+                val cy = baseCy + cfg.clockOffsetY * sy
+
+                canvas.save()
+                if (kotlin.math.abs(cfg.clockRotation) > 0.1f) {
+                    canvas.rotate(cfg.clockRotation, cx, cy)
+                }
+                if (cfg.clockVertical) {
+                    val hFmt = SimpleDateFormat(if (is12h) "h" else "HH", loc)
+                    val mFmt = SimpleDateFormat("mm", loc)
+                    val hh = hFmt.format(nowDate)
+                    val mm = mFmt.format(nowDate)
+                    val textSz = 112f * s * face.scale * scale
+                    timePaint.textSize = textSz
+                    val lineGap = textSz * 0.92f
+                    val y1 = cy - lineGap * 0.12f
+                    val y2 = y1 + lineGap
+                    canvas.drawText(hh, cx, y1, timePaint)
+                    canvas.drawText(mm, cx, y2, timePaint)
+                    if (cfg.clockSeconds) {
+                        val sFmt = SimpleDateFormat("ss", loc)
+                        timePaint.textSize = textSz * 0.44f
+                        canvas.drawText(sFmt.format(nowDate), cx, y2 + textSz * 0.50f, timePaint)
+                        clockBottomY = y2 + textSz * 0.62f
+                    } else {
+                        clockBottomY = y2 + textSz * 0.14f
+                    }
+                    clockTopY = y1 - textSz * 0.82f
+                } else {
+                    val pattern = when {
+                        is12h && cfg.clockSeconds -> "h:mm:ss"
+                        is12h -> "h:mm"
+                        cfg.clockSeconds -> "HH:mm:ss"
+                        else -> "HH:mm"
+                    }
+                    val timeText = SimpleDateFormat(pattern, loc).format(nowDate)
+                    val baseSz = if (cfg.clockSeconds) 96f else 128f
+                    var textSz = baseSz * s * face.scale * scale
+                    timePaint.textSize = textSz
+                    val maxW = usableW * 0.90f
+                    val measured = timePaint.measureText(timeText)
+                    if (measured > maxW && measured > 1f) {
+                        textSz *= (maxW / measured)
+                        timePaint.textSize = textSz
+                    }
+                    val fm = timePaint.fontMetrics
+                    val baseline = cy - (fm.ascent + fm.descent) * 0.5f
+                    canvas.drawText(timeText, cx, baseline, timePaint)
+                    if (is12h) {
+                        val amPm = SimpleDateFormat("a", Locale.US).format(nowDate)
+                        subPaint.color = cfg.infoClockTint
+                        face.set(subPaint, 600)
+                        subPaint.textSize = textSz * 0.24f
+                        subPaint.setShadowLayer(8f * s, 0f, 2f * s, 0xCC000000.toInt())
+                        canvas.drawText(amPm, cx + timePaint.measureText(timeText) * 0.5f + 22f * s, baseline, subPaint)
+                    }
+                    clockTopY = baseline + fm.ascent
+                    clockBottomY = baseline + fm.descent
+                }
+                canvas.restore()
+            }
+
+            // ── 2. Date ──────────────────────────────────────────────────────
+            if (showDate) {
+                face.set(subPaint, 600)
+                subPaint.color = cfg.infoDateTint
+                subPaint.setShadowLayer(9f * s, 0f, 2f * s, 0xCC000000.toInt())
+                val dScale = cfg.dateScale.coerceIn(0.65f, 2.0f)
+                val dateSz = 30f * s * face.scale * dScale
+                subPaint.textSize = dateSz
+                val dateFmt = SimpleDateFormat(if (AppLang.isGerman()) "EEE, d. MMM" else "EEE, MMM d", loc)
+                val dateText = dateFmt.format(nowDate)
+                val defaultDateY = when (currentClockPos) {
+                    WebSceneItem.CLOCK_BOTTOM -> clockTopY - 22f * s
+                    else -> clockBottomY + dateSz * 1.15f
+                }.coerceIn(dateSz + 14f * s, h - 18f * s)
+                val dx = baseCx + cfg.dateOffsetX * sx
+                val dy = defaultDateY + cfg.dateOffsetY * sy
+                canvas.save()
+                if (kotlin.math.abs(cfg.dateRotation) > 0.1f) {
+                    canvas.rotate(cfg.dateRotation, dx, dy)
+                }
+                canvas.drawText(dateText, dx, dy, subPaint)
+                canvas.restore()
+            }
+
+            // ── 3. Battery ───────────────────────────────────────────────────
+            if (showBattery) {
+                val bScale = cfg.batteryScale.coerceIn(0.65f, 2.0f)
+                val bx = (w - 92f * s) + cfg.batteryOffsetX * sx
+                val by = (44f * s) + cfg.batteryOffsetY * sy
+                val bw = 54f * s * bScale
+                val bh = 26f * s * bScale
+                val tint = cfg.infoBatteryTint
+                canvas.save()
+                if (kotlin.math.abs(cfg.batteryRotation) > 0.1f) {
+                    canvas.rotate(cfg.batteryRotation, bx, by)
+                }
+                battStroke.color = tint
+                battStroke.strokeWidth = 2.6f * s
+                battStroke.setShadowLayer(6f * s, 0f, 1.5f * s, 0xCC000000.toInt())
+                battRect.set(bx - bw * 0.5f, by - bh * 0.5f, bx + bw * 0.5f, by + bh * 0.5f)
+                canvas.drawRoundRect(battRect, 6f * s, 6f * s, battStroke)
+                // Battery cap
+                battFill.color = tint
+                battFill.setShadowLayer(6f * s, 0f, 1.5f * s, 0xCC000000.toInt())
+                canvas.drawRoundRect(
+                    battRect.right + 2f * s,
+                    by - bh * 0.22f,
+                    battRect.right + 6f * s,
+                    by + bh * 0.22f,
+                    2f * s,
+                    2f * s,
+                    battFill,
+                )
+                // Fill level
+                val frac = (batteryPercent / 100f).coerceIn(0.05f, 1f)
+                val pad = 4f * s
+                val fillW = (bw - pad * 2f) * frac
+                canvas.drawRoundRect(
+                    battRect.left + pad,
+                    battRect.top + pad,
+                    battRect.left + pad + fillW,
+                    battRect.bottom - pad,
+                    3f * s,
+                    3f * s,
+                    battFill,
+                )
+                // Percentage text next to battery
+                face.set(subPaint, 600)
+                subPaint.color = tint
+                subPaint.textSize = 22f * s * face.scale * cfg.batteryPctScale.coerceIn(0.65f, 2.0f)
+                subPaint.textAlign = Paint.Align.RIGHT
+                subPaint.setShadowLayer(8f * s, 0f, 2f * s, 0xCC000000.toInt())
+                canvas.drawText(
+                    "$batteryPercent%",
+                    battRect.left - 10f * s + cfg.batteryPctOffsetX * sx,
+                    by + subPaint.textSize * 0.34f + cfg.batteryPctOffsetY * sy,
+                    subPaint,
+                )
+                subPaint.textAlign = Paint.Align.CENTER
+                canvas.restore()
+            }
+        }
     }
 }
