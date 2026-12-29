@@ -150,7 +150,14 @@ class MainActivity : ComponentActivity() {
         if (noticeDue()) {
             activeDialog.value = ActiveDialog.PrivacyNotice {
                 buildSetupRows(autoOpen = true)
-            }
+            
+        UpdateCheck.ensureNotificationChannel(this)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4202)
+        }
+    }
         } else {
             buildSetupRows(autoOpen = true)
         }
@@ -213,7 +220,7 @@ class MainActivity : ComponentActivity() {
                 throw e
             } catch (e: IOException) {
                 uiUpdateState.value = UpdateCheck.state(this@MainActivity).copy(
-                    error = e.message ?: "The release check failed.",
+                    error = e.message ?: AppLang.t("Die Release-Prüfung ist fehlgeschlagen.", "The release check failed."),
                 )
             }
         }
@@ -231,11 +238,16 @@ class MainActivity : ComponentActivity() {
         uiWebSceneState.value = WebSceneStore.deleteCustom(this, id)
     }
 
+    internal fun dismissUpdateBanner(tag: String) {
+        UpdateCheck.dismiss(this, tag)
+        uiUpdateState.value = UpdateCheck.state(this)
+    }
+
     internal fun openRelease(release: UpdateCheck.Release) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.url)))
         } catch (_: ActivityNotFoundException) {
-            toast("No browser is available to open the release page")
+            toast(AppLang.t("Kein Browser zum Öffnen der Release-Seite verfügbar", "No browser is available to open the release page"))
         }
     }
 
@@ -1323,7 +1335,7 @@ class MainActivity : ComponentActivity() {
                 )
             }, i * 1_500L)
         }
-        toast("Four notifications on their way to the back")
+        toast(AppLang.t("Vier Test-Benachrichtigungen werden ans Rückdisplay gesendet", "Four notifications on their way to the back"))
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
