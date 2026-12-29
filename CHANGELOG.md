@@ -1,5 +1,8 @@
 # Verlauf / Changelog
 
+## v1.0.4 (29.12.2026)
+- **Dynamischer APK-Dateiname & saubere Release-Doku:** `build-release.yml` erzeugt dynamisch `Backdisplay_v<Version>.apk` (bzw. `-debug.apk`), fängt Test-Fehler ohne rote Exit-Code-1-Annotation ab und `README.md` / `README.en.md` verweisen nicht mehr fest auf `Rueckdisplay_20261229_155455.apk`.
+
 ## v1.0.3 (29.12.2026)
 - **Deutsch als Standard & erweiterte UI-Übersetzung:** Suchfeld, Update-Buttons, Einrichtungs-/Sicherheitsbereiche, UpdateCard und Dialoge auf `AppLang.t(de, en)` umgestellt (Deutsch bleibt Standard).
 
