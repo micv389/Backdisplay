@@ -1,22 +1,29 @@
 # Verlauf / Changelog
 
-## v1.0.5 (29.12.2026)
-- **Kompilierfehler in `UpdateCard.kt` behoben:** Fehlenden Import `com.newrearui.launcher.data.AppLang` ergänzt (`Unresolved reference 'AppLang'`).
+## v1.0.8 (29.12.2026)
 
-## v1.0.4 (29.12.2026)
-- **Dynamischer APK-Dateiname & saubere Release-Doku:** `build-release.yml` erzeugt dynamisch `Backdisplay_v<Version>.apk` (bzw. `-debug.apk`), fängt Test-Fehler ohne rote Exit-Code-1-Annotation ab und `README.md` / `README.en.md` verweisen nicht mehr fest auf `Rueckdisplay_20261229_155455.apk`.
+### Deutsch
+- **Nahtlose App-Updates:** Künftige Updates lassen sich jetzt direkt über die bestehende App installieren, ohne sie vorher deinstallieren zu müssen (Einstellungen bleiben erhalten).
 
-## v1.0.3 (29.12.2026)
-- **Deutsch als Standard & erweiterte UI-Übersetzung:** Suchfeld, Update-Buttons, Einrichtungs-/Sicherheitsbereiche, UpdateCard und Dialoge auf `AppLang.t(de, en)` umgestellt (Deutsch bleibt Standard).
+### English
+- **Seamless app updates:** Future updates can now be installed directly over the existing app without uninstalling it first (your settings stay intact).
 
-## v1.0.2 (29.12.2026)
-- **Update-Check mit Push & Banner:** Automatischer und manueller GitHub-Update-Check mit Android-Push-Benachrichtigung (`POST_NOTIFICATIONS` + Channel `backdisplay_updates`), wegdrückbarem Top-Banner in den Einstellungen und `Ausblenden`-Option pro Release-Tag.
+## v1.0.7 (29.12.2026)
 
-# Verlauf / Changelog
+### Deutsch
+- **Aufgeräumte Startseite:** Deutlich weniger Scrollen – nur noch die wichtigsten täglichen Optionen direkt auf dem Start-Tab.
+- **Neue Einstellungsecke „System“:** Updates, Sprache, Sicherheit, Benachrichtigungen, Wetter, Backup und Infos übersichtlich gebündelt (oben rechts und in der Tab-Leiste).
 
-## v1.0.1 (29.12.2026)
-- **Kotlin-Kompilierfehler behoben:** `WebScenesManagerCard` sauber als `@Composable` gekapselt (statt `MiuixSectionCard` direkt im `LazyListScope`-`item`-Block) und `Credits.Credit.why` für `MiuixDialogs.kt` ergänzt.
-- **GitHub-Actions-Workflow modernisiert:** `actions/checkout@v5`, `actions/setup-java@v5`, `gradle/actions/setup-gradle@v5`, `actions/upload-artifact@v5` und `softprops/action-gh-release@v2` (Node.js-20-Warnungen behoben).
+### English
+- **Cleaner home screen:** Much less scrolling, keeping only everyday controls on the main tab.
+- **New "System" settings section:** Updates, language, security, notifications, weather, backup, and info neatly grouped together (top-right button and tab bar).
 
-## v1.0 (29.12.2026)
-- **Erstes Kombirelease von Backdisplay (`de.micv.backdisplay`):** Vereint TergoUI (`DanielZhely/new-rear-ui`, inkl. vollständiger Xiaomi 17 Pro / 17 Pro Max / 18 Pro / 18 Pro Max Geräte-Erkennung) mit dem Web-/Server-Manager und 14 Offline-HTML-Szenen aus Rückdisplay-Mod (`Dustnator/rueckdisplay` & `micv389/Rueckdisplay-Mod`).
+## v1.0.6 (29.12.2026)
+
+### Deutsch
+- **Deutsch als Standard:** Vollständige deutsche Oberfläche für Einstellungen, Suche, Update-Hinweise und Dialoge.
+- **Integrierter Update-Check & Footer:** Automatisches Update-Banner, Push-Benachrichtigung und Versionsanzeige am unteren Rand.
+
+### English
+- **German as default:** Complete German and English localization across settings, search, update alerts, and dialogs.
+- **Built-in update check & footer:** Automatic update banner, notification support, and version footer.
