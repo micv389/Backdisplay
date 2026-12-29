@@ -113,7 +113,7 @@ object PortalAppSheet {
                 .setView(column)
                 .apply { if (onUnpin != null) setPositiveButton("Unpin") { _, _ -> onUnpin() } }
                 .setNeutralButton("Default") { _, _ -> onDpi(null) }
-                .setNegativeButton("Close", null),
+                .setNegativeButton(AppLang.t("Schließen", "Close"), null),
             danger = onUnpin != null,
         )
     }
