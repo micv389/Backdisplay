@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v1.0.11 (30.12.2026)
+
+### Deutsch
+- **Absturz auf dem Rückdisplay behoben (Multi-Prozess-WebView):** Der `:rear`-Prozess nutzt jetzt ein eigenes WebView-Datenverzeichnis (`BackdisplayApplication` + `WebView.setDataDirectorySuffix("rear")`). Damit bleibt das Rückdisplay stabil und zeigt HTML-Szenen & Webseiten wieder parallel zur App-Vorschau ohne `AwDataDirLock`-Absturz an.
+- **Medien- & System-Vorschau korrigiert:** Beim Einschalten von *Mediensteuerung* oder Wechseln in den Medien-Tab erscheint die Mediaplayer-Vorschau (Cover, Vinyl, Ringe) wieder sofort; im System-Tab bleibt eine aktive HTML-/Web-Szene sichtbar.
+
+### English
+- **Fixed rear display crash (multi-process WebView):** The `:rear` process now uses its own isolated WebView data directory (`BackdisplayApplication` + `WebView.setDataDirectorySuffix("rear")`), resolving the `AwDataDirLock` crash when both the front preview and rear display show HTML/Web scenes simultaneously.
+- **Fixed Media & System tab preview:** Enabling *Media controls* or switching to the Media tab immediately renders the media player preview again, and the System tab preserves active HTML/Web scene previews.
+
 ## v1.0.10 (30.12.2026)
 
 ### Deutsch
