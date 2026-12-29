@@ -11,7 +11,15 @@ import com.newrearui.launcher.data.AppLang
  */
 object Credits {
 
-    data class Credit(val name: String, val url: String, val whyDe: String, val whyEn: String)
+    data class Credit(
+        val name: String,
+        val url: String,
+        val whyDe: String,
+        val whyEn: String,
+    ) {
+        val why: String
+            get() = AppLang.t(whyDe, whyEn)
+    }
 
     val PEOPLE = listOf(
         Credit(
@@ -49,7 +57,7 @@ object Credits {
             SettingsRows.navigation(box, person.name, link = true) {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(person.url)))
             }
-            SettingsRows.note(box, AppLang.t(person.whyDe, person.whyEn))
+            SettingsRows.note(box, person.why)
         }
         Modal.show(Modal.builder(context)
             .setTitle(AppLang.t("Credits & Herkunft", "Credits & Attribution"))
