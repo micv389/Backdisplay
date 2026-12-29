@@ -52,7 +52,7 @@ object GlassSettings {
         Modal.show(Modal.builder(activity)
             .setTitle("Glass settings")
             .setView(android.widget.ScrollView(activity).apply { addView(sheet) })
-            .setPositiveButton("Done", null)
+            .setPositiveButton(AppLang.t("Fertig", "Done"), null)
             .setOnDismissListener { lab.release() })
     }
 
