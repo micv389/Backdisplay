@@ -9,4 +9,4 @@ Rückdisplay-Launcher für Xiaomi-Geräte mit Zweitdisplay (17 Pro / 17 Pro Max 
 3. In der App prüft der integrierte Update-Check automatisch (und manuell über **Nach Updates suchen**) auf neue Releases.
 
 
-> Aktueller Release-Stand: **v1.0.8** – Backdisplay v1.0.8 (29.12.2026)
+> Aktueller Release-Stand: **v1.0.9** – Backdisplay v1.0.9 (29.12.2026)
