@@ -1,5 +1,13 @@
 # Verlauf / Changelog
 
+## v1.0.3 (29.12.2026)
+- **Deutsch als Standard & erweiterte UI-Übersetzung:** Suchfeld, Update-Buttons, Einrichtungs-/Sicherheitsbereiche, UpdateCard und Dialoge auf `AppLang.t(de, en)` umgestellt (Deutsch bleibt Standard).
+
+## v1.0.2 (29.12.2026)
+- **Update-Check mit Push & Banner:** Automatischer und manueller GitHub-Update-Check mit Android-Push-Benachrichtigung (`POST_NOTIFICATIONS` + Channel `backdisplay_updates`), wegdrückbarem Top-Banner in den Einstellungen und `Ausblenden`-Option pro Release-Tag.
+
+# Verlauf / Changelog
+
 ## v1.0.1 (29.12.2026)
 - **Kotlin-Kompilierfehler behoben:** `WebScenesManagerCard` sauber als `@Composable` gekapselt (statt `MiuixSectionCard` direkt im `LazyListScope`-`item`-Block) und `Credits.Credit.why` für `MiuixDialogs.kt` ergänzt.
 - **GitHub-Actions-Workflow modernisiert:** `actions/checkout@v5`, `actions/setup-java@v5`, `gradle/actions/setup-gradle@v5`, `actions/upload-artifact@v5` und `softprops/action-gh-release@v2` (Node.js-20-Warnungen behoben).
