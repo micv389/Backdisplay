@@ -531,7 +531,7 @@ class MainActivity : ComponentActivity() {
             applyExplicitSurface(preview, override)
             return
         }
-        val showWebOnTab = (tab == TAB_GENERAL || tab == TAB_SCREENS || tab == TAB_INFO) && !uiPreviewSelector.value
+        val showWebOnTab = (tab == TAB_GENERAL || tab == TAB_SCREENS || tab == TAB_INFO || tab == TAB_SYSTEM) && !uiPreviewSelector.value
         preview.setWebSceneHidden(!showWebOnTab)
         when (tab) {
             TAB_SCREENS -> {
@@ -660,6 +660,9 @@ class MainActivity : ComponentActivity() {
     internal fun setPreviewPeek(notice: Boolean) {
         if (uiPreviewSurface.value != PREVIEW_AUTO) return
         val preview = previewView ?: return
+        val allowWeb = !notice && !uiPreviewSelector.value &&
+            (currentTab == TAB_GENERAL || currentTab == TAB_SCREENS || currentTab == TAB_INFO || currentTab == TAB_SYSTEM)
+        preview.setWebSceneHidden(!allowWeb)
         preview.notice(notice)
     }
 
@@ -1453,6 +1456,7 @@ class MainActivity : ComponentActivity() {
         private const val TAB_PORTAL = 5
         private const val TAB_AOD = 6
         private const val TAB_WIDGETS = 7
+        private const val TAB_SYSTEM = 8
 
         internal const val PREVIEW_AUTO = 0
         internal const val PREVIEW_CLOCK = 1
