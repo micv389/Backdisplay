@@ -94,26 +94,22 @@ private fun WebScenesManagerCard(activity: MainActivity) {
 
             val activeScene = WebSceneStore.activeItem(webState)
             if (activeScene != null) {
-                val posOptions = listOf(
-                    WebSceneItem.CLOCK_AUTO to AppLang.t("Auto", "Auto"),
-                    WebSceneItem.CLOCK_TOP to AppLang.t("Oben", "Top"),
-                    WebSceneItem.CLOCK_CENTER to AppLang.t("Mitte", "Center"),
-                    WebSceneItem.CLOCK_BOTTOM to AppLang.t("Unten", "Bottom"),
-                    WebSceneItem.CLOCK_OFF to AppLang.t("Aus", "Off"),
-                )
                 val currentPos = WebSceneStore.effectiveClockPos(webState, activeScene)
-                val selectedIdx = posOptions.indexOfFirst { it.first == currentPos }.coerceAtLeast(0)
-                MiuixPillsRow(
-                    label = AppLang.t("Uhr über „${activeScene.title}“", "Clock over “${activeScene.title}”"),
-                    subtitle = AppLang.t(
-                        "Nutzt Schrift, Farbe, Größe & Position aus dem Uhr-Tab",
-                        "Uses font, color, size & position from the Clock tab",
-                    ),
-                    options = posOptions.map { it.second },
-                    selectedIndex = selectedIdx,
-                    onSelect = { idx ->
-                        activity.setWebSceneClockPos(activeScene.id, posOptions[idx].first)
+                ClockPositionGrid(
+                    title = AppLang.t("Uhr & Datum Position („${activeScene.title}“)", "Clock & Date position (“${activeScene.title}”)"),
+                    selected = currentPos,
+                    showOff = true,
+                    onSelect = { pos ->
+                        activity.setWebSceneClockPos(activeScene.id, pos)
                     },
+                )
+                Text(
+                    text = AppLang.t(
+                        "Schrift, Farbe, Größe, Sekunden & Feinversatz kommen aus dem Uhr-Tab. Auf der Rückseite 0,45 s halten öffnet den Screen-Wechsler.",
+                        "Font, color, size, seconds & fine offset come from the Clock tab. Hold 0.45s on the rear screen to open the screen switcher.",
+                    ),
+                    fontSize = 11.5.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
 
@@ -302,16 +298,7 @@ private fun WebSceneEditorDialog(
         mutableIntStateOf(opts.indexOf(initial.reloadSec).coerceAtLeast(0))
     }
     var safeArea by remember(initial) { mutableStateOf(initial.safeArea) }
-    val clockValues = listOf(
-        WebSceneItem.CLOCK_AUTO,
-        WebSceneItem.CLOCK_TOP,
-        WebSceneItem.CLOCK_CENTER,
-        WebSceneItem.CLOCK_BOTTOM,
-        WebSceneItem.CLOCK_OFF,
-    )
-    var clockIdx by remember(initial) {
-        mutableIntStateOf(clockValues.indexOf(initial.clockPos).coerceAtLeast(0))
-    }
+    var clockPos by remember(initial) { mutableStateOf(initial.clockPos) }
 
     val scaleValues = listOf(0, 60, 75, 85, 100)
     val optValues = listOf(WebSceneItem.OPT_SOFT, WebSceneItem.OPT_FOCUS, WebSceneItem.OPT_OFF)
@@ -402,17 +389,11 @@ private fun WebSceneEditorDialog(
                 onSelect = { reloadIdx = it },
             )
 
-            MiuixPillsRow(
-                label = AppLang.t("Uhr-Position", "Clock position"),
-                options = listOf(
-                    AppLang.t("Auto", "Auto"),
-                    AppLang.t("Oben", "Top"),
-                    AppLang.t("Mitte", "Center"),
-                    AppLang.t("Unten", "Bottom"),
-                    AppLang.t("Aus", "Off"),
-                ),
-                selectedIndex = clockIdx,
-                onSelect = { clockIdx = it },
+            ClockPositionGrid(
+                title = AppLang.t("Uhr- & Datum-Position", "Clock & Date position"),
+                selected = clockPos,
+                showOff = true,
+                onSelect = { clockPos = it },
             )
 
             MiuixSwitchRow(
@@ -448,13 +429,126 @@ private fun WebSceneEditorDialog(
                                     optMode = optValues[optIdx],
                                     reloadSec = reloadValues[reloadIdx],
                                     safeArea = safeArea,
-                                    clockPos = clockValues[clockIdx],
+                                    clockPos = clockPos,
                                 ),
                             )
                         }
                     },
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+    }
+}
+
+
+/**
+ * Compact 3x3 position preset grid (Oben links .. Unten rechts, plus optional Aus)
+ * used both for HTML/Web scenes and for quick positioning in the Clock tab.
+ */
+@Composable
+internal fun ClockPositionGrid(
+    title: String,
+    selected: String?,
+    showOff: Boolean,
+    onSelect: (String) -> Unit,
+) {
+    val dark = isSystemInDarkTheme()
+    val accentBlue = Color(0xFF3482FF)
+    val idleBg = if (dark) Color(0xFF14161D) else Color(0xFFF0F2F7)
+    val activeBg = if (dark) Color(0xFF162742) else Color(0xFFE3EEFF)
+    val shape = RoundedCornerShape(12.dp)
+    val normalized = if (selected == WebSceneItem.CLOCK_AUTO) WebSceneItem.CLOCK_CENTER else selected
+
+    val rows = listOf(
+        listOf(
+            WebSceneItem.CLOCK_TOP_LEFT to AppLang.t("Oben links", "Top left"),
+            WebSceneItem.CLOCK_TOP to AppLang.t("Oben Mitte", "Top center"),
+            WebSceneItem.CLOCK_TOP_RIGHT to AppLang.t("Oben rechts", "Top right"),
+        ),
+        listOf(
+            WebSceneItem.CLOCK_CENTER_LEFT to AppLang.t("Mitte links", "Mid left"),
+            WebSceneItem.CLOCK_CENTER to AppLang.t("Mitte", "Center"),
+            WebSceneItem.CLOCK_CENTER_RIGHT to AppLang.t("Mitte rechts", "Mid right"),
+        ),
+        listOf(
+            WebSceneItem.CLOCK_BOTTOM_LEFT to AppLang.t("Unten links", "Bottom left"),
+            WebSceneItem.CLOCK_BOTTOM to AppLang.t("Unten Mitte", "Bottom center"),
+            WebSceneItem.CLOCK_BOTTOM_RIGHT to AppLang.t("Unten rechts", "Bottom right"),
+        ),
+    )
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = title,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MiuixTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            if (showOff) {
+                val isOff = normalized == WebSceneItem.CLOCK_OFF
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (isOff) accentBlue else idleBg)
+                        .border(
+                            1.dp,
+                            if (isOff) accentBlue else if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f),
+                            CircleShape,
+                        )
+                        .clickable { onSelect(WebSceneItem.CLOCK_OFF) }
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        text = AppLang.t("Aus", "Off"),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isOff) Color.White else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+            }
+        }
+        for (row in rows) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for ((key, label) in row) {
+                    val active = normalized == key
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(shape)
+                            .background(if (active) activeBg else idleBg)
+                            .border(
+                                1.dp,
+                                if (active) accentBlue.copy(alpha = 0.8f)
+                                else if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
+                                shape,
+                            )
+                            .clickable { onSelect(key) }
+                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (active) accentBlue else MiuixTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
     }
