@@ -117,7 +117,7 @@ object FontPicker {
         dialog = Modal.show(Modal.builder(context)
             .setTitle(title)
             .setView(scroll)
-            .setNegativeButton("Close", null))
+            .setNegativeButton(AppLang.t("Schließen", "Close"), null))
         // The sheet keeps the height it opened at: the phone's fonts arriving scroll inside
         // it rather than stretching it.
         scroll.doOnLayout { scroll.layoutParams = scroll.layoutParams.apply { height = scroll.height } }
