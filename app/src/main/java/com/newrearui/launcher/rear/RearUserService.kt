@@ -53,6 +53,36 @@ class RearUserService : IRearService.Stub {
             }
         }
         ensureAudioVolumeAppOps()
+        runCatching { grantNotificationAccess() }
+    }
+
+    override fun grantNotificationAccess(): Boolean {
+        val pkg = context?.packageName ?: PKG
+        val component = android.content.ComponentName(
+            pkg,
+            com.newrearui.launcher.service.NotificationRelay::class.java.name,
+        ).flattenToString()
+        val shortComponent = "$pkg/.service.NotificationRelay"
+        val appUid = context?.applicationInfo?.uid ?: 0
+        // Lift Android 13+ sideloading restricted-settings lock first.
+        if (appUid > 0) execChecked("appops set --uid $appUid ACCESS_RESTRICTED_SETTINGS allow")
+        execChecked("appops set ${shellQuote(pkg)} ACCESS_RESTRICTED_SETTINGS allow")
+        execChecked("cmd notification allow_listener ${shellQuote(component)}")
+        val current = exec("settings get secure enabled_notification_listeners").trim()
+        val entries = if (current.isEmpty() || current == "null") {
+            mutableListOf()
+        } else {
+            current.split(':').map { it.trim() }.filter { it.isNotEmpty() }.toMutableList()
+        }
+        val already = entries.any { it == component || it == shortComponent }
+        if (!already) {
+            entries.add(component)
+            execChecked("settings put secure enabled_notification_listeners ${shellQuote(entries.joinToString(":"))}")
+        }
+        val verify = exec("settings get secure enabled_notification_listeners")
+        val ok = verify.contains(component) || verify.contains(shortComponent)
+        Log.i(TAG, "notification access via Shizuku: granted=$ok")
+        return ok
     }
 
     private var context: Context? = null
