@@ -34,7 +34,7 @@ android {
             ?: System.getenv("CI_COMMIT_TAG")
                 ?.removePrefix("v")
                 ?.takeUnless { it.equals("beta14", ignoreCase = true) }
-            ?: "1.0.1"
+            ?: "1.0.3"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["appLabel"] = "Backdisplay"
