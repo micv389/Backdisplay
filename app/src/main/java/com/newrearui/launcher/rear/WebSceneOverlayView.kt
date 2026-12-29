@@ -110,7 +110,7 @@ class WebSceneOverlayView(
         applySafeAreaPadding(item)
         if (!sameUrl) {
             val wv = ensureWebView()
-            wv.loadUrl(item.url)
+            wv?.loadUrl(item.url)
         } else if (!sameItem) {
             webView?.let { applyWebOptimize(it, item) }
         }
@@ -202,9 +202,11 @@ class WebSceneOverlayView(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun ensureWebView(): WebView {
+    private fun ensureWebView(): WebView? {
         webView?.let { return it }
-        val wv = WebView(context).apply {
+        ensureProcessWebViewDataDir()
+        val wv = runCatching { WebView(context) }.getOrNull() ?: return null
+        wv.apply {
             setBackgroundColor(Color.BLACK)
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
@@ -252,6 +254,24 @@ class WebSceneOverlayView(
         webView = wv
         currentItem?.let { applySafeAreaPadding(it) }
         return wv
+    }
+
+    companion object {
+        private val dataDirConfigured = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        internal fun ensureProcessWebViewDataDir() {
+            if (!dataDirConfigured.compareAndSet(false, true)) return
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                val proc = android.app.Application.getProcessName().orEmpty()
+                val colon = proc.indexOf(':')
+                if (colon >= 0 && colon + 1 < proc.length) {
+                    val suffix = proc.substring(colon + 1)
+                        .replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                        .ifEmpty { "secondary" }
+                    runCatching { WebView.setDataDirectorySuffix(suffix) }
+                }
+            }
+        }
     }
 
     private fun applyWebOptimize(v: WebView, item: WebSceneItem) {
