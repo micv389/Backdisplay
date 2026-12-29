@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v1.0.10 (30.12.2026)
+
+### Deutsch
+- **Live-Vorschau für HTML-Szenen & Webseiten:** Beim Auswählen einer Offline-HTML-Szene (z. B. Galaxie, Fuchs, Nordlicht) oder einer gespeicherten Server-URL erscheint die Szene jetzt sofort live oben in der App-Vorschau – auch beim Anpassen im Uhr-Tab.
+- **Uhr, Datum & Akku über HTML-/Web-Szenen:** Zeigt jetzt eine Live-Uhr (inkl. Datum & Akku) über aktiven HTML-Szenen und Web-Dashboards an, die alle Einstellungen aus dem Uhr-Tab (Schriftart, Farbe, 12h/24h, Sekunden, Größe, Position, Drehung) übernimmt und pro Szene auf *Auto / Oben / Mitte / Unten / Aus* stellbar ist.
+- **Rückdisplay-Wechsler beim Halten:** Langes Drücken (~0,45 s) rechts neben den Kameralinsen öffnet jetzt überall – auch über aktiven HTML-Szenen und Webseiten – den wischbaren Screen-Wechsler für Uhr, Mi Fitness, Wetter, eigene Server-URLs und alle 14 HTML-Szenen.
+- **Benachrichtigungszugriff automatisch über Shizuku:** Sobald Shizuku freigegeben ist, hebt Backdisplay die Android-Sperre („eingeschränkte Einstellungen“) selbstständig auf und aktiviert den Benachrichtigungszugriff automatisch – zusätzlich direkt als eigener Punkt im Einrichtungsdialog.
+
+### English
+- **Live preview for HTML scenes & web pages:** Selecting an offline HTML scene (e.g. Galaxy, Fox, Aurora) or a saved server URL now updates the live preview at the top immediately, including while tuning clock settings.
+- **Clock, date & battery HUD over HTML/Web scenes:** Renders a live clock, date, and battery overlay synced to all Clock tab settings (font, color, 12h/24h, seconds, size, offsets, rotation) with per-scene positioning (*Auto / Top / Center / Bottom / Off*).
+- **Unified hold-to-switch on rear display:** Holding (~0.45s) right of the camera lenses now opens a swipeable switcher everywhere — including over HTML scenes and web dashboards — covering Clock, Mi Fitness, Weather, custom URLs, and all 14 HTML scenes.
+- **Automatic notification access via Shizuku:** Once Shizuku is granted, Backdisplay automatically lifts Android's "restricted settings" lock and enables notification access — also available directly inside the setup checklist.
+
 ## v1.0.9 (29.12.2026)
 
 ### Deutsch
