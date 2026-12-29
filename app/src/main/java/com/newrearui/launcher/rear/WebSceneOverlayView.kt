@@ -374,14 +374,35 @@ class WebSceneOverlayView(
             val s = minOf(sx, sy)
             val safeLeft = Panel.CUTOUT_RIGHT * sx
             val usableW = (w - safeLeft).coerceAtLeast(1f)
-            val baseCx = safeLeft + usableW * 0.5f
+            val edgeMargin = 26f * sx
 
-            val baseCyFraction = when (currentClockPos) {
-                WebSceneItem.CLOCK_TOP -> 0.27f
-                WebSceneItem.CLOCK_BOTTOM -> 0.75f
-                else -> 0.48f
+            val pos = currentClockPos
+            val horizMode = when (pos) {
+                WebSceneItem.CLOCK_TOP_LEFT, WebSceneItem.CLOCK_CENTER_LEFT, WebSceneItem.CLOCK_BOTTOM_LEFT -> -1
+                WebSceneItem.CLOCK_TOP_RIGHT, WebSceneItem.CLOCK_CENTER_RIGHT, WebSceneItem.CLOCK_BOTTOM_RIGHT -> 1
+                else -> 0
             }
-            val baseCy = h * baseCyFraction
+            val vertMode = when (pos) {
+                WebSceneItem.CLOCK_TOP_LEFT, WebSceneItem.CLOCK_TOP, WebSceneItem.CLOCK_TOP_RIGHT -> -1
+                WebSceneItem.CLOCK_BOTTOM_LEFT, WebSceneItem.CLOCK_BOTTOM, WebSceneItem.CLOCK_BOTTOM_RIGHT -> 1
+                else -> 0
+            }
+
+            val anchorAlign = when (horizMode) {
+                -1 -> Paint.Align.LEFT
+                1 -> Paint.Align.RIGHT
+                else -> Paint.Align.CENTER
+            }
+            val baseX = when (horizMode) {
+                -1 -> safeLeft + edgeMargin
+                1 -> w - edgeMargin
+                else -> safeLeft + usableW * 0.5f
+            }
+            val baseCy = when (vertMode) {
+                -1 -> h * 0.24f
+                1 -> h * 0.76f
+                else -> h * 0.48f
+            }
 
             val face = PanelType.face(resources, cfg.theme, cfg.font)
             nowDate.time = System.currentTimeMillis()
@@ -394,10 +415,11 @@ class WebSceneOverlayView(
             if (showClock) {
                 face.set(timePaint, 700)
                 timePaint.color = cfg.infoClockTint
+                timePaint.textAlign = anchorAlign
                 timePaint.setShadowLayer(12f * s, 0f, 3f * s, 0xCC000000.toInt())
 
                 val scale = cfg.clockScale.coerceIn(0.65f, 2.0f)
-                val cx = (if (cfg.clockVertical) safeLeft + usableW * cfg.verticalClockX.coerceIn(0.15f, 0.85f) else baseCx) +
+                val cx = (if (cfg.clockVertical && horizMode == 0) safeLeft + usableW * cfg.verticalClockX.coerceIn(0.15f, 0.85f) else baseX) +
                     cfg.clockOffsetX * sx
                 val cy = baseCy + cfg.clockOffsetY * sy
 
@@ -410,7 +432,8 @@ class WebSceneOverlayView(
                     val mFmt = SimpleDateFormat("mm", loc)
                     val hh = hFmt.format(nowDate)
                     val mm = mFmt.format(nowDate)
-                    val textSz = 112f * s * face.scale * scale
+                    val cornerFactor = if (horizMode != 0 || vertMode != 0) 0.84f else 1f
+                    val textSz = 112f * s * face.scale * scale * cornerFactor
                     timePaint.textSize = textSz
                     val lineGap = textSz * 0.92f
                     val y1 = cy - lineGap * 0.12f
@@ -434,10 +457,11 @@ class WebSceneOverlayView(
                         else -> "HH:mm"
                     }
                     val timeText = SimpleDateFormat(pattern, loc).format(nowDate)
-                    val baseSz = if (cfg.clockSeconds) 96f else 128f
+                    val cornerFactor = if (horizMode != 0) 0.78f else 1f
+                    val baseSz = (if (cfg.clockSeconds) 96f else 128f) * cornerFactor
                     var textSz = baseSz * s * face.scale * scale
                     timePaint.textSize = textSz
-                    val maxW = usableW * 0.90f
+                    val maxW = if (horizMode == 0) usableW * 0.90f else (usableW - edgeMargin * 2f) * 0.92f
                     val measured = timePaint.measureText(timeText)
                     if (measured > maxW && measured > 1f) {
                         textSz *= (maxW / measured)
@@ -445,15 +469,15 @@ class WebSceneOverlayView(
                     }
                     val fm = timePaint.fontMetrics
                     val baseline = cy - (fm.ascent + fm.descent) * 0.5f
-                    canvas.drawText(timeText, cx, baseline, timePaint)
+                    val drawText = if (is12h) "$timeText ${SimpleDateFormat("a", Locale.US).format(nowDate)}" else timeText
                     if (is12h) {
-                        val amPm = SimpleDateFormat("a", Locale.US).format(nowDate)
-                        subPaint.color = cfg.infoClockTint
-                        face.set(subPaint, 600)
-                        subPaint.textSize = textSz * 0.24f
-                        subPaint.setShadowLayer(8f * s, 0f, 2f * s, 0xCC000000.toInt())
-                        canvas.drawText(amPm, cx + timePaint.measureText(timeText) * 0.5f + 22f * s, baseline, subPaint)
+                        val fullMeasured = timePaint.measureText(drawText)
+                        if (fullMeasured > maxW && fullMeasured > 1f) {
+                            textSz *= (maxW / fullMeasured)
+                            timePaint.textSize = textSz
+                        }
                     }
+                    canvas.drawText(drawText, cx, baseline, timePaint)
                     clockTopY = baseline + fm.ascent
                     clockBottomY = baseline + fm.descent
                 }
@@ -464,17 +488,18 @@ class WebSceneOverlayView(
             if (showDate) {
                 face.set(subPaint, 600)
                 subPaint.color = cfg.infoDateTint
+                subPaint.textAlign = anchorAlign
                 subPaint.setShadowLayer(9f * s, 0f, 2f * s, 0xCC000000.toInt())
                 val dScale = cfg.dateScale.coerceIn(0.65f, 2.0f)
                 val dateSz = 30f * s * face.scale * dScale
                 subPaint.textSize = dateSz
                 val dateFmt = SimpleDateFormat(if (AppLang.isGerman()) "EEE, d. MMM" else "EEE, MMM d", loc)
                 val dateText = dateFmt.format(nowDate)
-                val defaultDateY = when (currentClockPos) {
-                    WebSceneItem.CLOCK_BOTTOM -> clockTopY - 22f * s
+                val defaultDateY = when (vertMode) {
+                    1 -> clockTopY - 20f * s
                     else -> clockBottomY + dateSz * 1.15f
                 }.coerceIn(dateSz + 14f * s, h - 18f * s)
-                val dx = baseCx + cfg.dateOffsetX * sx
+                val dx = baseX + cfg.dateOffsetX * sx
                 val dy = defaultDateY + cfg.dateOffsetY * sy
                 canvas.save()
                 if (kotlin.math.abs(cfg.dateRotation) > 0.1f) {
@@ -487,7 +512,8 @@ class WebSceneOverlayView(
             // ── 3. Battery ───────────────────────────────────────────────────
             if (showBattery) {
                 val bScale = cfg.batteryScale.coerceIn(0.65f, 2.0f)
-                val bx = (w - 92f * s) + cfg.batteryOffsetX * sx
+                val defaultBx = if (vertMode == -1 && horizMode == 1) safeLeft + 112f * s else w - 92f * s
+                val bx = defaultBx + cfg.batteryOffsetX * sx
                 val by = (44f * s) + cfg.batteryOffsetY * sy
                 val bw = 54f * s * bScale
                 val bh = 26f * s * bScale
