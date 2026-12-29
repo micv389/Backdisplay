@@ -21,11 +21,14 @@ import org.robolectric.shadows.ShadowAlertDialog
 @Config(sdk = [34])
 class CreditsTest {
 
-    @Test fun `the first credit is the Pro Max's, with their reddit profile`() {
+    @Test fun `the first credit is Backdisplay and Pro Max contributor is listed`() {
         val first = Credits.PEOPLE.first()
-        assertEquals("u/Over_Squash3318", first.name)
-        assertEquals("https://www.reddit.com/user/Over_Squash3318/", first.url)
-        assertTrue(first.why.contains("Pro Max"))
+        assertEquals("micv389 · Backdisplay", first.name)
+        assertEquals("https://github.com/micv389/Backdisplay", first.url)
+        val proMax = Credits.PEOPLE.firstOrNull { it.name == "u/Over_Squash3318" }
+        assertNotNull(proMax)
+        assertEquals("https://www.reddit.com/user/Over_Squash3318/", proMax!!.url)
+        assertTrue(proMax.why.contains("Pro Max"))
     }
 
     @Test fun `every credit links somewhere safe and says what it is for`() {
