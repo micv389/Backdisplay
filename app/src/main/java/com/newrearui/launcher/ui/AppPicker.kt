@@ -153,7 +153,7 @@ object AppPicker {
         val dialog = Modal.builder(activity)
             .setTitle("Apps in the portal")
             .setView(sheet)
-            .setPositiveButton("Done", null)
+            .setPositiveButton(AppLang.t("Fertig", "Done"), null)
             .create()
         val lifecycle = activity.lifecycle
         val destroyObserver = object : androidx.lifecycle.DefaultLifecycleObserver {
