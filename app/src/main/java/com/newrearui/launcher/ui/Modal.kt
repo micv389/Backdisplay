@@ -33,8 +33,8 @@ object Modal {
      * (Sign out, Import, Reset).
      */
     fun iconFor(text: CharSequence?): Int? = when (text?.toString()) {
-        "Use it", "Done", "OK", "Continue" -> R.drawable.ic_check
-        "Cancel", "Close", "Keep" -> R.drawable.ic_close
+        "Use it", AppLang.t("Fertig", "Done"), "OK", "Continue" -> R.drawable.ic_check
+        "Cancel", AppLang.t("Schließen", "Close"), "Keep" -> R.drawable.ic_close
         "Remove" -> R.drawable.ic_trash
         "Unpin" -> R.drawable.ic_pinned
         else -> null
