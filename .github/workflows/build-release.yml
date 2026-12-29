@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: 'Versionsname (z. B. 1.0.4)'
+        description: 'Versionsname (leer = automatisch aus build.gradle.kts)'
         required: false
-        default: '1.0.4'
+        default: ''
       version_code:
-        description: 'VersionCode (Ganzzahl, z. B. 4)'
+        description: 'VersionCode (leer = automatisch aus Run-Nummer)'
         required: false
-        default: '4'
+        default: ''
   push:
     tags:
       - 'v*'
@@ -42,10 +42,12 @@ jobs:
           elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VNAME="${GITHUB_REF#refs/tags/v}"
           else
-            VNAME="1.0.4"
+            VNAME="$(grep -oE '\?: "[0-9]+\.[0-9]+\.[0-9]+"' app/build.gradle.kts | head -n1 | tr -d '?: "')"
+            if [ -z "$VNAME" ]; then VNAME="1.0.8"; fi
           fi
           VCODE="${{ github.event.inputs.version_code }}"
           if [ -z "$VCODE" ]; then VCODE="${{ github.run_number }}"; fi
+          echo "Resolved version: v${VNAME} (code ${VCODE})"
           echo "name=$VNAME" >> "$GITHUB_OUTPUT"
           echo "code=$VCODE" >> "$GITHUB_OUTPUT"
 
@@ -58,11 +60,18 @@ jobs:
         id: sign
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+          ALIAS="${KEY_ALIAS:-k}"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > release.jks
+            test -s release.jks
+            keytool -list -keystore release.jks -storepass "$KEYSTORE_PASSWORD" -alias "$ALIAS" >/dev/null
+            echo "Fester Release-Keystore geladen (Alias: $ALIAS)."
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
+            echo "::warning::Kein fester Keystore in GitHub Secrets gefunden – baue Debug-APK (nicht direkt ueber Release installierbar)."
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
