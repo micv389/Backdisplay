@@ -1,5 +1,8 @@
 # Verlauf / Changelog
 
+## v1.0.5 (29.12.2026)
+- **Kompilierfehler in `UpdateCard.kt` behoben:** Fehlenden Import `com.newrearui.launcher.data.AppLang` ergänzt (`Unresolved reference 'AppLang'`).
+
 ## v1.0.4 (29.12.2026)
 - **Dynamischer APK-Dateiname & saubere Release-Doku:** `build-release.yml` erzeugt dynamisch `Backdisplay_v<Version>.apk` (bzw. `-debug.apk`), fängt Test-Fehler ohne rote Exit-Code-1-Annotation ab und `README.md` / `README.en.md` verweisen nicht mehr fest auf `Rueckdisplay_20261229_155455.apk`.
 
