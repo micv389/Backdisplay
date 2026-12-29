@@ -35,6 +35,13 @@ import top.yukonga.miuix.kmp.theme.miuixShape
  * rendered inside the Screens tab of Backdisplay.
  */
 internal fun LazyListScope.webScenesSectionItems(activity: MainActivity) {
+    item(key = "screens_web_manager") {
+        WebScenesManagerCard(activity = activity)
+    }
+}
+
+@Composable
+private fun WebScenesManagerCard(activity: MainActivity) {
     val webState = activity.uiWebSceneState.value
     val activeId = webState.activeId
     val dark = isSystemInDarkTheme()
@@ -43,211 +50,209 @@ internal fun LazyListScope.webScenesSectionItems(activity: MainActivity) {
     val activeBg = if (dark) Color(0xFF142033) else Color(0xFFE7F0FF)
     val cardShape = RoundedCornerShape(14.dp)
 
-    item(key = "screens_web_manager") {
-        var editorItem by remember { mutableStateOf<WebSceneItem?>(null) }
-        var showEditor by remember { mutableStateOf(false) }
+    var editorItem by remember { mutableStateOf<WebSceneItem?>(null) }
+    var showEditor by remember { mutableStateOf(false) }
 
-        MiuixSectionCard(title = AppLang.t("Web / Server & HTML-Szenen", "Web / Server & HTML Scenes")) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+    MiuixSectionCard(title = AppLang.t("Web / Server & HTML-Szenen", "Web / Server & HTML Scenes")) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = AppLang.t(
+                    "Zeige lokale Server-IPs (z. B. ZimaOS, Home Assistant, Smart Home), Webseiten oder interaktive Offline-HTML-Szenen direkt auf dem Rückdisplay.",
+                    "Show local server IPs (e.g. ZimaOS, Home Assistant, smart home), web pages or offline interactive HTML scenes directly on the rear display.",
+                ),
+                fontSize = 12.5.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = AppLang.t(
-                        "Zeige lokale Server-IPs (z. B. ZimaOS, Home Assistant, Smart Home), Webseiten oder interaktive Offline-HTML-Szenen direkt auf dem Rückdisplay.",
-                        "Show local server IPs (e.g. ZimaOS, Home Assistant, smart home), web pages or offline interactive HTML scenes directly on the rear display.",
-                    ),
-                    fontSize = 12.5.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                MiuixButton(
+                    text = AppLang.t("+ Web / Server", "+ Web / Server"),
+                    primary = true,
+                    onClick = {
+                        editorItem = WebSceneItem(id = "", title = "", url = "http://192.168.")
+                        showEditor = true
+                    },
+                    modifier = Modifier.weight(1f),
                 )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                if (!activeId.isNullOrBlank()) {
                     MiuixButton(
-                        text = AppLang.t("+ Web / Server", "+ Web / Server"),
-                        primary = true,
-                        onClick = {
-                            editorItem = WebSceneItem(id = "", title = "", url = "http://192.168.")
-                            showEditor = true
-                        },
+                        text = AppLang.t("Ausblenden", "Disable"),
+                        primary = false,
+                        onClick = { activity.setActiveWebScene(null) },
                         modifier = Modifier.weight(1f),
                     )
-                    if (!activeId.isNullOrBlank()) {
-                        MiuixButton(
-                            text = AppLang.t("Ausblenden", "Disable"),
-                            primary = false,
-                            onClick = { activity.setActiveWebScene(null) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
                 }
+            }
 
-                if (webState.customItems.isNotEmpty()) {
-                    Text(
-                        text = AppLang.t("Gespeicherte Webseiten & Server", "Saved Websites & Servers"),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                    for (entry in webState.customItems) {
-                        val isActive = activeId == entry.id
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(cardShape)
-                                .background(if (isActive) activeBg else idleBg)
-                                .border(
-                                    1.dp,
-                                    if (isActive) accentBlue.copy(alpha = 0.65f)
-                                    else if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
-                                    cardShape,
-                                )
-                                .clickable {
-                                    activity.setActiveWebScene(if (isActive) null else entry.id)
-                                }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Text(
-                                    text = entry.title,
-                                    fontSize = 14.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = entry.url,
-                                    fontSize = 11.5.sp,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Text(
-                                text = AppLang.t("Edit", "Edit"),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MiuixTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        editorItem = entry
-                                        showEditor = true
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                            )
-                            Text(
-                                text = "×",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFEF4444),
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable { activity.deleteWebScene(entry.id) }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isActive) accentBlue
-                                        else if (dark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.07f),
-                                    )
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                            ) {
-                                Text(
-                                    text = if (isActive) AppLang.t("Aktiv", "Active") else AppLang.t("Start", "Use"),
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isActive) Color.White else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
-                            }
-                        }
-                    }
-                }
-
+            if (webState.customItems.isNotEmpty()) {
                 Text(
-                    text = AppLang.t("Interaktive HTML-Szenen (Offline)", "Interactive HTML Scenes (Offline)"),
+                    text = AppLang.t("Gespeicherte Webseiten & Server", "Saved Websites & Servers"),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WebSceneStore.BUILTIN_SCENES.chunked(2).forEach { rowItems ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                for (entry in webState.customItems) {
+                    val isActive = activeId == entry.id
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(cardShape)
+                            .background(if (isActive) activeBg else idleBg)
+                            .border(
+                                1.dp,
+                                if (isActive) accentBlue.copy(alpha = 0.65f)
+                                else if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
+                                cardShape,
+                            )
+                            .clickable {
+                                activity.setActiveWebScene(if (isActive) null else entry.id)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            rowItems.forEach { scene ->
-                                val isActive = activeId == scene.id
-                                Row(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(cardShape)
-                                        .background(if (isActive) activeBg else idleBg)
-                                        .border(
-                                            1.dp,
-                                            if (isActive) accentBlue.copy(alpha = 0.65f)
-                                            else if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
-                                            cardShape,
-                                        )
-                                        .clickable {
-                                            activity.setActiveWebScene(if (isActive) null else scene.id)
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Text(
-                                        text = scene.title,
-                                        fontSize = 13.5.sp,
-                                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (isActive) accentBlue else MiuixTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
+                            Text(
+                                text = entry.title,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MiuixTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = entry.url,
+                                fontSize = 11.5.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Text(
+                            text = AppLang.t("Edit", "Edit"),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MiuixTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable {
+                                    editorItem = entry
+                                    showEditor = true
+                                }
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                        )
+                        Text(
+                            text = "×",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFEF4444),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { activity.deleteWebScene(entry.id) }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(
+                                    if (isActive) accentBlue
+                                    else if (dark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.07f),
+                                )
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = if (isActive) AppLang.t("Aktiv", "Active") else AppLang.t("Start", "Use"),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isActive) Color.White else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = AppLang.t("Interaktive HTML-Szenen (Offline)", "Interactive HTML Scenes (Offline)"),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MiuixTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WebSceneStore.BUILTIN_SCENES.chunked(2).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        rowItems.forEach { scene ->
+                            val isActive = activeId == scene.id
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(cardShape)
+                                    .background(if (isActive) activeBg else idleBg)
+                                    .border(
+                                        1.dp,
+                                        if (isActive) accentBlue.copy(alpha = 0.65f)
+                                        else if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
+                                        cardShape,
                                     )
-                                    if (isActive) {
-                                        Text(
-                                            text = "●",
-                                            fontSize = 10.sp,
-                                            color = accentBlue,
-                                        )
+                                    .clickable {
+                                        activity.setActiveWebScene(if (isActive) null else scene.id)
                                     }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = scene.title,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isActive) accentBlue else MiuixTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (isActive) {
+                                    Text(
+                                        text = "●",
+                                        fontSize = 10.sp,
+                                        color = accentBlue,
+                                    )
                                 }
                             }
-                            if (rowItems.size == 1) {
-                                Spacer(Modifier.weight(1f))
-                            }
+                        }
+                        if (rowItems.size == 1) {
+                            Spacer(Modifier.weight(1f))
                         }
                     }
                 }
             }
         }
+    }
 
-        if (showEditor && editorItem != null) {
-            WebSceneEditorDialog(
-                initial = editorItem!!,
-                onDismiss = { showEditor = false },
-                onSave = { saved ->
-                    activity.saveWebScene(saved, activate = true)
-                    showEditor = false
-                },
-            )
-        }
+    if (showEditor && editorItem != null) {
+        WebSceneEditorDialog(
+            initial = editorItem!!,
+            onDismiss = { showEditor = false },
+            onSave = { saved ->
+                activity.saveWebScene(saved, activate = true)
+                showEditor = false
+            },
+        )
     }
 }
 
