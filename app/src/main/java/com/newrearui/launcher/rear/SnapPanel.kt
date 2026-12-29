@@ -394,7 +394,7 @@ class SnapPanel(private val host: Host) {
             }
             t.textSize = host.typed(24f)
             t.color = inkAt(left + side, left + 300f, chipY); t.alpha = 0xC8
-            val name = item.app.ifEmpty { "TergoUI" }
+            val name = item.app.ifEmpty { "Backdisplay" }
             val room = w - 30f - BUTTON * 2f - 14f - 30f - (left + side + 12f)
             val keep = t.breakText(name, true, room, null)
             canvas.drawText(if (keep < name.length) name.substring(0, maxOf(0, keep - 1)) + "…" else name, left + side + 12f, chipY + 9f, t)
