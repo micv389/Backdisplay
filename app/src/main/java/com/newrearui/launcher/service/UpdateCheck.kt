@@ -5,19 +5,21 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.newrearui.launcher.BuildConfig
 import com.newrearui.launcher.R
+import com.newrearui.launcher.data.AppLang
 import com.newrearui.launcher.ui.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
@@ -54,7 +56,6 @@ object UpdateCheck {
     private const val DISMISSED_TAG = "dismissed_tag"
     private const val NOTIFIED_TAG = "notified_tag"
     private const val CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L
-
     private const val CHANNEL_ID = "backdisplay_updates"
     private const val NOTIFICATION_ID = 4201
 
@@ -83,8 +84,7 @@ object UpdateCheck {
     }
 
     suspend fun checkNow(context: Context): Release? {
-        val fetched = fetch()
-        save(context, fetched)
+        save(context, fetch())
         val avail = available(context)
         if (avail != null) {
             notifyIfNew(context, avail)
@@ -127,10 +127,13 @@ object UpdateCheck {
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
         val ch = NotificationChannel(
             CHANNEL_ID,
-            "App-Updates",
+            AppLang.t("App-Updates", "App updates"),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = "Benachrichtigungen über neue Backdisplay-Versionen auf GitHub"
+            description = AppLang.t(
+                "Benachrichtigungen über neue Backdisplay-Versionen auf GitHub",
+                "Notifications for new Backdisplay releases on GitHub",
+            )
         }
         nm.createNotificationChannel(ch)
     }
@@ -150,23 +153,36 @@ object UpdateCheck {
 
         ensureNotificationChannel(context)
         val tagLabel = displayTag(release.tag)
-        val intent = Intent(context, MainActivity::class.java).apply {
+        val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pi = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID,
-            intent,
+            openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val title = "Backdisplay $tagLabel verfügbar"
-        val text = "Aktuell: ${version(context)} · Tippen zum Öffnen"
+        val openReleaseIntent = Intent(Intent.ACTION_VIEW, Uri.parse(release.url))
+        val releasePi = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID + 1,
+            openReleaseIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val title = AppLang.t("Backdisplay $tagLabel verfügbar", "Backdisplay $tagLabel available")
+        val text = AppLang.t(
+            "Installiert: ${version(context)} · Tippen zum Öffnen",
+            "Installed: ${version(context)} · Tap to open",
+        )
+        val notesPreview = plain(release.notes).take(160)
+        val bigText = if (notesPreview.isNotBlank()) "$text\n$notesPreview" else text
         val notif = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("$text – ${plain(release.notes).take(160)}"))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
             .setContentIntent(pi)
+            .addAction(0, AppLang.t("Release öffnen", "View release"), releasePi)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
@@ -217,16 +233,18 @@ object UpdateCheck {
         if (uri.scheme != "https" || uri.host != "github.com" ||
             !uri.path.orEmpty().startsWith("/$REPOSITORY/releases/")
         ) {
-            throw IOException("GitHub returned an untrusted release link")
+            throw IOException("GitHub returned an unexpected release link")
         }
-        val name = optional("name")?.takeIf(String::isNotBlank) ?: tag
-        val notes = optional("body").orEmpty()
-        return Release(tag = tag, name = name, notes = notes, url = url)
+        return Release(
+            tag = tag,
+            name = optional("name")?.takeIf(String::isNotBlank) ?: tag,
+            notes = optional("body").orEmpty(),
+            url = url,
+        )
     }
 
     private fun save(context: Context, release: Release) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putLong(CHECKED_AT, System.currentTimeMillis())
             .putString(RELEASE_TAG, release.tag)
             .putString(RELEASE_NAME, release.name)
@@ -237,58 +255,68 @@ object UpdateCheck {
 
     private fun cachedRelease(context: Context): Release? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val tag = prefs.getString(RELEASE_TAG, null)?.takeIf(String::isNotBlank) ?: return null
-        val url = prefs.getString(RELEASE_URL, null)?.takeIf(String::isNotBlank) ?: return null
-        val name = prefs.getString(RELEASE_NAME, null)?.takeIf(String::isNotBlank) ?: tag
-        val notes = prefs.getString(RELEASE_NOTES, null).orEmpty()
-        return Release(tag = tag, name = name, notes = notes, url = url)
+        val tag = prefs.getString(RELEASE_TAG, null) ?: return null
+        val url = prefs.getString(RELEASE_URL, null) ?: return null
+        return Release(
+            tag = tag,
+            name = prefs.getString(RELEASE_NAME, null) ?: tag,
+            notes = prefs.getString(RELEASE_NOTES, null).orEmpty(),
+            url = url,
+        )
     }
 
+    /** Maps the transitional `beta14` release tag to `gamma1` for display; leaves all other tags unchanged. */
     fun displayTag(tag: String): String {
-        val clean = cleanTag(tag)
-        return if (clean.isEmpty()) tag.trim() else "v$clean"
+        val trimmed = tag.trim()
+        val withoutV = trimmed.replaceFirst(Regex("^v", RegexOption.IGNORE_CASE), "")
+        return if (withoutV.equals("beta14", ignoreCase = true)) "gamma1" else trimmed
     }
 
-    private fun cleanTag(tag: String): String = tag.trim()
-        .removePrefix("v")
-        .removePrefix("V")
-        .substringBefore("-")
-        .substringBefore("+")
+    /** Compares semver-style versions and release channels (`alpha`, `beta`, and `gamma`-only channel). */
+    fun newer(remoteTag: String, local: String): Boolean {
+        fun cleanTag(value: String): String =
+            value.trim().replaceFirst(Regex("^v", RegexOption.IGNORE_CASE), "")
 
-    internal fun newer(remoteTag: String, localVersion: String): Boolean {
-        val remote = cleanTag(remoteTag)
-        val local = cleanTag(localVersion)
-        if (remote.isEmpty() || local.isEmpty()) return false
-
-        fun parseDots(value: String): List<Int>? {
-            val parts = value.split(".")
-            if (parts.isEmpty() || parts.any { it.isEmpty() || !it.all(Char::isDigit) }) return null
-            return parts.map { it.toInt() }
+        fun gammaNumber(value: String): Int? {
+            val match = Regex("^gamma[\\s_-]*(\\d*)$", RegexOption.IGNORE_CASE)
+                .matchEntire(cleanTag(value))
+                ?: return null
+            return match.groupValues[1].toIntOrNull() ?: 0
         }
 
-        val remoteNumbers = parseDots(remote)
-        val localNumbers = parseDots(local)
-        if (remoteNumbers != null && localNumbers != null) {
-            val max = maxOf(remoteNumbers.size, localNumbers.size)
-            for (i in 0 until max) {
-                val r = remoteNumbers.getOrElse(i) { 0 }
-                val l = localNumbers.getOrElse(i) { 0 }
-                if (r != l) return r > l
+        val localGamma = gammaNumber(local)
+        val remoteGamma = gammaNumber(remoteTag)
+        // Once on Gamma, accept future Gamma tags only (ignore alpha/beta/numeric).
+        if (localGamma != null) {
+            return remoteGamma != null && remoteGamma > localGamma
+        }
+
+        fun numbers(value: String): List<Int>? {
+            val base = cleanTag(value).substringBefore("-").substringBefore("+")
+            if (!base.matches(Regex("\\d+(\\.\\d+)*"))) return null
+            return base.split(".").map { it.toIntOrNull() ?: return null }
+        }
+
+        fun compareNumbers(remote: List<Int>, current: List<Int>): Int {
+            for (i in 0 until maxOf(remote.size, current.size)) {
+                val a = remote.getOrElse(i) { 0 }
+                val b = current.getOrElse(i) { 0 }
+                if (a != b) return a.compareTo(b)
             }
-            return false
+            return 0
         }
 
-        val remoteGamma = Regex("^1\.0\.0-gamma\.(\d+)$", RegexOption.IGNORE_CASE)
-            .matchEntire(remote)?.groupValues?.get(1)?.toIntOrNull()
-        val localGamma = Regex("^1\.0\.0-gamma\.(\d+)$", RegexOption.IGNORE_CASE)
-            .matchEntire(local)?.groupValues?.get(1)?.toIntOrNull()
-        if (remoteGamma != null && localGamma != null) return remoteGamma > localGamma
+        val remoteNumbers = numbers(remoteTag)
+        val localNumbers = numbers(local)
+        if (remoteNumbers != null && localNumbers != null) {
+            return compareNumbers(remoteNumbers, localNumbers) > 0
+        }
         if (remoteGamma != null) return true
         if (remoteNumbers != null) return true
         if (localNumbers != null) return false
 
         fun betaRank(value: String): Int? {
-            val match = Regex("^(alpha|beta)[\s_-]*(\d*)$", RegexOption.IGNORE_CASE)
+            val match = Regex("^(alpha|beta)[\\s_-]*(\\d*)$", RegexOption.IGNORE_CASE)
                 .matchEntire(cleanTag(value))
                 ?: return null
             val series = if (match.groupValues[1].equals("alpha", ignoreCase = true)) 0 else 1
@@ -303,10 +331,10 @@ object UpdateCheck {
 
     /** The release notes as plain text: the markdown that reads badly in a notification stripped. */
     fun plain(notes: String): String = notes
-        .replace(Regex("\*\*(.+?)\*\*"), "$1")
+        .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
         .replace(Regex("`([^`]*)`"), "$1")
-        .replace(Regex("^#+[ \t]*", RegexOption.MULTILINE), "")
-        .replace(Regex("^[ \t]*[-*]{1}[ \t]+", RegexOption.MULTILINE), "• ")
-        .replace(Regex("\[([^\]]+)\]\([^)]*\)"), "$1")
+        .replace(Regex("^#+[ \\t]*", RegexOption.MULTILINE), "")
+        .replace(Regex("^[ \\t]*[-*]{1}[ \\t]+", RegexOption.MULTILINE), "• ")
+        .replace(Regex("\\[([^\\]]+)\\]\\([^)]*\\)"), "$1")
         .trim()
 }
