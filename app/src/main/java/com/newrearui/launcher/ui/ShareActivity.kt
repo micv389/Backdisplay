@@ -48,7 +48,7 @@ class ShareActivity : Activity() {
                 val from = sharedFrom()
                 val fromName = from.takeIf { it.isNotEmpty() }?.let { p ->
                     runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(p, 0)).toString() }.getOrNull()
-                } ?: runCatching { applicationInfo.loadLabel(packageManager).toString() }.getOrDefault("TergoUI")
+                } ?: runCatching { applicationInfo.loadLabel(packageManager).toString() }.getOrDefault("Backdisplay")
                 fromPkg = from
                 fromLabel = fromName
                 SharedPhotos.add(this, SharedPhotos.Photo(key, "", SharedPhotos.TEXT_COLOR, text = words, from = from, fromName = fromName))
