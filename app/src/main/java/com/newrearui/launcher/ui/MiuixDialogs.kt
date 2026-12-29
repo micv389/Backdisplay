@@ -1,5 +1,6 @@
 package com.newrearui.launcher.ui
 
+import com.newrearui.launcher.data.AppLang
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
