@@ -670,13 +670,13 @@ private fun MiuixSetupDialog(
             ) {
                 if (blockedHardware) {
                     MiuixButton(
-                        text = "Close",
+                        text = AppLang.t("Schließen", "Close"),
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f),
                     )
                 }
                 MiuixButton(
-                    text = "Done",
+                    text = AppLang.t("Fertig", "Done"),
                     enabled = allDone,
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
@@ -718,7 +718,7 @@ private fun MiuixAdvancedDialog(
         title = "Troubleshooting & reset",
         onDismiss = onDismiss,
         buttons = {
-            MiuixButton(text = "Done", primary = true, onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+            MiuixButton(text = AppLang.t("Fertig", "Done"), primary = true, onClick = onDismiss, modifier = Modifier.fillMaxWidth())
         },
     ) {
         Text(
@@ -815,7 +815,7 @@ private fun MiuixGlassSettingsDialog(
                     modifier = Modifier.weight(1f),
                 )
                 MiuixButton(
-                    text = "Done",
+                    text = AppLang.t("Fertig", "Done"),
                     primary = true,
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
@@ -1064,10 +1064,10 @@ private fun MiuixCreditsDialog(
     onDismiss: () -> Unit,
 ) {
     MiuixDialogShell(
-        title = "Credits",
+        title = AppLang.t("Credits", "Credits"),
         onDismiss = onDismiss,
         buttons = {
-            MiuixButton(text = "Close", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+            MiuixButton(text = AppLang.t("Schließen", "Close"), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
         },
     ) {
         Credits.PEOPLE.forEach { person ->
@@ -1083,15 +1083,15 @@ private fun MiuixCreditsDialog(
 @Composable
 private fun MiuixMediaGuideDialog(onDismiss: () -> Unit) {
     MiuixDialogShell(
-        title = "How to use the media page",
+        title = AppLang.t("Medien-Seite verwenden", "How to use the media page"),
         onDismiss = onDismiss,
         buttons = {
-            MiuixButton(text = "Done", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+            MiuixButton(text = AppLang.t("Fertig", "Done"), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
         },
     ) {
         Image(
             painter = painterResource(R.drawable.media_guide),
-            contentDescription = "Media gestures guide",
+            contentDescription = AppLang.t("Anleitung für Mediengesten", "Media gestures guide"),
             contentScale = ContentScale.FillWidth,
             modifier = Modifier
                 .fillMaxWidth()
@@ -1259,7 +1259,7 @@ private fun MiuixAppFilterDialog(
                     modifier = Modifier.weight(1f),
                 )
                 MiuixButton(
-                    text = "Done",
+                    text = AppLang.t("Fertig", "Done"),
                     onClick = { onSave(selected) },
                     modifier = Modifier.weight(1f),
                 )
@@ -1369,7 +1369,7 @@ private fun MiuixAppPickerDialog(
         onDismiss = onDismiss,
         buttons = {
             MiuixButton(
-                text = "Done",
+                text = AppLang.t("Fertig", "Done"),
                 primary = true,
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
@@ -1643,7 +1643,7 @@ private fun MiuixPortalAppSettingsDialog(
                     )
                 }
                 MiuixButton(
-                    text = "Done",
+                    text = AppLang.t("Fertig", "Done"),
                     primary = true,
                     modifier = Modifier.weight(1f),
                     onClick = onDismiss,
@@ -1863,7 +1863,7 @@ private fun MiuixFontPickerDialog(
         scrollableContent = false,
         onDismiss = onDismiss,
         buttons = {
-            MiuixButton(text = "Close", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+            MiuixButton(text = AppLang.t("Schließen", "Close"), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
         },
     ) {
         Row(
