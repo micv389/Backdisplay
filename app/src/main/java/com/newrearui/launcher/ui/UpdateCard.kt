@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.newrearui.launcher.Panel
+import com.newrearui.launcher.data.AppLang
 import com.newrearui.launcher.service.UpdateCheck
 import com.newrearui.launcher.ui.glass.GlassButton
 
