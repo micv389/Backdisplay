@@ -73,3 +73,6 @@ Alle beteiligten Ursprungsprojekte stehen unter der **MIT-Lizenz** (Details in [
 * **TergoUI / New Rear UI** – [DanielZhely/new-rear-ui](https://github.com/DanielZhely/new-rear-ui) (`896kb`, MIT-Lizenz)
 * **Rückdisplay** – [Dustnator/rueckdisplay](https://github.com/Dustnator/rueckdisplay) (MIT-Lizenz) & [micv389/Rueckdisplay-Mod](https://github.com/micv389/Rueckdisplay-Mod)
 * **Zusammenführung, Web-Overlay & DE/EN-Anpassung:** [micv389](https://github.com/micv389)
+
+
+> Aktueller Release-Stand: **v1.0.1** – Backdisplay v1.0.1 (29.12.2026)
