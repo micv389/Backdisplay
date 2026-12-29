@@ -133,6 +133,8 @@ class RearDialView(context: Context) : View(context) {
     private val widgetsRenderer = RearWidgetsRenderer(context)
     private val mainScreensRenderer = MainScreensRenderer()
     var onMainScreenSelected: ((String) -> Unit)? = null
+    /** Optional unified screen switcher opened on long-press of the main rear screen. */
+    var onLongPressMainScreen: (() -> Unit)? = null
     private var selectorOpen = false
     private var selectorSessionId = 0
     private var selectorOpenFrom = 0f
@@ -160,6 +162,13 @@ class RearDialView(context: Context) : View(context) {
         }
         selectorLongPressArmed = false
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        val externalSwitcher = onLongPressMainScreen
+        if (externalSwitcher != null) {
+            drag = Drag.UNDECIDED
+            pager.onUp(SystemClock.uptimeMillis())
+            externalSwitcher.invoke()
+            return@Runnable
+        }
         openMainScreenSelector(SystemClock.uptimeMillis())
         selectorWaitForLift = true
         drag = Drag.UNDECIDED
