@@ -677,6 +677,14 @@ class ShizukuBridge(private val context: Context) {
     fun addPortalTile(): Boolean =
         runCatching { service?.addPortalTile() == true }.onFailure { handleRemoteFailure(it) }.getOrDefault(false)
 
+    /** Lift restricted settings and enable NotificationListenerService via Shizuku. Blocking: off main thread. */
+    fun grantNotificationAccess(): Boolean {
+        val svc = awaitService() ?: return false
+        return runCatching { svc.grantNotificationAccess() }
+            .onFailure { Log.w(TAG, "grantNotificationAccess failed: ${it.message}"); handleRemoteFailure(it, svc) }
+            .getOrDefault(false)
+    }
+
     /** The panel's screenshot or recording tile: the shell captures the back (IRearService.capture). */
     fun capture(record: Boolean) {
         runCatching { service?.capture(record) }.onFailure { Log.w(TAG, "capture failed: ${it.message}"); handleRemoteFailure(it) }
