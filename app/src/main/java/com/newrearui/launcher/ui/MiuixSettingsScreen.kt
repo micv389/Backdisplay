@@ -2478,7 +2478,7 @@ private fun LazyListScope.screensTabItems(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 for ((id, title, subtitle) in allScreens) {
-                    val active = config.activeMainScreen == id
+                    val active = activity.uiWebSceneState.value.activeId.isNullOrBlank() && config.activeMainScreen == id
                     val rowBg by animateColorAsState(
                         targetValue = if (active) activeBubbleBg else idleBubbleBg,
                         animationSpec = tween(durationMillis = 180),
@@ -3764,7 +3764,7 @@ private fun LazyListScope.mediaTabItems(activity: MainActivity) {
                 onCheckedChange = { on ->
                     activity.writeConfig { it.copy(showMedia = on) }
                     if (on) {
-                        activity.askNotificationAccessPub("Media controls") {
+                        activity.askNotificationAccessPub(AppLang.t("Mediensteuerung", "Media controls")) {
                             activity.writeConfig { it.copy(showMedia = false) }
                         }
                     }
@@ -3777,20 +3777,20 @@ private fun LazyListScope.mediaTabItems(activity: MainActivity) {
             ) {
                 Column {
                     if (!hasAccess) {
-                        MiuixArrowRow("Allow notification access") {
+                        MiuixArrowRow(AppLang.t("Benachrichtigungszugriff erlauben", "Allow notification access")) {
                             activity.discloseNotificationAccessPub()
                         }
                     }
                     MiuixPillsRow(
-                        label = "Cover",
-                        options = listOf("Square", "Vinyl"),
+                        label = AppLang.t("Cover-Stil", "Cover"),
+                        options = listOf(AppLang.t("Quadrat", "Square"), "Vinyl"),
                         selectedIndex = config.mediaArt.ordinal,
                         onSelect = { i -> activity.writeConfig { it.copy(mediaArt = MediaArt.entries[i]) } },
                     )
                     if (config.mediaArt == MediaArt.SQUARE) {
                         MiuixPillsRow(
-                            label = "Icon shape",
-                            options = listOf("Stock", "Soft corners"),
+                            label = AppLang.t("Cover-Form", "Icon shape"),
+                            options = listOf(AppLang.t("Standard", "Stock"), AppLang.t("Weiche Ecken", "Soft corners")),
                             selectedIndex = if (config.mediaCoverRounded) 1 else 0,
                             onSelect = { index -> activity.writeConfig { it.copy(mediaCoverRounded = index == 1) } },
                         )
