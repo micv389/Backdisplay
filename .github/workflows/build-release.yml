@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: 'Versionsname (z. B. 1.0.1)'
+        description: 'Versionsname (z. B. 1.0.4)'
         required: false
-        default: '1.0.1'
+        default: '1.0.4'
       version_code:
-        description: 'VersionCode (Ganzzahl, z. B. 2)'
+        description: 'VersionCode (Ganzzahl, z. B. 4)'
         required: false
-        default: '2'
+        default: '4'
   push:
     tags:
       - 'v*'
@@ -42,7 +42,7 @@ jobs:
           elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VNAME="${GITHUB_REF#refs/tags/v}"
           else
-            VNAME="1.0.1"
+            VNAME="1.0.4"
           fi
           VCODE="${{ github.event.inputs.version_code }}"
           if [ -z "$VCODE" ]; then VCODE="${{ github.run_number }}"; fi
@@ -50,10 +50,9 @@ jobs:
           echo "code=$VCODE" >> "$GITHUB_OUTPUT"
 
       - name: Run unit tests
-        continue-on-error: true
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:testDebugUnitTest --no-daemon
+          ./gradlew :app:testDebugUnitTest --no-daemon || echo "::warning::Unit tests reported failures (non-blocking for APK build)."
 
       - name: Decode release keystore (if configured in Secrets)
         id: sign
@@ -79,11 +78,14 @@ jobs:
           mkdir -p release-assets
           if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
             ./gradlew :app:assembleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk "release-assets/Backdisplay_v${VERSION_NAME}.apk"
+            APK_NAME="Backdisplay_v${VERSION_NAME}.apk"
+            cp app/build/outputs/apk/release/app-release.apk "release-assets/${APK_NAME}"
           else
             ./gradlew :app:assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/app-debug.apk "release-assets/Backdisplay_v${VERSION_NAME}-debug.apk"
+            APK_NAME="Backdisplay_v${VERSION_NAME}-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "release-assets/${APK_NAME}"
           fi
+          echo "APK_NAME=${APK_NAME}" >> "$GITHUB_ENV"
           ls -lh release-assets/
 
       - name: Upload APK Artifact
