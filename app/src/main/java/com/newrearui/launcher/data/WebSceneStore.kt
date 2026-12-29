@@ -19,6 +19,7 @@ data class WebSceneItem(
     val reloadSec: Int = 0,      // 0 = off
     val safeArea: Boolean = true,
     val builtin: Boolean = false,
+    val clockPos: String = CLOCK_AUTO, // auto | top | center | bottom | off
 ) {
     fun isWebUrl(): Boolean = url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)
 
@@ -26,6 +27,12 @@ data class WebSceneItem(
         const val OPT_SOFT = "soft"
         const val OPT_FOCUS = "focus"
         const val OPT_OFF = "off"
+
+        const val CLOCK_AUTO = "auto"
+        const val CLOCK_TOP = "top"
+        const val CLOCK_CENTER = "center"
+        const val CLOCK_BOTTOM = "bottom"
+        const val CLOCK_OFF = "off"
     }
 }
 
@@ -33,6 +40,8 @@ data class WebSceneItem(
 data class WebSceneState(
     val activeId: String? = null,
     val customItems: List<WebSceneItem> = emptyList(),
+    /** Optional per-scene clock position override (works for built-in HTML scenes & custom URLs). */
+    val sceneClockPos: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -62,7 +71,7 @@ object WebSceneStore {
         WebSceneItem("scene_neon", "Neon", "file:///android_asset/scenes/s_neon.html", safeArea = false, builtin = true),
         WebSceneItem("scene_seide", "Seide", "file:///android_asset/scenes/s_seide.html", safeArea = false, builtin = true),
         WebSceneItem("scene_sterne", "Sterne", "file:///android_asset/scenes/s_sterne.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_countdown", "Countdown", "file:///android_asset/scenes/Countdown.html", safeArea = false, builtin = true),
+        WebSceneItem("scene_countdown", "Countdown", "file:///android_asset/scenes/Countdown.html", safeArea = false, builtin = true, clockPos = WebSceneItem.CLOCK_OFF),
         WebSceneItem("scene_lavalampe", "Lavalampe", "file:///android_asset/scenes/Lavalampe.html", safeArea = false, builtin = true),
     )
 
@@ -91,11 +100,27 @@ object WebSceneStore {
         return state
     }
 
-    fun activeItem(context: Context): WebSceneItem? {
-        val state = load(context)
+    fun activeItem(context: Context): WebSceneItem? = activeItem(load(context))
+
+    fun activeItem(state: WebSceneState): WebSceneItem? {
         val id = state.activeId?.takeIf { it.isNotBlank() } ?: return null
         return state.customItems.firstOrNull { it.id == id }
             ?: BUILTIN_SCENES.firstOrNull { it.id == id }
+    }
+
+    fun effectiveClockPos(state: WebSceneState, item: WebSceneItem?): String {
+        if (item == null) return WebSceneItem.CLOCK_OFF
+        return state.sceneClockPos[item.id] ?: item.clockPos
+    }
+
+    fun setClockPos(context: Context, sceneId: String, pos: String): WebSceneState {
+        val cur = load(context)
+        val nextMap = cur.sceneClockPos.toMutableMap()
+        nextMap[sceneId] = pos
+        val nextCustom = cur.customItems.map {
+            if (it.id == sceneId) it.copy(clockPos = pos) else it
+        }
+        return save(context, cur.copy(customItems = nextCustom, sceneClockPos = nextMap))
     }
 
     fun upsertCustom(context: Context, item: WebSceneItem, activate: Boolean = false): WebSceneState {
@@ -112,15 +137,18 @@ object WebSceneStore {
         val updatedList = cur.customItems.toMutableList()
         val idx = updatedList.indexOfFirst { it.id == cleanId }
         if (idx >= 0) updatedList[idx] = entry else updatedList.add(0, entry)
+        val nextMap = cur.sceneClockPos.toMutableMap()
+        nextMap[cleanId] = entry.clockPos
         val nextActive = if (activate) cleanId else cur.activeId
-        return save(context, cur.copy(activeId = nextActive, customItems = updatedList))
+        return save(context, cur.copy(activeId = nextActive, customItems = updatedList, sceneClockPos = nextMap))
     }
 
     fun deleteCustom(context: Context, id: String): WebSceneState {
         val cur = load(context)
         val nextList = cur.customItems.filterNot { it.id == id }
         val nextActive = if (cur.activeId == id) null else cur.activeId
-        return save(context, cur.copy(activeId = nextActive, customItems = nextList))
+        val nextMap = cur.sceneClockPos - id
+        return save(context, cur.copy(activeId = nextActive, customItems = nextList, sceneClockPos = nextMap))
     }
 
     fun setActive(context: Context, id: String?): WebSceneState {
