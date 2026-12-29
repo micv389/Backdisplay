@@ -1,5 +1,6 @@
 package com.newrearui.launcher.ui
 
+import com.newrearui.launcher.data.AppLang
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
