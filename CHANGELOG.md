@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v1.0.9 (29.12.2026)
+
+### Deutsch
+- **Sprachauswahl beim ersten Start:** Direkt nach der Erstinstallation lässt sich die App-Sprache (Deutsch / English) einmalig auswählen und jederzeit live unter System → Sprache umstellen.
+- **Vollständige zweisprachige Oberfläche:** Einrichtung, Datenschutz-Hinweise, Berechtigungsdialoge, Uhr-Profile, Export/Import, Fehlerbehebung, Status-Meldungen und Einstellungen wurden durchgängig auf Deutsch und Englisch lokalisiert.
+- **Branding-Feinschliff:** Verbliebene Alt-Bezeichnungen im Update-Dialog, Export und Diagnosebericht auf „Backdisplay“ bereinigt.
+
+### English
+- **First-launch language picker:** Choose your preferred language (Deutsch / English) on first install and switch live anytime under System → Language.
+- **Complete bilingual localization:** Onboarding setup checklist, privacy notices, permission disclosures, clock profiles, backup/restore, troubleshooting, toasts, and settings localized across German and English.
+- **Branding polish:** Cleaned up remaining legacy labels in the release changelog dialog, settings export, and rear-display report to "Backdisplay".
+
 ## v1.0.8 (29.12.2026)
 
 ### Deutsch
