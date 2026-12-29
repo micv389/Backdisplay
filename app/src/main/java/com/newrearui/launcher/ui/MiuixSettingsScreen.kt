@@ -917,7 +917,7 @@ private fun LazyListScope.settingsSearchItems(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Try naming the feature you want to turn on or adjust:",
+                        text = AppLang.t("Suche nach einer Funktion, die du aktivieren oder anpassen möchtest:", "Try naming the feature you want to turn on or adjust:"),
                         fontSize = 13.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -959,13 +959,13 @@ private fun LazyListScope.settingsSearchItems(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Search results",
+                text = AppLang.t("Suchergebnisse", "Search results"),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
             Text(
-                text = "${results.size} ${if (results.size == 1) "match" else "matches"}",
+                text = "${results.size} ${if (results.size == 1) AppLang.t("Treffer", "match") else AppLang.t("Treffer", "matches")}",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MiuixTheme.colorScheme.primary,
@@ -1186,7 +1186,7 @@ private fun LazyListScope.updateCardItem(activity: MainActivity) {
                                     color = MiuixTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = "What's new in ${currentRelease.name}",
+                                    text = AppLang.t("Neu in ${currentRelease.name}", "What's new in ${currentRelease.name}"),
                                     fontSize = 12.sp,
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 )
@@ -1212,11 +1212,11 @@ private fun LazyListScope.updateCardItem(activity: MainActivity) {
                     }
                     if (showChangelog) {
                         MiuixDialogShell(
-                            title = "TergoUI ${currentRelease.name}",
+                            title = "Backdisplay ${currentRelease.name}",
                             onDismiss = { showChangelog = false },
                             buttons = {
                                 MiuixButton(
-                                    text = "Open release",
+                                    text = AppLang.t("Release öffnen", "Open release"),
                                     primary = true,
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = {
@@ -1237,7 +1237,7 @@ private fun LazyListScope.updateCardItem(activity: MainActivity) {
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = "Latest is ${UpdateCheck.displayTag(currentRelease.tag)}",
+                                        text = AppLang.t("Neueste: ${UpdateCheck.displayTag(currentRelease.tag)}", "Latest is ${UpdateCheck.displayTag(currentRelease.tag)}"),
                                         modifier = Modifier
                                             .clip(CircleShape)
                                             .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
@@ -1247,13 +1247,13 @@ private fun LazyListScope.updateCardItem(activity: MainActivity) {
                                         color = MiuixTheme.colorScheme.primary,
                                     )
                                     Text(
-                                        text = "You have ${UpdateCheck.version(activity)}",
+                                        text = AppLang.t("Installiert: ${UpdateCheck.version(activity)}", "You have ${UpdateCheck.version(activity)}"),
                                         fontSize = 13.sp,
                                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     )
                                 }
                                 Text(
-                                    text = "WHAT'S NEW",
+                                    text = AppLang.t("NEUERUNGEN", "WHAT'S NEW"),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MiuixTheme.colorScheme.primary,
@@ -1372,17 +1372,25 @@ private fun LazyListScope.recoveryStatusItems(activity: MainActivity) {
                 ) {
                     if (!status.running) {
                         Text(
-                            text = "Shizuku server is not running. It does not survive a reboot, and " +
-                                "restarting it is a manual step on this non-rooted device — the " +
-                                "panel stays dark until you run this:",
+                            text = AppLang.t(
+                                "Der Shizuku-Dienst läuft nicht. Nach einem Neustart muss er auf Geräten " +
+                                    "ohne Root manuell neu gestartet werden – das Rückdisplay bleibt dunkel, bis du dies ausführst:",
+                                "Shizuku server is not running. It does not survive a reboot, and " +
+                                    "restarting it is a manual step on this non-rooted device — the " +
+                                    "panel stays dark until you run this:",
+                            ),
                             fontSize = 14.sp,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                         MiuixCopyCommandRow(activity, MainActivity.SHIZUKU_START_COMMAND)
                     } else if (!status.granted) {
                         Text(
-                            text = "Shizuku is running but this app hasn't been granted permission. " +
-                                "Tap Setup below or run:",
+                            text = AppLang.t(
+                                "Shizuku läuft, aber diese App hat noch keine Berechtigung. " +
+                                    "Tippe unten auf Einrichtung oder führe aus:",
+                                "Shizuku is running but this app hasn't been granted permission. " +
+                                    "Tap Setup below or run:",
+                            ),
                             fontSize = 14.sp,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -1390,7 +1398,7 @@ private fun LazyListScope.recoveryStatusItems(activity: MainActivity) {
                     }
                     if (status.rearDisplayId < 0) {
                         Text(
-                            text = "Rear panel not found — this build only supports the Xiaomi 18 Pro / MAX & Xiaomi 17 Pro / MAX.",
+                            text = AppLang.t("Rückdisplay nicht gefunden – dieser Build unterstützt nur Xiaomi 18 Pro / MAX & Xiaomi 17 Pro / MAX.", "Rear panel not found — this build only supports the Xiaomi 18 Pro / MAX & Xiaomi 17 Pro / MAX."),
                             fontSize = 14.sp,
                             color = Color(Panel.Palette.CRIT),
                         )
@@ -1417,12 +1425,12 @@ private fun MiuixCopyCommandRow(activity: MainActivity, command: String) {
             color = MiuixTheme.colorScheme.onSurface,
         )
         MiuixButton(
-            text = "Copy command",
+            text = AppLang.t("Befehl kopieren", "Copy command"),
             primary = true,
             onClick = {
                 activity.getSystemService(android.content.ClipboardManager::class.java)
                     ?.setPrimaryClip(android.content.ClipData.newPlainText("adb command", command))
-                Toast.makeText(activity, "Command copied", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, AppLang.t("Befehl kopiert", "Command copied"), Toast.LENGTH_SHORT).show()
             },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -1596,7 +1604,7 @@ private fun LazyListScope.generalTabItems(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Custom color",
+                            text = AppLang.t("Eigene Farbe", "Custom color"),
                             fontSize = 13.sp,
                             fontWeight = if (customActive) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (customActive) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
@@ -1622,13 +1630,13 @@ private fun LazyListScope.generalTabItems(
             }
             val fontLabel = config.font?.name ?: "Theme default"
             MiuixArrowRow(
-                title = "Font",
+                title = AppLang.t("Schriftart", "Font"),
                 summary = fontLabel,
                 onClick = { activity.openFontPickerPub() },
             )
             MiuixColorRow(
-                title = "Font color",
-                summary = "Shared color for rear clock and text labels",
+                title = AppLang.t("Schriftfarbe", "Font color"),
+                summary = AppLang.t("Gemeinsame Farbe für Uhr und Texte auf dem Rückdisplay", "Shared color for rear clock and text labels"),
                 color = config.fontColor ?: config.extrasColor,
                 isModified = config.fontColor != null,
                 onReset = { activity.writeConfig { it.copy(fontColor = null) } },
@@ -1694,7 +1702,7 @@ private fun LazyListScope.generalTabItems(
                             if (!uri.isNullOrBlank()) {
                                 activity.editVideoPub(Uri.parse(uri))
                             } else {
-                                Toast.makeText(activity, "The original video is gone — choose it again", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(activity, AppLang.t("Das Originalvideo wurde nicht gefunden – bitte erneut wählen", "The original video is gone — choose it again"), Toast.LENGTH_SHORT).show()
                                 activity.pickVideoPub()
                             }
                         }
@@ -1704,7 +1712,7 @@ private fun LazyListScope.generalTabItems(
                     }
                     val modes = VideoPlayMode.entries
                     MiuixPillsRow(
-                        label = "Playback",
+                        label = AppLang.t("Wiedergabe", "Playback"),
                         options = listOf("Linear", "Yoyo", "Loop", "Ping-pong"),
                         selectedIndex = config.video.mode.ordinal,
                         onSelect = { i ->
@@ -1865,7 +1873,7 @@ private fun LazyListScope.generalTabItems(
                                 }
                             }
                             MiuixSwitchRow(
-                                title = "Match clock, battery & date",
+                                title = AppLang.t("An Uhr, Akku & Datum anpassen", "Match clock, battery & date"),
                                 checked = b.matchClockBatteryDateColor,
                                 onCheckedChange = { checked ->
                                     activity.writeConfig {
@@ -1953,7 +1961,7 @@ private fun LazyListScope.generalTabItems(
 
             if (kind != BackdropKind.COLOR) {
                 MiuixSwitchRow(
-                    title = "Tilt parallax",
+                    title = AppLang.t("Neigungs-Parallaxe", "Tilt parallax"),
                     checked = config.parallaxTilt,
                     onCheckedChange = { on -> activity.writeConfig { it.copy(parallaxTilt = on) } },
                 )
@@ -1974,7 +1982,7 @@ private fun LazyListScope.generalTabItems(
                 else -> 0
             }
             MiuixPillsRow(
-                label = "Background effects",
+                label = AppLang.t("Hintergrund-Effekte", "Background effects"),
                 options = listOf("None", "Rain", "Storm", "Snow"),
                 selectedIndex = weatherIndex,
                 onSelect = { i ->
@@ -2039,6 +2047,7 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                 selectedIndex = if (AppLang.isGerman()) 0 else 1,
                 onSelect = { idx ->
                     AppLang.set(activity, if (idx == 0) AppLang.DE else AppLang.EN)
+                    activity.refreshSetupStringsPub()
                 },
             )
         }
@@ -2062,13 +2071,13 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
         val hasAccess = activity.uiHasNotificationAccess.value
         MiuixSectionCard(title = AppLang.t("Benachrichtigungen", "Notifications")) {
             if (!hasAccess) {
-                MiuixArrowRow("Allow notification access") {
+                MiuixArrowRow(AppLang.t("Benachrichtigungszugriff erlauben", "Allow notification access")) {
                     activity.discloseNotificationAccessPub()
                 }
             }
             MiuixColorRow(
-                title = "Title color",
-                summary = if (config.notificationColor != null) "Custom headline color (tap to edit or reset)" else "Default white headline",
+                title = AppLang.t("Titelfarbe", "Title color"),
+                summary = if (config.notificationColor != null) AppLang.t("Eigene Titelfarbe (tippen zum Ändern/Zurücksetzen)", "Custom headline color (tap to edit or reset)") else AppLang.t("Standard: Weiß", "Default white headline"),
                 color = config.notificationTint,
                 isModified = config.notificationColor != null,
                 onReset = { activity.writeConfig { it.copy(notificationColor = null) } },
@@ -2081,8 +2090,8 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
             val bodyColor = config.notificationBodyTint
                 ?: RearThemeLook.noticeBodyInk(config.theme, config.materialYouColors, config.notificationTint)
             MiuixColorRow(
-                title = "Message text color",
-                summary = if (config.notificationBodyColor != null) "Custom message body color (tap to edit or reset)" else "Default white message text",
+                title = AppLang.t("Nachrichtentext-Farbe", "Message text color"),
+                summary = if (config.notificationBodyColor != null) AppLang.t("Eigene Textfarbe (tippen zum Ändern/Zurücksetzen)", "Custom message body color (tap to edit or reset)") else AppLang.t("Standard: Weiß", "Default white message text"),
                 color = bodyColor,
                 isModified = config.notificationBodyColor != null,
                 onReset = { activity.writeConfig { it.copy(notificationBodyColor = null) } },
@@ -2093,18 +2102,18 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                 },
             )
             MiuixSwitchRow(
-                title = "Include message text",
+                title = AppLang.t("Nachrichtentext anzeigen", "Include message text"),
                 checked = config.showNotificationText,
                 onCheckedChange = { on -> activity.writeConfig { it.copy(showNotificationText = on) } },
             )
             MiuixSwitchRow(
-                title = "Show details when locked",
-                summary = "Show notification title and text while the rear screen is locked",
+                title = AppLang.t("Details bei Sperre anzeigen", "Show details when locked"),
+                summary = AppLang.t("Titel und Text anzeigen, während das Rückdisplay gesperrt ist", "Show notification title and text while the rear screen is locked"),
                 checked = config.lockedNoticeText,
                 onCheckedChange = { on -> activity.writeConfig { it.copy(lockedNoticeText = on) } },
             )
             MiuixArrowRow(
-                title = "Muted apps",
+                title = AppLang.t("Stummgeschaltete Apps", "Muted apps"),
                 summary = if (config.mutedNotificationPackages.isEmpty()) {
                     "None muted"
                 } else {
@@ -2112,14 +2121,14 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                 },
                 onClick = {
                     activity.activeDialog.value = ActiveDialog.AppFilterPicker(
-                        title = "Mute notifications from apps",
+                        title = AppLang.t("Benachrichtigungen von Apps stummschalten", "Mute notifications from apps"),
                         initial = config.mutedNotificationPackages,
                         onSave = { pkgs -> activity.writeConfig { it.copy(mutedNotificationPackages = pkgs) } },
                     )
                 },
             )
             MiuixArrowRow(
-                title = "Hide text for apps",
+                title = AppLang.t("Text für Apps ausblenden", "Hide text for apps"),
                 summary = if (config.privateNotificationPackages.isEmpty()) {
                     "Follows Include message text setting"
                 } else {
@@ -2127,15 +2136,15 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                 },
                 onClick = {
                     activity.activeDialog.value = ActiveDialog.AppFilterPicker(
-                        title = "Hide message text for apps",
+                        title = AppLang.t("Nachrichtentext für Apps ausblenden", "Hide message text for apps"),
                         initial = config.privateNotificationPackages,
                         onSave = { pkgs -> activity.writeConfig { it.copy(privateNotificationPackages = pkgs) } },
                     )
                 },
             )
             MiuixSwitchRow(
-                title = "Pop-up banners",
-                summary = "Show a banner on the back as notifications arrive",
+                title = AppLang.t("Pop-up-Banner", "Pop-up banners"),
+                summary = AppLang.t("Banner auf dem Rückdisplay anzeigen, wenn Benachrichtigungen eingehen", "Show a banner on the back as notifications arrive"),
                 checked = config.noticesOverApps,
                 onCheckedChange = { on -> activity.writeConfig { it.copy(noticesOverApps = on) } },
             )
@@ -2147,7 +2156,7 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                 val lo = BannerTime.MIN_SECONDS
                 val hi = BannerTime.MAX_SECONDS
                 MiuixSliderRow(
-                    label = "Banner duration",
+                    label = AppLang.t("Banner-Dauer", "Banner duration"),
                     valueText = { "${it.roundToInt()} s" },
                     value = config.noticeBannerSeconds.coerceIn(lo, hi).toFloat(),
                     range = lo.toFloat()..hi.toFloat(),
@@ -2162,8 +2171,8 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                 )
             }
             MiuixSwitchRow(
-                title = "Sync with front notifications",
-                summary = "Dismissing on one screen clears the other",
+                title = AppLang.t("Mit Front-Benachrichtigungen synchronisieren", "Sync with front notifications"),
+                summary = AppLang.t("Wegwischen auf einem Bildschirm löscht sie auch auf dem anderen", "Dismissing on one screen clears the other"),
                 checked = config.matchFrontNotifications,
                 onCheckedChange = { on ->
                     activity.writeConfig { it.copy(matchFrontNotifications = on) }
@@ -2212,7 +2221,7 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                             placeText = capped
                             activity.onPlaceTyped(capped.trim())
                         },
-                        label = "Place",
+                        label = AppLang.t("Ort", "Place"),
                         modifier = Modifier
                             .fillMaxWidth()
                             .onFocusChanged { placeFocused = it.isFocused },
@@ -2233,7 +2242,7 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
 
             val units = listOf(TemperatureUnit.CELSIUS, TemperatureUnit.FAHRENHEIT)
             MiuixPillsRow(
-                label = "Temperature",
+                label = AppLang.t("Temperatur", "Temperature"),
                 options = listOf("°C", "°F"),
                 selectedIndex = if (config.temperatureUnit == TemperatureUnit.FAHRENHEIT) 1 else 0,
                 onSelect = { i -> activity.writeConfig { it.copy(temperatureUnit = units[i]) } },
@@ -2244,7 +2253,7 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
     item(key = "general_behavior") {
         MiuixSectionCard(title = AppLang.t("Gesten & Kontrollzentrum", "Gestures & Control Center")) {
             MiuixArrowRow(
-                title = "Primary quick tile",
+                title = AppLang.t("Primäre Schnellkachel", "Primary quick tile"),
                 summary = when (config.primaryQuickTile) {
                     PanelConfig.QUICK_TILE_TORCH -> "Flashlight (torch)"
                     PanelConfig.QUICK_TILE_DND -> "Do Not Disturb"
@@ -2255,7 +2264,7 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                     val labels = listOf("Silent ringer", "Do Not Disturb", "Flashlight (torch)")
                     val selected = modes.indexOf(config.primaryQuickTile).coerceAtLeast(0)
                     activity.activeDialog.value = ActiveDialog.ChoicePicker(
-                        title = "Primary Quick Settings tile",
+                        title = AppLang.t("Primäre Schnelleinstellungs-Kachel", "Primary Quick Settings tile"),
                         options = labels,
                         selected = selected,
                         onSelect = { idx ->
@@ -2267,7 +2276,7 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                 },
             )
             MiuixSwitchRow(
-                title = "Swap top pull sides",
+                title = AppLang.t("Obere Wischseiten tauschen", "Swap top pull sides"),
                 summary = if (config.swapTopPulls)
                     "Top-left: Control Center · Top-right: Notifications"
                 else
@@ -2277,7 +2286,7 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
             )
             MiuixSwitchRow(
                 title = "Rear Moments",
-                summary = "Swipe up with three fingers on the front screen to crop and send a moment to the back (swipe from right on clock when added)",
+                summary = AppLang.t("Mit drei Fingern vorn nach oben wischen, um einen Ausschnitt aufs Rückdisplay zu senden (auf der Uhr von rechts wischen)", "Swipe up with three fingers on the front screen to crop and send a moment to the back (swipe from right on clock when added)"),
                 checked = config.frontSwipe,
                 onCheckedChange = { on ->
                     activity.writeConfig { it.copy(frontSwipe = on) }
@@ -2457,7 +2466,7 @@ private fun LazyListScope.screensTabItems(
         val bubbleShape = remember { RoundedCornerShape(16.dp) }
         MiuixSectionCard(title = AppLang.t("Aktiver Hauptscreen", "Active Main Screen")) {
             Text(
-                text = "Hold on the clock screen for 0.4s, then swipe left or right to switch screens.",
+                text = AppLang.t("Auf der Uhr 0,4 s gedrückt halten und dann links/rechts wischen, um zwischen Screens zu wechseln.", "Hold on the clock screen for 0.4s, then swipe left or right to switch screens."),
                 fontSize = 13.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -2529,7 +2538,7 @@ private fun LazyListScope.screensTabItems(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = if (active) "Active" else "Use",
+                                text = if (active) AppLang.t("Aktiv", "Active") else AppLang.t("Nutzen", "Use"),
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (active) Color.White else MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -2551,8 +2560,8 @@ private fun LazyListScope.screensTabItems(
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 MiuixArrowRow(
-                    title = "Clock settings",
-                    summary = "Your settings for the clock are here",
+                    title = AppLang.t("Uhr-Einstellungen", "Clock settings"),
+                    summary = AppLang.t("Hier findest du alle Optionen für die Uhr", "Your settings for the clock are here"),
                     onClick = onOpenClockTab,
                 )
             }
@@ -2590,7 +2599,7 @@ private fun LazyListScope.screensTabItems(
                         onClick = { activity.requestActivityRecognition() },
                         endActions = {
                             Text(
-                                text = if (hasStepPerm) "Sync" else "Grant",
+                                text = if (hasStepPerm) AppLang.t("Sync", "Sync") else AppLang.t("Erlauben", "Grant"),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MiuixTheme.colorScheme.primary,
@@ -2615,19 +2624,19 @@ private fun LazyListScope.screensTabItems(
                 Column {
                     val tempUnits = listOf(com.newrearui.launcher.data.TemperatureUnit.CELSIUS, com.newrearui.launcher.data.TemperatureUnit.FAHRENHEIT)
                     MiuixPillsRow(
-                        label = "Temperature unit",
+                        label = AppLang.t("Temperatureinheit", "Temperature unit"),
                         options = listOf("°C", "°F"),
                         selectedIndex = tempUnits.indexOf(config.temperatureUnit).coerceAtLeast(0),
                         onSelect = { idx -> activity.writeConfig { it.copy(temperatureUnit = tempUnits[idx]) } },
                     )
                     MiuixSwitchRow(
-                        title = "Auto-detect phone location",
-                        summary = "Use the phone’s location first, then the saved city if unavailable",
+                        title = AppLang.t("Standort automatisch erkennen", "Auto-detect phone location"),
+                        summary = AppLang.t("Nutzt zuerst den Handy-Standort, sonst den gespeicherten Ort", "Use the phone’s location first, then the saved city if unavailable"),
                         checked = config.weatherUseDevice,
                         onCheckedChange = activity::onLocationToggle,
                     )
                     MiuixArrowRow(
-                        title = "Weather location & options",
+                        title = AppLang.t("Wetter-Ort & Optionen", "Weather location & options"),
                         summary = when {
                             config.weatherUseDevice -> "Using phone location"
                             config.weatherPlaceLabel.isNotEmpty() -> config.weatherPlaceLabel
@@ -2656,12 +2665,12 @@ private fun LazyListScope.glassTabItems(activity: MainActivity) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Switch Design to Glass to enable refracting liquid glass across the rear display.",
+                        text = AppLang.t("Wechsle das Design auf Glas, um Liquid Glass auf dem Rückdisplay zu aktivieren.", "Switch Design to Glass to enable refracting liquid glass across the rear display."),
                         fontSize = 14.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     MiuixButton(
-                        text = "Switch to Glass",
+                        text = AppLang.t("Auf Glas wechseln", "Switch to Glass"),
                         primary = true,
                         onClick = {
                             activity.writeConfig { RearThemeLook.applyThemePreset(activity, it, PanelTheme.GLASS) }
@@ -3057,7 +3066,7 @@ private fun LazyListScope.glassTabItems(activity: MainActivity) {
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                 ) {
                     MiuixButton(
-                        text = "Reset all per-element overrides",
+                        text = AppLang.t("Alle Element-Anpassungen zurücksetzen", "Reset all per-element overrides"),
                         primary = false,
                         onClick = {
                             activity.writeConfig { it.copy(glassElements = emptyMap()) }
@@ -3440,7 +3449,7 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                                 exit = shrinkVertically() + fadeOut(),
                             ) {
                                 MiuixSliderRow(
-                                    label = "Vertical clock position",
+                                    label = AppLang.t("Vertikale Uhr-Position", "Vertical clock position"),
                                     valueText = { v ->
                                         when {
                                             v < 0.2f -> "Left"
@@ -3467,7 +3476,7 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                         exit = shrinkVertically() + fadeOut(),
                     ) {
                         MiuixSliderRow(
-                            label = "Minutes opaqueness",
+                            label = AppLang.t("Deckkraft der Minuten", "Minutes opaqueness"),
                             valueText = { v -> "${(v * 100f).roundToInt()}%" },
                             value = config.clockDualGlassOpacity,
                             range = 0.05f..1.0f,
@@ -3483,14 +3492,14 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                         exit = shrinkVertically() + fadeOut(),
                     ) {
                         MiuixPillsRow(
-                            label = "Hours",
+                            label = AppLang.t("Stunden", "Hours"),
                             options = listOf("24-hour", "12-hour"),
                             selectedIndex = if (config.twelveHour(DateFormat.is24HourFormat(activity))) 1 else 0,
                             onSelect = { i -> activity.writeConfig { it.copy(clock12h = i == 1) } },
                         )
                     }
                     MiuixSwitchRow(
-                        title = "Seconds",
+                        title = AppLang.t("Sekunden", "Seconds"),
                         checked = config.clockSeconds,
                         onCheckedChange = { on -> activity.writeConfig { it.copy(clockSeconds = on) } },
                     )
@@ -3749,8 +3758,8 @@ private fun LazyListScope.mediaTabItems(activity: MainActivity) {
     item(key = "media_page") {
         MiuixSectionCard(title = AppLang.t("Wiedergabe & Steuerung", "Playback & controls")) {
             MiuixSwitchRow(
-                title = "Media controls",
-                summary = "Show album art, playback and volume rings on the media page",
+                title = AppLang.t("Mediensteuerung", "Media controls"),
+                summary = AppLang.t("Zeigt Albumcover, Wiedergabe- und Lautstärkeringe auf der Medienseite", "Show album art, playback and volume rings on the media page"),
                 checked = config.showMedia,
                 onCheckedChange = { on ->
                     activity.writeConfig { it.copy(showMedia = on) }
@@ -3800,19 +3809,19 @@ private fun LazyListScope.mediaTabItems(activity: MainActivity) {
                         }
                     }
                     MiuixSwitchRow(
-                        title = "Artwork color background",
-                        summary = "Use the cover's dominant color during playback",
+                        title = AppLang.t("Cover-Farbe als Hintergrund", "Artwork color background"),
+                        summary = AppLang.t("Verwendet während der Wiedergabe die Hauptfarbe des Covers", "Use the cover's dominant color during playback"),
                         checked = config.mediaColorBackground,
                         onCheckedChange = { on -> activity.writeConfig { it.copy(mediaColorBackground = on) } },
                     )
                     MiuixSwitchRow(
-                        title = "Auto-switch on playback",
-                        summary = "Slide to the media page when playback starts without an active readout",
+                        title = AppLang.t("Bei Wiedergabe automatisch wechseln", "Auto-switch on playback"),
+                        summary = AppLang.t("Wechselt beim Start der Wiedergabe automatisch zur Medienseite", "Slide to the media page when playback starts without an active readout"),
                         checked = config.autoSwitchToMedia,
                         onCheckedChange = { on -> activity.writeConfig { it.copy(autoSwitchToMedia = on) } },
                     )
                     MiuixSwitchWithColorRow(
-                        title = "Lyrics",
+                        title = AppLang.t("Songtexte", "Lyrics"),
                         summary = if (config.showLyrics) {
                             "Sends each track's name, artist, album and length to lrclib.net."
                         } else {
@@ -3879,7 +3888,7 @@ private fun LazyListScope.portalTabItems(activity: MainActivity) {
     item(key = "portal_settings") {
         MiuixSectionCard(title = "Apps") {
             MiuixPillsRow(
-                label = "Apps shown",
+                label = AppLang.t("Angezeigte Apps", "Apps shown"),
                 subtitle = if (config.portalOnlySelected) {
                     "Only your selected apps appear in the rear app drawer"
                 } else {
@@ -3899,7 +3908,7 @@ private fun LazyListScope.portalTabItems(activity: MainActivity) {
                 else -> "$pinnedCount pinned first · all other apps follow"
             }
             MiuixArrowRow(
-                title = if (config.portalOnlySelected) "Selected apps" else "Pinned apps",
+                title = if (config.portalOnlySelected) AppLang.t("Ausgewählte Apps", "Selected apps") else AppLang.t("Angepinnte Apps", "Pinned apps"),
                 summary = pinnedSummary,
                 onClick = { activity.openAppPickerPub() },
             )
@@ -3931,14 +3940,14 @@ private fun LazyListScope.portalTabItems(activity: MainActivity) {
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 MiuixSwitchRow(
-                    title = "Show app names",
+                    title = AppLang.t("App-Namen anzeigen", "Show app names"),
                     checked = config.portalAppNames,
                     onCheckedChange = { on -> activity.writeConfig { it.copy(portalAppNames = on) } },
                 )
             }
             MiuixColorRow(
-                title = "Text color",
-                summary = if (config.portalTextColor != 0xFFFFFFFF.toInt()) "Custom app drawer text color (tap to edit or reset)" else "Default white labels",
+                title = AppLang.t("Textfarbe", "Text color"),
+                summary = if (config.portalTextColor != 0xFFFFFFFF.toInt()) AppLang.t("Eigene App-Textfarbe (tippen zum Ändern/Zurücksetzen)", "Custom app drawer text color (tap to edit or reset)") else AppLang.t("Standard: Weiß", "Default white labels"),
                 color = config.portalTextColor,
                 isModified = config.portalTextColor != 0xFFFFFFFF.toInt(),
                 onReset = { activity.writeConfig { it.copy(portalTextColor = 0xFFFFFFFF.toInt()) } },
@@ -3950,8 +3959,8 @@ private fun LazyListScope.portalTabItems(activity: MainActivity) {
             )
             if (!config.portalTileAdded) {
                 MiuixArrowRow(
-                    title = "Add “Send to back” QS tile",
-                    summary = "Send the current front app straight to the rear display",
+                    title = AppLang.t("Kachel „Nach hinten senden“ hinzufügen", "Add “Send to back” QS tile"),
+                    summary = AppLang.t("Sendet die aktuelle Front-App direkt aufs Rückdisplay", "Send the current front app straight to the rear display"),
                     onClick = { activity.askPortalTilePub() },
                 )
             }
@@ -3967,8 +3976,8 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
     item(key = "aod_power") {
         MiuixSectionCard(title = AppLang.t("Energie & Aufwecken", "Power & wake")) {
             MiuixSwitchRow(
-                title = "Always-on display",
-                summary = "Show a dim clock, date and badges while idle",
+                title = AppLang.t("Always-On-Display", "Always-on display"),
+                summary = AppLang.t("Zeigt im Ruhezustand eine gedimmte Uhr mit Datum und Symbolen", "Show a dim clock, date and badges while idle"),
                 checked = config.alwaysOn,
                 onCheckedChange = { on -> activity.writeConfig { it.copy(alwaysOn = on) } },
             )
@@ -3984,7 +3993,7 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                 onCheckedChange = { on -> activity.writeConfig { it.copy(aodFlexMode = on) } },
             )
             MiuixSwitchRow(
-                title = "Flip-to-peek",
+                title = AppLang.t("Umdrehen zum Blicken (Flip-to-peek)", "Flip-to-peek"),
                 summary = if (config.alwaysOn) {
                     "Only available when Always-on display is off"
                 } else {
@@ -4000,7 +4009,7 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 MiuixSliderRow(
-                    label = "Flip-to-peek duration",
+                    label = AppLang.t("Flip-to-peek-Dauer", "Flip-to-peek duration"),
                     valueText = { "${PanelConfig.normalizeFlipToPeekSeconds(it.roundToInt())} s" },
                     value = PanelConfig.normalizeFlipToPeekSeconds(config.flipToPeekSeconds).toFloat(),
                     range = 5f..30f,
@@ -4016,14 +4025,14 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                 )
             }
             MiuixArrowRow(
-                title = "Rear screen timeout",
+                title = AppLang.t("Rückdisplay-Timeout", "Rear screen timeout"),
                 summary = RearTimeout.summary(config.rearTimeoutSeconds),
                 onClick = {
                     val selected = RearTimeout.OPTIONS
                         .indexOf(RearTimeout.sanitize(config.rearTimeoutSeconds))
                         .coerceAtLeast(0)
                     activity.activeDialog.value = ActiveDialog.ChoicePicker(
-                        title = "Rear screen timeout",
+                        title = AppLang.t("Rückdisplay-Timeout", "Rear screen timeout"),
                         options = RearTimeout.OPTIONS.map { RearTimeout.label(it) },
                         selected = selected,
                         onSelect = { idx ->
@@ -4038,8 +4047,8 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                 },
             )
             MiuixSwitchRow(
-                title = "Show unlock slider",
-                summary = "When off, waking from AOD or double-tap sleep opens the main screen directly",
+                title = AppLang.t("Entsperr-Schieberegler anzeigen", "Show unlock slider"),
+                summary = AppLang.t("Wenn aus, öffnet das Aufwecken direkt den Hauptbildschirm", "When off, waking from AOD or double-tap sleep opens the main screen directly"),
                 checked = !config.skipWakeSlider,
                 onCheckedChange = { show -> activity.writeConfig { it.copy(skipWakeSlider = !show) } },
             )
@@ -4051,8 +4060,8 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                 Column {
                     val sliderColor = config.lockSliderColor ?: config.clockTint
                     MiuixColorRow(
-                        title = "Unlock slider color",
-                        summary = if (config.lockSliderColor != null) "Custom knob & highlight tint (tap to edit or reset)" else "Following clock/theme accent",
+                        title = AppLang.t("Farbe des Entsperr-Reglers", "Unlock slider color"),
+                        summary = if (config.lockSliderColor != null) AppLang.t("Eigene Reglerfarbe (tippen zum Ändern/Zurücksetzen)", "Custom knob & highlight tint (tap to edit or reset)") else AppLang.t("Folgt Uhr-/Design-Akzent", "Following clock/theme accent"),
                         color = sliderColor,
                         isModified = config.lockSliderColor != null,
                         onReset = { activity.writeConfig { it.copy(lockSliderColor = null) } },
@@ -4064,8 +4073,8 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                     )
                     val labelColor = config.lockTextColor ?: 0xFFFFFFFF.toInt()
                     MiuixColorRow(
-                        title = "Unlock text color",
-                        summary = if (config.lockTextColor != null) "Custom unlock hint text color (tap to edit or reset)" else "Default white hint text",
+                        title = AppLang.t("Farbe des Entsperr-Textes", "Unlock text color"),
+                        summary = if (config.lockTextColor != null) AppLang.t("Eigene Hinweistext-Farbe (tippen zum Ändern/Zurücksetzen)", "Custom unlock hint text color (tap to edit or reset)") else AppLang.t("Standard: Weiß", "Default white hint text"),
                         color = labelColor,
                         isModified = config.lockTextColor != null,
                         onReset = { activity.writeConfig { it.copy(lockTextColor = null) } },
@@ -4084,7 +4093,7 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
         item(key = "aod_items") {
             MiuixSectionCard(title = AppLang.t("Im Always-On anzeigen", "Shown in always-on")) {
                 MiuixSwitchRow(
-                    title = "Notification badges",
+                    title = AppLang.t("Benachrichtigungs-Symbole", "Notification badges"),
                     checked = config.aodNotices,
                     onCheckedChange = { on -> activity.writeConfig { it.copy(aodNotices = on) } },
                 )
@@ -4095,11 +4104,11 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                 ) {
                     val positions = listOf("cameras", "above_clock", "top", "bottom")
                     MiuixArrowRow(
-                        title = "Notification icon position",
-                        summary = listOf("Around cameras", "Above clock", "Top", "Bottom")[positions.indexOf(config.aodNoticePlacement).coerceAtLeast(0)],
+                        title = AppLang.t("Position der Benachrichtigungs-Symbole", "Notification icon position"),
+                        summary = listOf(AppLang.t("Um die Kameras", "Around cameras"), AppLang.t("Über der Uhr", "Above clock"), AppLang.t("Oben", "Top"), AppLang.t("Unten", "Bottom"))[positions.indexOf(config.aodNoticePlacement).coerceAtLeast(0)],
                         onClick = {
                             activity.activeDialog.value = ActiveDialog.ChoicePicker(
-                                title = "Notification icon position",
+                                title = AppLang.t("Position der Benachrichtigungs-Symbole", "Notification icon position"),
                                 options = listOf("Around cameras", "Above clock", "Top", "Bottom"),
                                 selected = positions.indexOf(config.aodNoticePlacement).coerceAtLeast(0),
                                 onSelect = { index -> activity.writeConfig { it.copy(aodNoticePlacement = positions[index]) } },
@@ -4114,13 +4123,13 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                 ) {
                     Column {
                         MiuixPillsRow(
-                            label = "Notification icon size",
+                            label = AppLang.t("Größe der Benachrichtigungs-Symbole", "Notification icon size"),
                             options = listOf("Small", "Medium", "Big asf"),
                             selectedIndex = config.aodNoticeSize.coerceIn(0, 2),
                             onSelect = { index -> activity.writeConfig { it.copy(aodNoticeSize = index) } },
                         )
                         MiuixSliderRow(
-                            label = "Move left / right",
+                            label = AppLang.t("Links / Rechts verschieben", "Move left / right"),
                             valueText = { value -> "${value.roundToInt()} dp" },
                             value = config.aodNoticeOffsetX.toFloat(), range = -200f..200f,
                             isModified = config.aodNoticeOffsetX != 0,
@@ -4129,7 +4138,7 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                             onPreviewChange = { value -> activity.previewConfig(config.copy(aodNoticeOffsetX = value.roundToInt())) },
                         )
                         MiuixSliderRow(
-                            label = "Move up / down",
+                            label = AppLang.t("Hoch / Runter verschieben", "Move up / down"),
                             valueText = { value -> "${value.roundToInt()} dp" },
                             value = config.aodNoticeOffsetY.toFloat(), range = -200f..200f,
                             isModified = config.aodNoticeOffsetY != 0,
@@ -4140,8 +4149,8 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                     }
                 }
                 MiuixSwitchRow(
-                    title = "Margin notification glow",
-                    summary = "Briefly glow screen edges when a notification arrives",
+                    title = AppLang.t("Rand-Leuchten bei Benachrichtigung", "Margin notification glow"),
+                    summary = AppLang.t("Lässt die Bildschirmränder bei neuen Benachrichtigungen kurz aufleuchten", "Briefly glow screen edges when a notification arrives"),
                     checked = config.aodNoticeGlow,
                     onCheckedChange = { on -> activity.writeConfig { it.copy(aodNoticeGlow = on) } },
                 )
@@ -4153,7 +4162,7 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
         MiuixSectionCard(title = AppLang.t("Akkuschutz & Zeitplan", "Battery care & schedule")) {
             val cutoffOptions = listOf(0, 10, 15, 20, 25, 30)
             MiuixArrowRow(
-                title = "Low-battery AOD & timeout cutoff",
+                title = AppLang.t("Akku-Schwellenwert für AOD & Timeout", "Low-battery AOD & timeout cutoff"),
                 summary = if (config.lowBatteryAodCutoff <= 0) {
                     "Off"
                 } else {
@@ -4163,7 +4172,7 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                     val labels = cutoffOptions.map { if (it == 0) "Off" else "$it%" }
                     val selected = cutoffOptions.indexOf(config.lowBatteryAodCutoff).coerceAtLeast(0)
                     activity.activeDialog.value = ActiveDialog.ChoicePicker(
-                        title = "Low-battery cutoff",
+                        title = AppLang.t("Akku-Schwellenwert", "Low-battery cutoff"),
                         options = labels,
                         selected = selected,
                         onSelect = { idx ->
@@ -4180,13 +4189,13 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
             ) {
                 Column {
                     MiuixSwitchRow(
-                        title = "Pause AOD during Do Not Disturb",
-                        summary = "Turn off always-on while Android DND is active",
+                        title = AppLang.t("AOD bei „Nicht stören“ pausieren", "Pause AOD during Do Not Disturb"),
+                        summary = AppLang.t("Schaltet Always-On aus, solange Androids „Nicht stören“ aktiv ist", "Turn off always-on while Android DND is active"),
                         checked = config.aodPauseOnDnd,
                         onCheckedChange = { on -> activity.writeConfig { it.copy(aodPauseOnDnd = on) } },
                     )
                     MiuixSwitchRow(
-                        title = "Quiet hours schedule",
+                        title = AppLang.t("Ruhezeiten-Zeitplan", "Quiet hours schedule"),
                         summary = if (config.aodScheduleEnabled) {
                             "Paused ${PowerSchedule.formatMinutes(config.aodScheduleStartMin)} – ${PowerSchedule.formatMinutes(config.aodScheduleEndMin)}"
                         } else {
@@ -4203,7 +4212,7 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                         Column {
                             val is24h = DateFormat.is24HourFormat(activity)
                             MiuixArrowRow(
-                                title = "Quiet start",
+                                title = AppLang.t("Ruhezeit Beginn", "Quiet start"),
                                 summary = PowerSchedule.formatMinutes(config.aodScheduleStartMin),
                                 onClick = {
                                     android.app.TimePickerDialog(
@@ -4216,7 +4225,7 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                                 },
                             )
                             MiuixArrowRow(
-                                title = "Quiet end",
+                                title = AppLang.t("Ruhezeit Ende", "Quiet end"),
                                 summary = PowerSchedule.formatMinutes(config.aodScheduleEndMin),
                                 onClick = {
                                     android.app.TimePickerDialog(
@@ -4348,7 +4357,7 @@ internal fun MiuixSectionCard(
                                 color = MiuixTheme.colorScheme.primary.copy(alpha = 0.14f),
                             ) {
                                 Text(
-                                    text = "Use Clock",
+                                    text = AppLang.t("Uhr verwenden", "Use Clock"),
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
