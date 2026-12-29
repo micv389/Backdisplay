@@ -29,12 +29,12 @@ android {
         // versionCode must increase for every update Android will accept, and a tag name
         // does not give a number to derive one from. CI_PIPELINE_IID is monotonic per
         // project, which is exactly the guarantee needed and nothing more.
-        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
+        versionCode = (System.getenv("VERSION_CODE") ?: "8").toInt()
         versionName = System.getenv("VERSION_NAME")
             ?: System.getenv("CI_COMMIT_TAG")
                 ?.removePrefix("v")
                 ?.takeUnless { it.equals("beta14", ignoreCase = true) }
-            ?: "1.0.5"
+            ?: "1.0.8"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["appLabel"] = "Backdisplay"
@@ -58,11 +58,14 @@ android {
      */
     val releaseStore = System.getenv("KEYSTORE_PATH")
     if (!releaseStore.isNullOrBlank()) {
+        val storePw = System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        val alias = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "k"
+        val keyPw = System.getenv("KEY_PASSWORD")?.takeIf { it.isNotBlank() } ?: storePw
         signingConfigs.create("release") {
             storeFile = file(releaseStore)
-            storePassword = System.getenv("KEYSTORE_PASSWORD")
-            keyAlias = System.getenv("KEY_ALIAS")
-            keyPassword = System.getenv("KEY_PASSWORD")
+            storePassword = storePw
+            keyAlias = alias
+            keyPassword = keyPw
         }
     }
 
