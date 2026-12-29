@@ -95,6 +95,7 @@ sealed class ActiveDialog {
         val onCancel: () -> Unit = {},
         val onConfirm: () -> Unit,
     ) : ActiveDialog()
+    data class LanguagePicker(val onDone: () -> Unit) : ActiveDialog()
     data class PrivacyNotice(val onDone: () -> Unit) : ActiveDialog()
     data object SetupChecklist : ActiveDialog()
     data object Advanced : ActiveDialog()
@@ -166,6 +167,14 @@ fun MiuixDialogHost(activity: MainActivity) {
                 dialog.onPick(picked)
             },
         )
+        is ActiveDialog.LanguagePicker -> MiuixLanguagePickerDialog(
+            onPick = { lang ->
+                AppLang.set(activity, lang)
+                activity.refreshSetupStringsPub()
+                dismiss()
+                dialog.onDone()
+            },
+        )
         is ActiveDialog.PrivacyNotice -> MiuixPrivacyNoticeDialog(
             onDismiss = {
                 activity.markPrivacyNoticeSeen()
@@ -220,11 +229,16 @@ fun MiuixDialogHost(activity: MainActivity) {
         )
         ActiveDialog.MediaHelp -> MiuixMediaGuideDialog(onDismiss = dismiss)
         ActiveDialog.ConfirmRemoveXiaomiApp -> MiuixConfirmDialog(
-            title = "Remove Xiaomi's rear-screen app?",
-            message = "It is hidden for your user, not deleted — it stays on the system partition, " +
-                "and this row restores it with one tap. Without it out of the way HyperOS " +
-                "keeps putting its own screen back over the panel.",
-            confirmText = "Remove",
+            title = AppLang.t("Xiaomis Rückdisplay-App ausblenden?", "Remove Xiaomi's rear-screen app?"),
+            message = AppLang.t(
+                "Die App wird nur für deinen Nutzer ausgeblendet, nicht gelöscht – sie bleibt auf der " +
+                    "Systempartition und lässt sich mit einem Tippen wiederherstellen. Solange sie aktiv ist, " +
+                    "legt HyperOS immer wieder seinen eigenen Bildschirm über das Panel.",
+                "It is hidden for your user, not deleted — it stays on the system partition, " +
+                    "and this row restores it with one tap. Without it out of the way HyperOS " +
+                    "keeps putting its own screen back over the panel.",
+            ),
+            confirmText = AppLang.t("Ausblenden", "Remove"),
             danger = true,
             onCancel = dismiss,
             onConfirm = {
@@ -233,10 +247,14 @@ fun MiuixDialogHost(activity: MainActivity) {
             },
         )
         ActiveDialog.ConfirmNeverTimeout -> MiuixConfirmDialog(
-            title = "Keep rear screen always on?",
-            message = "Setting the timeout to Never keeps the rear OLED display lit indefinitely until you turn it off or cover it. " +
-                "This can cause heavy battery drainage and permanent screen damage (burn-in).",
-            confirmText = "Enable Never",
+            title = AppLang.t("Rückdisplay dauerhaft eingeschaltet lassen?", "Keep rear screen always on?"),
+            message = AppLang.t(
+                "Bei „Nie“ bleibt das hintere OLED-Display dauerhaft an, bis du es manuell ausschaltest oder abdeckst. " +
+                    "Das kann zu hohem Akkuverbrauch und dauerhaftem Einbrennen (Burn-in) führen.",
+                "Setting the timeout to Never keeps the rear OLED display lit indefinitely until you turn it off or cover it. " +
+                    "This can cause heavy battery drainage and permanent screen damage (burn-in).",
+            ),
+            confirmText = AppLang.t("„Nie“ aktivieren", "Enable Never"),
             danger = true,
             onCancel = dismiss,
             onConfirm = {
@@ -259,7 +277,7 @@ fun MiuixDialogHost(activity: MainActivity) {
             },
         )
         is ActiveDialog.RearReport -> MiuixDialogShell(
-            title = "Rear-display report — copied",
+            title = AppLang.t("Rückdisplay-Bericht – kopiert", "Rear-display report — copied"),
             onDismiss = dismiss,
             buttons = {
                 MiuixButton(text = "OK", onClick = dismiss, modifier = Modifier.fillMaxWidth())
@@ -275,13 +293,13 @@ fun MiuixDialogHost(activity: MainActivity) {
             title = dialog.title,
             onDismiss = dismiss,
             buttons = {
-                MiuixButton(text = "Cancel", onClick = dismiss, modifier = Modifier.fillMaxWidth())
+                MiuixButton(text = AppLang.t("Abbrechen", "Cancel"), onClick = dismiss, modifier = Modifier.fillMaxWidth())
             },
         ) {
             dialog.options.forEachIndexed { i, option ->
                 BasicComponent(
                     title = option,
-                    summary = if (i == dialog.selected) "Selected" else null,
+                    summary = if (i == dialog.selected) AppLang.t("Ausgewählt", "Selected") else null,
                     onClick = {
                         dismiss()
                         if (i != dialog.selected) dialog.onSelect(i)
@@ -389,7 +407,7 @@ internal fun MiuixConfirmDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                MiuixButton(text = "Cancel", onClick = onCancel, modifier = Modifier.weight(1f))
+                MiuixButton(text = AppLang.t("Abbrechen", "Cancel"), onClick = onCancel, modifier = Modifier.weight(1f))
                 MiuixButton(
                     text = confirmText,
                     danger = danger,
@@ -426,7 +444,7 @@ internal fun MiuixColorPickerDialog(
     fun currentColor(): Int = AndroidColor.HSVToColor(floatArrayOf(hue, sat, value)) or (0xFF shl 24)
 
     MiuixDialogShell(
-        title = "Pick a color",
+        title = AppLang.t("Farbe wählen", "Pick a color"),
         onDismiss = onDismiss,
         buttons = {
             Row(
@@ -605,11 +623,47 @@ internal fun MiuixColorPickerDialog(
 }
 
 @Composable
+private fun MiuixLanguagePickerDialog(
+    onPick: (String) -> Unit,
+) {
+    MiuixDialogShell(
+        title = "Sprache wählen / Choose language",
+        cancelable = false,
+        onDismiss = {},
+        buttons = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                MiuixButton(
+                    text = "Deutsch",
+                    primary = true,
+                    onClick = { onPick(AppLang.DE) },
+                    modifier = Modifier.weight(1f),
+                )
+                MiuixButton(
+                    text = "English",
+                    onClick = { onPick(AppLang.EN) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        },
+    ) {
+        Text(
+            text = "Wähle deine bevorzugte App-Sprache. Du kannst sie später jederzeit unter System → Sprache ändern.\n\n" +
+                "Choose your preferred app language. You can change it anytime later under System → Language.",
+            fontSize = 13.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+    }
+}
+
+@Composable
 private fun MiuixPrivacyNoticeDialog(
     onDismiss: () -> Unit,
 ) {
     MiuixDialogShell(
-        title = "Your privacy",
+        title = AppLang.t("Datenschutz", "Your privacy"),
         onDismiss = onDismiss,
         buttons = {
             MiuixButton(text = "OK", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
@@ -639,8 +693,8 @@ private fun MiuixPrivacyDiscloseDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                MiuixButton(text = "Cancel", onClick = onCancel, modifier = Modifier.weight(1f))
-                MiuixButton(text = "Continue", onClick = onContinue, modifier = Modifier.weight(1f))
+                MiuixButton(text = AppLang.t("Abbrechen", "Cancel"), onClick = onCancel, modifier = Modifier.weight(1f))
+                MiuixButton(text = AppLang.t("Weiter", "Continue"), onClick = onContinue, modifier = Modifier.weight(1f))
             }
         },
     ) {
@@ -661,7 +715,7 @@ private fun MiuixSetupDialog(
     val allDone = Setup.allDone(steps)
     val blockedHardware = !allDone && steps.any { it.satisfied == false && it.open == null && it.kind == Setup.Kind.OPEN }
     MiuixDialogShell(
-        title = "Get set up",
+        title = AppLang.t("Einrichtung", "Get set up"),
         cancelable = allDone || blockedHardware,
         onDismiss = onDismiss,
         buttons = {
@@ -716,25 +770,28 @@ private fun MiuixAdvancedDialog(
     onRequestResetConfirm: () -> Unit,
 ) {
     MiuixDialogShell(
-        title = "Troubleshooting & reset",
+        title = AppLang.t("Fehlerbehebung & Zurücksetzen", "Troubleshooting & reset"),
         onDismiss = onDismiss,
         buttons = {
             MiuixButton(text = AppLang.t("Fertig", "Done"), primary = true, onClick = onDismiss, modifier = Modifier.fillMaxWidth())
         },
     ) {
         Text(
-            text = "Diagnostics capture display IDs and rear-service state via Shizuku so issues can be debugged.",
+            text = AppLang.t(
+                "Die Diagnose erfasst Display-IDs und den Status des Rückdisplay-Dienstes über Shizuku zur Fehlersuche.",
+                "Diagnostics capture display IDs and rear-service state via Shizuku so issues can be debugged.",
+            ),
             fontSize = 13.sp,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         BasicComponent(
-            title = "Copy rear-display report",
-            summary = "Gather rear-display status and copy it to the clipboard",
+            title = AppLang.t("Rückdisplay-Bericht kopieren", "Copy rear-display report"),
+            summary = AppLang.t("Status des Rückdisplays erfassen und in die Zwischenablage kopieren", "Gather rear-display status and copy it to the clipboard"),
             onClick = { activity.copyRearReportPub() },
         )
         Spacer(Modifier.height(4.dp))
         MiuixButton(
-            text = "Reset every setting to its default",
+            text = AppLang.t("Alle Einstellungen auf Standard zurücksetzen", "Reset every setting to its default"),
             danger = true,
             onClick = onRequestResetConfirm,
             modifier = Modifier.fillMaxWidth(),
@@ -755,16 +812,16 @@ private fun MiuixResetConfirmDialog(
         }
     }
     MiuixDialogShell(
-        title = "Reset every setting?",
+        title = AppLang.t("Alle Einstellungen zurücksetzen?", "Reset every setting?"),
         onDismiss = onCancel,
         buttons = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                MiuixButton(text = "Cancel", onClick = onCancel, modifier = Modifier.weight(1f))
+                MiuixButton(text = AppLang.t("Abbrechen", "Cancel"), onClick = onCancel, modifier = Modifier.weight(1f))
                 MiuixButton(
-                    text = if (secondsLeft > 0) "Reset ($secondsLeft)" else "Reset",
+                    text = if (secondsLeft > 0) AppLang.t("Zurücksetzen ($secondsLeft)", "Reset ($secondsLeft)") else AppLang.t("Zurücksetzen", "Reset"),
                     danger = true,
                     enabled = secondsLeft <= 0,
                     onClick = onConfirmReset,
@@ -774,8 +831,12 @@ private fun MiuixResetConfirmDialog(
         },
     ) {
         Text(
-            text = "Appearance, backgrounds, notifications, clock, media, portal and always-on " +
-                "settings all go back to their defaults. This cannot be undone.",
+            text = AppLang.t(
+                "Darstellung, Hintergründe, Benachrichtigungen, Uhr, Medien, App-Portal und Always-On " +
+                    "werden auf die Standardwerte zurückgesetzt. Dies kann nicht rückgängig gemacht werden.",
+                "Appearance, backgrounds, notifications, clock, media, portal and always-on " +
+                    "settings all go back to their defaults. This cannot be undone.",
+            ),
             fontSize = 13.sp,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
@@ -803,7 +864,7 @@ private fun MiuixGlassSettingsDialog(
     }
 
     MiuixDialogShell(
-        title = "Glass settings",
+        title = AppLang.t("Glas-Einstellungen", "Glass settings"),
         onDismiss = onDismiss,
         buttons = {
             Row(
@@ -811,7 +872,7 @@ private fun MiuixGlassSettingsDialog(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 MiuixButton(
-                    text = "Reset",
+                    text = AppLang.t("Zurücksetzen", "Reset"),
                     onClick = { commit(GlassStyle.DEFAULT) },
                     modifier = Modifier.weight(1f),
                 )
@@ -1127,16 +1188,16 @@ private fun MiuixConfigTransferDialog(
 ) {
     var jsonInput by remember { mutableStateOf("") }
     MiuixDialogShell(
-        title = "Export / Import settings",
+        title = AppLang.t("Einstellungen exportieren / importieren", "Export / Import settings"),
         onDismiss = onDismiss,
         buttons = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                MiuixButton(text = "Cancel", onClick = onDismiss, modifier = Modifier.weight(1f))
+                MiuixButton(text = AppLang.t("Abbrechen", "Cancel"), onClick = onDismiss, modifier = Modifier.weight(1f))
                 MiuixButton(
-                    text = "Import",
+                    text = AppLang.t("Importieren", "Import"),
                     onClick = {
                         val trimmed = jsonInput.trim()
                         val obj = runCatching { Json.parseToJsonElement(trimmed) as? JsonObject }.getOrNull()
@@ -1145,7 +1206,7 @@ private fun MiuixConfigTransferDialog(
                         }.getOrNull()
                         val valid = obj != null && obj.isNotEmpty() && (knownKeys == null || obj.keys.any { it in knownKeys })
                         if (!valid) {
-                            Toast.makeText(activity, "Paste a valid JSON settings export first", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(activity, AppLang.t("Bitte zuerst einen gültigen JSON-Export einfügen", "Paste a valid JSON settings export first"), Toast.LENGTH_SHORT).show()
                         } else {
                             fun validFile(path: String?) = !path.isNullOrBlank() && java.io.File(path).let { it.isFile && it.canRead() }
                             val rawImported = PanelConfig.decode(trimmed)
@@ -1176,7 +1237,7 @@ private fun MiuixConfigTransferDialog(
                                 backdropKind = safeKind,
                             ).sanitized()
                             activity.writeConfig { imported }
-                            Toast.makeText(activity, "Settings imported", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(activity, AppLang.t("Einstellungen importiert", "Settings imported"), Toast.LENGTH_SHORT).show()
                             onDismiss()
                         }
                     },
@@ -1186,24 +1247,27 @@ private fun MiuixConfigTransferDialog(
         },
     ) {
         Text(
-            text = "Copy your current setup to share or back up, or paste an exported JSON below.",
+            text = AppLang.t(
+                "Kopiere dein aktuelles Setup zum Teilen oder Sichern oder füge unten ein exportiertes JSON ein.",
+                "Copy your current setup to share or back up, or paste an exported JSON below.",
+            ),
             fontSize = 13.sp,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         MiuixButton(
-            text = "Copy current settings JSON",
+            text = AppLang.t("Aktuelle Einstellungen als JSON kopieren", "Copy current settings JSON"),
             onClick = {
                 val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val raw = PanelConfig.encode(activity.uiConfigState.value)
-                cm.setPrimaryClip(ClipData.newPlainText("TergoUI settings", raw))
-                Toast.makeText(activity, "Copied settings JSON to clipboard", Toast.LENGTH_SHORT).show()
+                cm.setPrimaryClip(ClipData.newPlainText("Backdisplay settings", raw))
+                Toast.makeText(activity, AppLang.t("Einstellungen-JSON in die Zwischenablage kopiert", "Copied settings JSON to clipboard"), Toast.LENGTH_SHORT).show()
             },
             modifier = Modifier.fillMaxWidth(),
         )
         TextField(
             value = jsonInput,
             onValueChange = { jsonInput = it },
-            label = "Paste exported JSON",
+            label = AppLang.t("Exportiertes JSON einfügen", "Paste exported JSON"),
             singleLine = false,
             modifier = Modifier
                 .fillMaxWidth()
