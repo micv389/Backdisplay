@@ -3503,6 +3503,28 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                         checked = config.clockSeconds,
                         onCheckedChange = { on -> activity.writeConfig { it.copy(clockSeconds = on) } },
                     )
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        val activeWebScene = com.newrearui.launcher.data.WebSceneStore.activeItem(activity.uiWebSceneState.value)
+                        val selectedClockQuick = if (activeWebScene != null) {
+                            com.newrearui.launcher.data.WebSceneStore.effectiveClockPos(activity.uiWebSceneState.value, activeWebScene)
+                        } else {
+                            quickPosFromOffsets(config.clockOffsetX, config.clockOffsetY, 105f, 95f)
+                        }
+                        ClockPositionGrid(
+                            title = AppLang.t("Uhr-Schnellposition", "Quick clock position"),
+                            selected = selectedClockQuick,
+                            showOff = activeWebScene != null,
+                            onSelect = { pos ->
+                                if (activeWebScene != null) {
+                                    activity.setWebSceneClockPos(activeWebScene.id, pos)
+                                    activity.writeConfig { it.copy(clockOffsetX = 0f, clockOffsetY = 0f) }
+                                } else {
+                                    val (ox, oy) = quickOffsetsForPos(pos, leftX = -115f, rightX = 115f, topY = -95f, bottomY = 95f)
+                                    activity.writeConfig { it.copy(clockOffsetX = ox, clockOffsetY = oy) }
+                                }
+                            },
+                        )
+                    }
                     MiuixElementTransformSliders(
                         activity = activity,
                         sizeLabel = "Clock size",
@@ -3636,6 +3658,18 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                     enter = expandVertically() + fadeIn(),
                     exit = shrinkVertically() + fadeOut(),
                 ) {
+                    Column {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                            ClockPositionGrid(
+                                title = AppLang.t("Datum-Schnellposition", "Quick date position"),
+                                selected = quickPosFromOffsets(config.dateOffsetX, config.dateOffsetY, 95f, 90f),
+                                showOff = false,
+                                onSelect = { pos ->
+                                    val (ox, oy) = quickOffsetsForPos(pos, leftX = -115f, rightX = 95f, topY = -95f, bottomY = 125f)
+                                    activity.writeConfig { it.copy(dateOffsetX = ox, dateOffsetY = oy) }
+                                },
+                            )
+                        }
                     MiuixElementTransformSliders(
                         activity = activity,
                         prefix = "Date",
@@ -3652,11 +3686,68 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                         onUpdateOffsetY = { cfg, oy -> cfg.copy(dateOffsetY = oy) },
                         onUpdateRotation = { cfg, r -> cfg.copy(dateRotation = r) },
                     )
+                    }
                 }
             }
         }
     }
 
+}
+
+private fun quickOffsetsForPos(
+    pos: String,
+    leftX: Float,
+    rightX: Float,
+    topY: Float,
+    bottomY: Float,
+): Pair<Float, Float> {
+    val x = when (pos) {
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_TOP_LEFT,
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_CENTER_LEFT,
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_BOTTOM_LEFT,
+        -> leftX
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_TOP_RIGHT,
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_CENTER_RIGHT,
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_BOTTOM_RIGHT,
+        -> rightX
+        else -> 0f
+    }
+    val y = when (pos) {
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_TOP_LEFT,
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_TOP,
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_TOP_RIGHT,
+        -> topY
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_BOTTOM_LEFT,
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_BOTTOM,
+        com.newrearui.launcher.data.WebSceneItem.CLOCK_BOTTOM_RIGHT,
+        -> bottomY
+        else -> 0f
+    }
+    return x to y
+}
+
+private fun quickPosFromOffsets(ox: Float, oy: Float, threshX: Float, threshY: Float): String {
+    val h = when {
+        ox <= -threshX * 0.45f -> -1
+        ox >= threshX * 0.45f -> 1
+        else -> 0
+    }
+    val v = when {
+        oy <= -threshY * 0.45f -> -1
+        oy >= threshY * 0.45f -> 1
+        else -> 0
+    }
+    return when {
+        v == -1 && h == -1 -> com.newrearui.launcher.data.WebSceneItem.CLOCK_TOP_LEFT
+        v == -1 && h == 0 -> com.newrearui.launcher.data.WebSceneItem.CLOCK_TOP
+        v == -1 && h == 1 -> com.newrearui.launcher.data.WebSceneItem.CLOCK_TOP_RIGHT
+        v == 0 && h == -1 -> com.newrearui.launcher.data.WebSceneItem.CLOCK_CENTER_LEFT
+        v == 0 && h == 1 -> com.newrearui.launcher.data.WebSceneItem.CLOCK_CENTER_RIGHT
+        v == 1 && h == -1 -> com.newrearui.launcher.data.WebSceneItem.CLOCK_BOTTOM_LEFT
+        v == 1 && h == 0 -> com.newrearui.launcher.data.WebSceneItem.CLOCK_BOTTOM
+        v == 1 && h == 1 -> com.newrearui.launcher.data.WebSceneItem.CLOCK_BOTTOM_RIGHT
+        else -> com.newrearui.launcher.data.WebSceneItem.CLOCK_CENTER
+    }
 }
 
 @Composable
