@@ -39,9 +39,9 @@ object MediaGuide {
         GESTURES.forEach { SettingsRows.note(column, "·  $it") }
         Modal.show(
             Modal.builder(activity)
-                .setTitle("How to use the media page")
+                .setTitle(AppLang.t("Medien-Seite verwenden", "How to use the media page"))
                 .setView(ScrollView(activity).apply { addView(column) })
-                .setPositiveButton("Done", null),
+                .setPositiveButton(AppLang.t("Fertig", "Done"), null),
         )
     }
 }
