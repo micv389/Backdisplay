@@ -290,7 +290,7 @@ class FaceSetupActivity : ComponentActivity() {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            MiuixButton(if (camera == null) "Done" else "Cancel", { finish() },
+            MiuixButton(if (camera == null) AppLang.t("Fertig", "Done") else "Cancel", { finish() },
                 enabled = !saving, modifier = Modifier.fillMaxWidth())
         }
     }
