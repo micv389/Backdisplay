@@ -225,6 +225,7 @@ class RearPanelService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        com.newrearui.launcher.data.AppLang.init(this)
         // The type must be passed here as well as declared in the manifest — they are
         // two separate assertions and the framework checks both. specialUse rather than
         // dataSync: see the manifest for why the six-hour cap on dataSync would take the
@@ -1134,7 +1135,7 @@ class RearPanelService : Service() {
     private fun notification(): Notification {
         val mgr = getSystemService(NotificationManager::class.java)
         mgr.createNotificationChannel(
-            NotificationChannel(CHANNEL, "TergoUI", NotificationManager.IMPORTANCE_LOW))
+            NotificationChannel(CHANNEL, "Backdisplay", NotificationManager.IMPORTANCE_LOW))
         // Tapping the notification re-places the panel. This is the only recovery path
         // that does not require opening the app, and it exists because the panel can
         // end up in states the watchdog cannot see — a task that still exists while
@@ -1146,8 +1147,8 @@ class RearPanelService : Service() {
         )
         // A persistent indicator that the rear panel service is running.
         val builder = Notification.Builder(this, CHANNEL)
-            .setContentTitle("TergoUI")
-            .setContentText("Running the rear screen")
+            .setContentTitle("Backdisplay")
+            .setContentText(com.newrearui.launcher.data.AppLang.t("Rückdisplay ist aktiv", "Running the rear screen"))
             // Ours, not a stock system glyph — this one is permanently in the
             // status bar, so it is the app's face more than any other icon.
             .setSmallIcon(R.drawable.ic_notification)
