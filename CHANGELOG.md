@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v1.0.12 (30.12.2026)
+
+### Deutsch
+- **Statusleisten-Benachrichtigung bereinigt:** Die dauerhafte Benachrichtigung (und der Benachrichtigungskanal) zeigen jetzt sauber **Backdisplay** mit deutschem/englischem Statustext (*„Rückdisplay ist aktiv“* / *„Running the rear screen“*) statt „TergoUI“; auch letzte Alt-Bezeichnungen in Share- & Snap-Overlays wurden bereinigt.
+- **3×3 Schnellposition für Uhr & Datum:** Neues Positions-Raster (*Oben links, Oben Mitte, Oben rechts, Mitte links, Mitte, Mitte rechts, Unten links, Unten Mitte, Unten rechts* + *Aus*) sowohl für aktive HTML-Szenen & Web-/Server-Dashboards als auch direkt im **Uhr**-Tab für Uhrzeit und Datum.
+
+### English
+- **Cleaned up status bar notification:** The ongoing foreground notification and channel now show **Backdisplay** with localized status text (*"Running the rear screen"* / *"Rückdisplay ist aktiv"*) instead of "TergoUI", along with remaining fallback labels in Share/Snap views.
+- **3×3 quick position grid for Clock & Date:** Added a 9-position preset grid (*Top left* through *Bottom right* + *Off*) for HTML scenes, Web/Server dashboards, and directly in the **Clock** tab for both clock and date placement.
+
 ## v1.0.11 (30.12.2026)
 
 ### Deutsch
