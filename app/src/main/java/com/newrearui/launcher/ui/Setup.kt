@@ -26,6 +26,7 @@ object Setup {
         val access: Privacy.Access? = null,
         val next: String? = null,
         val isDeviceCheck: Boolean = false,
+        val optional: Boolean = false,
     ) {
         val checkable get() = satisfied != null
     }
@@ -34,6 +35,7 @@ object Setup {
         OPEN,
         SHIZUKU,
         XIAOMI_APP,
+        NOTIFICATIONS,
     }
 
     private fun shizukuIntent(context: Context): Intent =
@@ -91,6 +93,24 @@ object Setup {
                     "Als Nächstes fragt Shizuku, ob diese App es verwenden darf.",
                     "Next: Shizuku asks whether this app may use it.",
                 ),
+            ),
+            Step(
+                title = AppLang.t("Benachrichtigungszugriff (optional)", "Notification access (optional)"),
+                why = AppLang.t(
+                    "Für Benachrichtigungen, Mediensteuerung sowie synchronisierte Timer & Wecker. " +
+                        "Sobald Shizuku freigegeben ist, wird dies automatisch oder mit einem Tippen aktiviert.",
+                    "For notifications, media controls, and synced timers & alarms. " +
+                        "Once Shizuku is granted, this is enabled automatically or with one tap.",
+                ),
+                satisfied = notificationAccess(context),
+                open = { notificationAccessIntent() },
+                kind = Kind.NOTIFICATIONS,
+                access = Privacy.Access.NOTIFICATIONS,
+                next = AppLang.t(
+                    "Wenn Shizuku aktiv ist, aktiviert Backdisplay den Zugriff automatisch (inkl. Freigabe eingeschränkter Einstellungen).",
+                    "When Shizuku is active, Backdisplay grants access automatically (including lifting restricted settings).",
+                ),
+                optional = true,
             ),
             Step(
                 title = AppLang.t("Keine Akku-Beschränkungen", "No battery restrictions"),
@@ -167,7 +187,7 @@ object Setup {
     fun notificationAccessIntent(): Intent = Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")
 
     fun allDone(steps: List<Step>): Boolean =
-        steps.filter { it.satisfied != null && (it.open != null || !it.isDeviceCheck) }.all { it.satisfied == true }
+        steps.filter { it.satisfied != null && !it.optional && (it.open != null || !it.isDeviceCheck) }.all { it.satisfied == true }
 
     fun panelAllowed(context: Context, status: ShizukuBridge.Status): Boolean =
         allDone(steps(context, status.granted, status.running)) && !shownByXiaomi(context)
