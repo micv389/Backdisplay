@@ -147,12 +147,22 @@ class MainActivity : ComponentActivity() {
             onPlaceTyped(saved.weatherPlace)
         }
 
-        if (noticeDue()) {
-            activeDialog.value = ActiveDialog.PrivacyNotice {
+        fun continueOnboarding() {
+            if (noticeDue()) {
+                activeDialog.value = ActiveDialog.PrivacyNotice {
+                    buildSetupRows(autoOpen = true)
+                }
+            } else {
                 buildSetupRows(autoOpen = true)
             }
+        }
+        if (AppLang.needsLanguageChoice(this)) {
+            activeDialog.value = ActiveDialog.LanguagePicker {
+                buildSetupRows(autoOpen = false)
+                continueOnboarding()
+            }
         } else {
-            buildSetupRows(autoOpen = true)
+            continueOnboarding()
         }
 
         UpdateCheck.ensureNotificationChannel(this)
@@ -463,7 +473,7 @@ class MainActivity : ComponentActivity() {
         }
         val themeIntent = Intent("miui.intent.action.THEME_MANAGER").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (runCatching { startActivity(themeIntent) }.isSuccess) return
-        toast("Open Settings → Rear display or Themes app to download more HyperOS rear screens")
+        toast(AppLang.t("Öffne Einstellungen → Rückdisplay oder die Themen-App für weitere HyperOS-Screens", "Open Settings → Rear display or Themes app to download more HyperOS rear screens"))
     }
 
     internal fun setPreviewSurface(surface: Int) {
@@ -747,6 +757,8 @@ class MainActivity : ComponentActivity() {
         uiShowLabel.value = if (hidden) "Show on the back" else "Hide"
     }
 
+    internal fun refreshSetupStringsPub() { buildSetupRows(autoOpen = false) }
+
     private fun buildSetupRows(autoOpen: Boolean = false) {
         val status = graph.bridge.status()
         val steps = Setup.steps(this, status.granted, status.running)
@@ -791,7 +803,7 @@ class MainActivity : ComponentActivity() {
             try {
                 startActivity(intent)
             } catch (_: Exception) {
-                toast("Could not open that settings page")
+                toast(AppLang.t("Diese Einstellungsseite konnte nicht geöffnet werden", "Could not open that settings page"))
             }
         }
 
@@ -801,7 +813,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (step.kind == Setup.Kind.SHIZUKU && !graph.bridge.status().running) {
-            toast("Start Shizuku first — the row above")
+            toast(AppLang.t("Starte zuerst Shizuku – eine Zeile darüber", "Start Shizuku first — the row above"))
             return
         }
         val access = step.access
@@ -820,8 +832,8 @@ class MainActivity : ComponentActivity() {
         if (Setup.notificationAccess(this)) return
         activeDialog.value = ActiveDialog.PrivacyDisclosure(
             access = Privacy.Access.NOTIFICATIONS,
-            lead = "$feature needs Android's notification access.",
-            next = "Allow it for this app on the next screen.",
+            lead = AppLang.t("$feature benötigt Androids Benachrichtigungszugriff.", "$feature needs Android's notification access."),
+            next = AppLang.t("Erlaube den Zugriff für diese App auf dem nächsten Bildschirm.", "Allow it for this app on the next screen."),
             onCancel = declined,
             onConfirm = { openNotificationAccess() },
         )
@@ -830,7 +842,7 @@ class MainActivity : ComponentActivity() {
     internal fun discloseNotificationAccessPub() {
         activeDialog.value = ActiveDialog.PrivacyDisclosure(
             access = Privacy.Access.NOTIFICATIONS,
-            next = "Allow it for this app on the next screen.",
+            next = AppLang.t("Erlaube den Zugriff für diese App auf dem nächsten Bildschirm.", "Allow it for this app on the next screen."),
             onConfirm = { openNotificationAccess() },
         )
     }
@@ -839,7 +851,7 @@ class MainActivity : ComponentActivity() {
         try {
             startActivity(Setup.notificationAccessIntent())
         } catch (_: Exception) {
-            toast("Could not open that settings page")
+            toast(AppLang.t("Diese Einstellungsseite konnte nicht geöffnet werden", "Could not open that settings page"))
         }
     }
 
@@ -990,7 +1002,7 @@ class MainActivity : ComponentActivity() {
         fontImportJob = lifecycleScope.launch {
             val font = PanelFonts.importOffMain(this@MainActivity, uri)
             if (font == null) {
-                toast("That file is not a font the panel can use")
+                toast(AppLang.t("Diese Datei ist keine nutzbare Schriftart", "That file is not a font the panel can use"))
                 return@launch
             }
             importedFontsRevision.value++
@@ -1000,7 +1012,7 @@ class MainActivity : ComponentActivity() {
                 forWidgets -> setWidgetFont(font)
                 else -> setFont(font)
             }
-            toast("${font.name} imported")
+            toast(AppLang.t("${font.name} importiert", "${font.name} imported"))
         }
     }
 
@@ -1048,7 +1060,7 @@ class MainActivity : ComponentActivity() {
         if (uri == null) return@registerForActivityResult
         imageImportJob = lifecycleScope.launch {
             val path = ArtImport.storeOffMain(this@MainActivity, uri, ArtImport.Slot.ART_PENDING)
-            if (path == null) { toast("Could not read that image"); return@launch }
+            if (path == null) { toast(AppLang.t("Das Bild konnte nicht gelesen werden", "Could not read that image")); return@launch }
             cropArtworkPub(path, pending = true)
         }
     }
@@ -1076,7 +1088,7 @@ class MainActivity : ComponentActivity() {
             }
             if (bitmap == null) {
                 if (pending) ArtImport.clear(this@MainActivity, ArtImport.Slot.ART_PENDING)
-                toast("Could not read that image")
+                toast(AppLang.t("Das Bild konnte nicht gelesen werden", "Could not read that image"))
                 return@launch
             }
             val existing = ConfigStore(this@MainActivity).load().art
@@ -1101,7 +1113,7 @@ class MainActivity : ComponentActivity() {
         if (uri == null) return@registerForActivityResult
         imageImportJob = lifecycleScope.launch {
             val path = ArtImport.storeOffMain(this@MainActivity, uri, ArtImport.Slot.BACKGROUND_PENDING)
-            if (path == null) { toast("Could not read that image"); return@launch }
+            if (path == null) { toast(AppLang.t("Das Bild konnte nicht gelesen werden", "Could not read that image")); return@launch }
             cropBackdropPub(path, pending = true)
         }
     }
@@ -1116,7 +1128,7 @@ class MainActivity : ComponentActivity() {
             }
             if (bitmap == null) {
                 if (pending) ArtImport.clear(this@MainActivity, ArtImport.Slot.BACKGROUND_PENDING)
-                toast("Could not read that image")
+                toast(AppLang.t("Das Bild konnte nicht gelesen werden", "Could not read that image"))
                 return@launch
             }
             val config = ConfigStore(this@MainActivity).load()
@@ -1178,10 +1190,10 @@ class MainActivity : ComponentActivity() {
                 if (isFinishing || isDestroyed || activeDialog.value != null) return@withResumed
                 if (duration <= 0L) {
                     if (initial.originalUri == uri.toString()) {
-                        toast("Could not read the original video. Choose it again.")
+                        toast(AppLang.t("Das Originalvideo konnte nicht gelesen werden. Bitte erneut auswählen.", "Could not read the original video. Choose it again."))
                         pickVideoPub()
                     } else {
-                        toast("Could not read that video")
+                        toast(AppLang.t("Das Video konnte nicht gelesen werden", "Could not read that video"))
                     }
                     return@withResumed
                 }
@@ -1208,7 +1220,7 @@ class MainActivity : ComponentActivity() {
                 if (!config.portalTileAdded) {
                     writeConfig { PortalGuide.settled(it.copy(portalTileAdded = true)) }
                 }
-                Toast.makeText(this@MainActivity, "Added “Send to back” to Quick Settings", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, AppLang.t("„Nach hinten senden“ zu Schnelleinstellungen hinzugefügt", "Added “Send to back” to Quick Settings"), Toast.LENGTH_SHORT).show()
             } else {
                 PortalGuideCard.requestTile(this@MainActivity) { added ->
                     if (isFinishing || isDestroyed) return@requestTile
@@ -1262,23 +1274,23 @@ class MainActivity : ComponentActivity() {
         uiConfigState.value = clean
         graph.bridge.update(WeatherPoll.payload(PanelState.EMPTY, clean))
         refreshPreview()
-        toast("Every setting reset")
+        toast(AppLang.t("Alle Einstellungen wurden zurückgesetzt", "Every setting reset"))
     }
 
     internal fun copyRearReportPub() {
         if (!graph.bridge.status().ready) {
-            toast("Shizuku first — this needs its privilege")
+            toast(AppLang.t("Zuerst Shizuku starten – dafür werden Shizuku-Rechte benötigt", "Shizuku first — this needs its privilege"))
             return
         }
-        toast("Gathering…")
+        toast(AppLang.t("Erfasse Daten…", "Gathering…"))
         lifecycleScope.launch(Dispatchers.IO) {
             val report = graph.bridge.rearReport()
             withContext(Dispatchers.Main) {
                 if (report.isNullOrBlank()) {
-                    toast("Shizuku's service did not answer — is Shizuku running?")
+                    toast(AppLang.t("Shizuku antwortet nicht – läuft Shizuku?", "Shizuku's service did not answer — is Shizuku running?"))
                     return@withContext
                 }
-                val text = "TergoUI ${com.newrearui.launcher.BuildConfig.VERSION_NAME}\n$report"
+                val text = "Backdisplay ${com.newrearui.launcher.BuildConfig.VERSION_NAME}\n$report"
                 getSystemService(ClipboardManager::class.java)
                     .setPrimaryClip(ClipData.newPlainText("rear-display report", text))
                 activeDialog.value = ActiveDialog.RearReport(text)
@@ -1288,7 +1300,7 @@ class MainActivity : ComponentActivity() {
 
     internal fun setXiaomiRearAppPub(installed: Boolean) {
         if (!graph.bridge.status().ready) {
-            toast("Shizuku first — this needs its privilege")
+            toast(AppLang.t("Zuerst Shizuku starten – dafür werden Shizuku-Rechte benötigt", "Shizuku first — this needs its privilege"))
             return
         }
         toast(if (installed) "Restoring…" else "Removing…")
@@ -1296,14 +1308,14 @@ class MainActivity : ComponentActivity() {
             val result = graph.bridge.setXiaomiRearApp(installed)
             withContext(Dispatchers.Main) {
                 when (result) {
-                    null -> toast("Shizuku's service did not answer — is Shizuku running?")
+                    null -> toast(AppLang.t("Shizuku antwortet nicht – läuft Shizuku?", "Shizuku's service did not answer — is Shizuku running?"))
                     true -> {
-                        toast(if (installed) "Xiaomi's rear-screen app restored" else "Xiaomi's rear-screen app removed")
+                        toast(if (installed) AppLang.t("Xiaomis Rückdisplay-App wiederhergestellt", "Xiaomi's rear-screen app restored") else AppLang.t("Xiaomis Rückdisplay-App ausgeblendet", "Xiaomi's rear-screen app removed"))
                         graph.bridge.show(
                             WeatherPoll.payload(PanelState.EMPTY, loadConfig()),
                         )
                     }
-                    false -> toast("That did not work — see the log")
+                    false -> toast(AppLang.t("Das hat nicht funktioniert – siehe Protokoll", "That did not work — see the log"))
                 }
                 buildSetupRows(autoOpen = false)
             }
