@@ -56,10 +56,15 @@ class PanelPreviewView @JvmOverloads constructor(
         get() = dial.config
         // The notification too: its colours and whether it says the message, as they are set.
         set(value) {
+            val mediaTurnedOn = value.showMedia && !dial.config.showMedia
             if (dial.config == value && sheet.config == value) return
             dial.config = value
             webOverlay.applyConfig(value)
             sheet.config = value
+            if (mediaTurnedOn && !realMedia) {
+                faking = true
+                playFake()
+            }
             peek.show(shouldShowNoticePreview(noticeRequested, noticeForced, value.noticesOverApps))
             peek.invalidate()
             lenses.invalidate()
@@ -466,6 +471,10 @@ class PanelPreviewView @JvmOverloads constructor(
     fun show(page: Int?, aod: Boolean) {
         pageShown = page
         aodShown = aod
+        if (page == RearDialView.PAGE_MEDIA && config.showMedia && !realMedia) {
+            faking = true
+            playFake()
+        }
         dial.mirror(currentMirror())
     }
 
