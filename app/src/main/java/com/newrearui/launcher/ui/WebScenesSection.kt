@@ -1,0 +1,407 @@
+package com.newrearui.launcher.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.newrearui.launcher.data.AppLang
+import com.newrearui.launcher.data.WebSceneItem
+import com.newrearui.launcher.data.WebSceneStore
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.miuixShape
+
+/**
+ * Integrated Web-/Server-Manager & offline HTML scenes section (from Rueckdisplay-Mod)
+ * rendered inside the Screens tab of Backdisplay.
+ */
+internal fun LazyListScope.webScenesSectionItems(activity: MainActivity) {
+    val webState = activity.uiWebSceneState.value
+    val activeId = webState.activeId
+    val dark = isSystemInDarkTheme()
+    val accentBlue = Color(0xFF3482FF)
+    val idleBg = if (dark) Color(0xFF121215) else Color(0xFFF0F2F7)
+    val activeBg = if (dark) Color(0xFF142033) else Color(0xFFE7F0FF)
+    val cardShape = RoundedCornerShape(14.dp)
+
+    item(key = "screens_web_manager") {
+        var editorItem by remember { mutableStateOf<WebSceneItem?>(null) }
+        var showEditor by remember { mutableStateOf(false) }
+
+        MiuixSectionCard(title = AppLang.t("Web / Server & HTML-Szenen", "Web / Server & HTML Scenes")) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = AppLang.t(
+                        "Zeige lokale Server-IPs (z. B. ZimaOS, Home Assistant, Smart Home), Webseiten oder interaktive Offline-HTML-Szenen direkt auf dem Rückdisplay.",
+                        "Show local server IPs (e.g. ZimaOS, Home Assistant, smart home), web pages or offline interactive HTML scenes directly on the rear display.",
+                    ),
+                    fontSize = 12.5.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MiuixButton(
+                        text = AppLang.t("+ Web / Server", "+ Web / Server"),
+                        primary = true,
+                        onClick = {
+                            editorItem = WebSceneItem(id = "", title = "", url = "http://192.168.")
+                            showEditor = true
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (!activeId.isNullOrBlank()) {
+                        MiuixButton(
+                            text = AppLang.t("Ausblenden", "Disable"),
+                            primary = false,
+                            onClick = { activity.setActiveWebScene(null) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                if (webState.customItems.isNotEmpty()) {
+                    Text(
+                        text = AppLang.t("Gespeicherte Webseiten & Server", "Saved Websites & Servers"),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    for (entry in webState.customItems) {
+                        val isActive = activeId == entry.id
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(cardShape)
+                                .background(if (isActive) activeBg else idleBg)
+                                .border(
+                                    1.dp,
+                                    if (isActive) accentBlue.copy(alpha = 0.65f)
+                                    else if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
+                                    cardShape,
+                                )
+                                .clickable {
+                                    activity.setActiveWebScene(if (isActive) null else entry.id)
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = entry.title,
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = entry.url,
+                                    fontSize = 11.5.sp,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = AppLang.t("Edit", "Edit"),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MiuixTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        editorItem = entry
+                                        showEditor = true
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                            )
+                            Text(
+                                text = "×",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFEF4444),
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { activity.deleteWebScene(entry.id) }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isActive) accentBlue
+                                        else if (dark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.07f),
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                            ) {
+                                Text(
+                                    text = if (isActive) AppLang.t("Aktiv", "Active") else AppLang.t("Start", "Use"),
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isActive) Color.White else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Text(
+                    text = AppLang.t("Interaktive HTML-Szenen (Offline)", "Interactive HTML Scenes (Offline)"),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WebSceneStore.BUILTIN_SCENES.chunked(2).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            rowItems.forEach { scene ->
+                                val isActive = activeId == scene.id
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(cardShape)
+                                        .background(if (isActive) activeBg else idleBg)
+                                        .border(
+                                            1.dp,
+                                            if (isActive) accentBlue.copy(alpha = 0.65f)
+                                            else if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
+                                            cardShape,
+                                        )
+                                        .clickable {
+                                            activity.setActiveWebScene(if (isActive) null else scene.id)
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = scene.title,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (isActive) accentBlue else MiuixTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (isActive) {
+                                        Text(
+                                            text = "●",
+                                            fontSize = 10.sp,
+                                            color = accentBlue,
+                                        )
+                                    }
+                                }
+                            }
+                            if (rowItems.size == 1) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showEditor && editorItem != null) {
+            WebSceneEditorDialog(
+                initial = editorItem!!,
+                onDismiss = { showEditor = false },
+                onSave = { saved ->
+                    activity.saveWebScene(saved, activate = true)
+                    showEditor = false
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun WebSceneEditorDialog(
+    initial: WebSceneItem,
+    onDismiss: () -> Unit,
+    onSave: (WebSceneItem) -> Unit,
+) {
+    var title by remember(initial) { mutableStateOf(initial.title) }
+    var url by remember(initial) { mutableStateOf(initial.url) }
+    var scaleIdx by remember(initial) {
+        val opts = listOf(0, 60, 75, 85, 100)
+        mutableIntStateOf(opts.indexOf(initial.scale).coerceAtLeast(0))
+    }
+    var optIdx by remember(initial) {
+        val opts = listOf(WebSceneItem.OPT_SOFT, WebSceneItem.OPT_FOCUS, WebSceneItem.OPT_OFF)
+        mutableIntStateOf(opts.indexOf(initial.optMode).coerceAtLeast(0))
+    }
+    var reloadIdx by remember(initial) {
+        val opts = listOf(0, 15, 30, 60, 300)
+        mutableIntStateOf(opts.indexOf(initial.reloadSec).coerceAtLeast(0))
+    }
+    var safeArea by remember(initial) { mutableStateOf(initial.safeArea) }
+
+    val scaleValues = listOf(0, 60, 75, 85, 100)
+    val optValues = listOf(WebSceneItem.OPT_SOFT, WebSceneItem.OPT_FOCUS, WebSceneItem.OPT_OFF)
+    val reloadValues = listOf(0, 15, 30, 60, 300)
+    val dark = isSystemInDarkTheme()
+    val chipBg = if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .clip(miuixShape(22.dp))
+                .background(MiuixTheme.colorScheme.surface)
+                .border(1.dp, MiuixTheme.colorScheme.dividerLine, miuixShape(22.dp))
+                .padding(18.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = AppLang.t("Web / Server einrichten", "Configure Web / Server"),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MiuixTheme.colorScheme.onSurface,
+            )
+
+            TextField(
+                value = title,
+                onValueChange = { title = it },
+                label = AppLang.t("Name (z. B. Home Server)", "Name (e.g. Home Server)"),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            TextField(
+                value = url,
+                onValueChange = { url = it },
+                label = AppLang.t("Adresse / URL", "Address / URL"),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (prefix in listOf("http://192.168.", "http://", "https://")) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(chipBg)
+                            .clickable { url = prefix }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        Text(
+                            text = prefix,
+                            fontSize = 11.5.sp,
+                            color = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+
+            MiuixPillsRow(
+                label = "Zoom",
+                options = listOf("Auto", "60%", "75%", "85%", "100%"),
+                selectedIndex = scaleIdx,
+                onSelect = { scaleIdx = it },
+            )
+
+            MiuixPillsRow(
+                label = AppLang.t("Darstellung", "Layout"),
+                options = listOf(
+                    AppLang.t("Sanft", "Soft"),
+                    AppLang.t("Fokus", "Focus"),
+                    AppLang.t("Aus", "Off"),
+                ),
+                selectedIndex = optIdx,
+                onSelect = { optIdx = it },
+            )
+
+            MiuixPillsRow(
+                label = "Auto-Reload",
+                options = listOf(AppLang.t("Aus", "Off"), "15s", "30s", "60s", "5m"),
+                selectedIndex = reloadIdx,
+                onSelect = { reloadIdx = it },
+            )
+
+            MiuixSwitchRow(
+                title = AppLang.t("Kamera-Safe-Area", "Camera safe area"),
+                summary = AppLang.t(
+                    "Hält Webseiten rechts neben den Kameralinsen",
+                    "Keeps web content right of the camera lenses",
+                ),
+                checked = safeArea,
+                onCheckedChange = { safeArea = it },
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                MiuixButton(
+                    text = AppLang.t("Abbrechen", "Cancel"),
+                    primary = false,
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                )
+                MiuixButton(
+                    text = AppLang.t("Speichern & zeigen", "Save & Show"),
+                    primary = true,
+                    onClick = {
+                        if (url.trim().isNotEmpty()) {
+                            onSave(
+                                initial.copy(
+                                    title = title.trim(),
+                                    url = url.trim(),
+                                    scale = scaleValues[scaleIdx],
+                                    optMode = optValues[optIdx],
+                                    reloadSec = reloadValues[reloadIdx],
+                                    safeArea = safeArea,
+                                ),
+                            )
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
