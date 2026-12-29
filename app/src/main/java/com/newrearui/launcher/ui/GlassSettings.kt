@@ -1,5 +1,6 @@
 package com.newrearui.launcher.ui
 
+import com.newrearui.launcher.data.AppLang
 import android.app.Activity
 import android.content.Context
 import android.view.MotionEvent
