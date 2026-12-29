@@ -23,11 +23,11 @@ object UpdateCard {
         val context = into.context
         into.removeAllViews()
         into.addView(TextView(context).apply {
-            text = "TergoUI ${UpdateCheck.displayTag(release.tag).removePrefix("v")} is out"
+            text = AppLang.t("Backdisplay ${UpdateCheck.displayTag(release.tag)} ist verfügbar", "Backdisplay ${UpdateCheck.displayTag(release.tag).removePrefix("v")} is out")
             com.newrearui.launcher.ui.glass.CardTitle.style(this)
         })
         val notes = UpdateCheck.plain(release.notes).lineSequence().filter { it.isNotBlank() }.take(3).toList()
-        SettingsRows.note(into, (listOf("You have ${UpdateCheck.version(context)}.") + notes).joinToString("\n"))
+        SettingsRows.note(into, (listOf(AppLang.t("Installiert: ${UpdateCheck.version(context)}.", "You have ${UpdateCheck.version(context)}.")) + notes).joinToString("\n"))
 
     }
 
