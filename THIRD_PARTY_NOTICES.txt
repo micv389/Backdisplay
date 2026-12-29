@@ -1,0 +1,25 @@
+# Third-Party Notices & Ursprungsprojekte (Backdisplay)
+
+Backdisplay führt zwei Open-Source-Projekte unter der MIT-Lizenz zusammen und erweitert sie um eine deutsch/englische Oberfläche sowie ein gemeinsames Rückdisplay-Konzept.
+
+1. **TergoUI / New Rear UI** (ursprünglich basierend auf Magic Rear)
+   - Repository: https://github.com/DanielZhely/new-rear-ui
+   - Urheber: DanielZhely / 896kb
+   - Lizenz: MIT License
+   - Bestandteile: Rückdisplay-Launcher, automatische Geräte-Erkennung (Xiaomi 17 Pro / 17 Pro Max / 18 Pro / 18 Pro Max), Liquid Glass Engine, 9 Uhren, 7 Widgets, Quick Settings, Benachrichtigungen, Rear App Drawer, 1 Hz LTPO AOD, Media Player & Face Unlock.
+
+2. **Rückdisplay / Rueckdisplay-Mod**
+   - Original-Repository: https://github.com/Dustnator/rueckdisplay
+   - Mod-Repository: https://github.com/micv389/Rueckdisplay-Mod
+   - Urheber: Dustnator & micv389
+   - Lizenz: MIT License
+   - Bestandteile: Eingebauter Web-/Server-Manager (lokale HTTP/HTTPS-Dashboards mit Auto-Zoom, Sanft-/Fokus-Modus, Auto-Reload & Kamera-Safe-Area) sowie 14 interaktive Offline-HTML-Szenen (`app/src/main/assets/scenes/`).
+
+3. **Weitere eingebundene Komponenten & Lizenzen**
+   Alle Lizenztexte der eingebundenen Modelle, Schriften und Bibliotheken liegen unverändert unter `app/src/main/assets/licenses/`:
+   - ONNX Runtime (MIT License)
+   - OpenCV Zoo SFace (Apache-2.0)
+   - Silent-Face-Anti-Spoofing / MiniFASNet (Apache-2.0)
+   - Material Symbols (Apache-2.0)
+   - Outfit Font (SIL Open Font License 1.1)
+   - Shizuku API & MiuiX Compose (Open Source)
