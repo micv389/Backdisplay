@@ -38,6 +38,8 @@ class PanelPreviewView @JvmOverloads constructor(
 ) : FrameLayout(context, attrs) {
 
     private val dial = RearDialView(context)
+    /** Live Web/Server & HTML scene preview (including Clock/Date/Battery HUD). */
+    private val webOverlay = com.newrearui.launcher.rear.WebSceneOverlayView(context, previewMode = true)
     /** The App Portal's sheet over the panel, while the Portal tab is chosen ([portal]). */
     private val sheet = PortalSheetPreview(context).apply { visibility = GONE }
     /** The two physical rear camera lenses on the left of the Xiaomi 17 Pro / Pro Max display. */
@@ -56,6 +58,7 @@ class PanelPreviewView @JvmOverloads constructor(
         set(value) {
             if (dial.config == value && sheet.config == value) return
             dial.config = value
+            webOverlay.applyConfig(value)
             sheet.config = value
             peek.show(shouldShowNoticePreview(noticeRequested, noticeForced, value.noticesOverApps))
             peek.invalidate()
@@ -415,6 +418,7 @@ class PanelPreviewView @JvmOverloads constructor(
         // Nothing playing until the back says otherwise.
         post { if (!realMedia) fakeMedia() }
         addView(dial, LayoutParams(Panel.WIDTH, Panel.HEIGHT))
+        addView(webOverlay, LayoutParams(Panel.WIDTH, Panel.HEIGHT))
         addView(sheet, LayoutParams(Panel.WIDTH, Panel.HEIGHT))
         addView(peek, LayoutParams(Panel.WIDTH, Panel.HEIGHT))
         addView(lenses, LayoutParams(Panel.WIDTH, Panel.HEIGHT))
@@ -476,6 +480,19 @@ class PanelPreviewView @JvmOverloads constructor(
         dial.setWidgetCarouselIndex(index)
     }
 
+    fun setWebScene(item: com.newrearui.launcher.data.WebSceneItem?, clockPos: String = item?.clockPos ?: com.newrearui.launcher.data.WebSceneItem.CLOCK_AUTO) {
+        webOverlay.applyConfig(config)
+        webOverlay.applyScene(item, clockPos)
+    }
+
+    fun setWebSceneHidden(hidden: Boolean) {
+        webOverlay.setSystemHidden(hidden)
+    }
+
+    fun releaseWebPreview() {
+        webOverlay.destroyWeb()
+    }
+
     private fun currentMirror(): RearDialView.Mirror {
         val m = last ?: RearDialView.Mirror(
             pageShown ?: RearDialView.PAGE_READOUT, false, false, false, false, cornerPx,
@@ -527,7 +544,7 @@ class PanelPreviewView @JvmOverloads constructor(
         val width = MeasureSpec.getSize(widthSpec)
         val height = (width / aspect).toInt()
         setMeasuredDimension(width, height)
-        for (child in listOf(dial, sheet, peek, lenses)) child.measure(
+        for (child in listOf(dial, webOverlay, sheet, peek, lenses)) child.measure(
             MeasureSpec.makeMeasureSpec(Panel.WIDTH, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(Panel.HEIGHT, MeasureSpec.EXACTLY),
         )
@@ -535,7 +552,7 @@ class PanelPreviewView @JvmOverloads constructor(
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         // The sheet and the notification over the panel, laid and scaled alike.
-        for (child in listOf(dial, sheet, peek, lenses)) {
+        for (child in listOf(dial, webOverlay, sheet, peek, lenses)) {
             child.layout(0, 0, Panel.WIDTH, Panel.HEIGHT)
             // Pivot at the top-left so the scaled child lands exactly on this view's origin;
             // the default pivot is the centre, which would leave it offset by half the
