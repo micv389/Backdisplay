@@ -194,4 +194,6 @@ interface IRearService {
     // Prime the lock's first frame without sending the biometric template to the shell.
     oneway void setRearFaceEnabled(boolean enabled) = 45;
     boolean openCameraWithHome(int displayId, in Bitmap home) = 46;
+    /** Lift restricted settings and grant NotificationListenerService via shell privileges. */
+    boolean grantNotificationAccess() = 47;
 }
