@@ -1628,7 +1628,7 @@ private fun LazyListScope.generalTabItems(
                 }
                 }
             }
-            val fontLabel = config.font?.name ?: "Theme default"
+            val fontLabel = config.font?.name ?: AppLang.t("Standard", "Theme default")
             MiuixArrowRow(
                 title = AppLang.t("Schriftart", "Font"),
                 summary = fontLabel,
@@ -3697,31 +3697,8 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                                 label = "Layout",
                                 options = listOf("Horizontal", "Vertical"),
                                 selectedIndex = if (config.clockVertical) 1 else 0,
-                                onSelect = { i -> activity.writeConfig { it.copy(clockVertical = i == 1) } },
+                                onSelect = { i -> activity.writeConfig { it.copy(clockVertical = i == 1, verticalClockX = 0.5f) } },
                             )
-                            AnimatedVisibility(
-                                visible = config.clockVertical,
-                                enter = expandVertically() + fadeIn(),
-                                exit = shrinkVertically() + fadeOut(),
-                            ) {
-                                MiuixSliderRow(
-                                    label = AppLang.t("Vertikale Uhr-Position", "Vertical clock position"),
-                                    valueText = { v ->
-                                        when {
-                                            v < 0.2f -> "Left"
-                                            v > 0.8f -> "Right"
-                                            kotlin.math.abs(v - 0.5f) < 0.05f -> "Center"
-                                            else -> "${(v * 100f).roundToInt()}%"
-                                        }
-                                    },
-                                    value = config.verticalClockX,
-                                    range = 0f..1f,
-                                    isModified = kotlin.math.abs(config.verticalClockX - 0.5f) > 0.02f,
-                                    onReset = { activity.writeConfig { it.copy(verticalClockX = 0.5f) } },
-                                    onPreviewChange = { v -> activity.previewConfig(activity.previewConfigForUi().copy(verticalClockX = v)) },
-                                    onChangeFinished = { v -> activity.writeConfig { it.copy(verticalClockX = v) } },
-                                )
-                            }
                         }
                     }
                     AnimatedVisibility(
