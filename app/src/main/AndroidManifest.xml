@@ -25,6 +25,12 @@
     <!-- so the app may ask whether HyperOS's rear-screen app is installed (Setup.kt) -->
     <queries>
         <package android:name="com.xiaomi.subscreencenter" />
+        <package android:name="com.newrearui.launcher" />
+        <package android:name="com.newrearui.launcher.dev" />
+        <package android:name="com.dustnator.rueckdisplay" />
+        <package android:name="de.micv.rueckdisplay" />
+        <package android:name="com.magicrear.launcher" />
+        <package android:name="com.xiaomi.magicrear" />
         <!-- App Portal: the apps a person can pin, and their icons on the back. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
