@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
     internal val uiShizukuState = mutableStateOf(ShizukuBridge.Status(running = false, granted = false, rearDisplayId = -1))
     internal val uiSetupSteps = mutableStateOf<List<Setup.Step>>(emptyList())
     internal val uiShowLabel = mutableStateOf("Show on the back")
+    internal val uiRivalApps = mutableStateOf<List<com.newrearui.launcher.rear.RearConflictDetector.RivalApp>>(emptyList())
     internal val uiHasNotificationAccess = mutableStateOf(false)
     internal val uiFaceEnrolled = mutableStateOf(false)
     internal val uiFaceCameraAllowed = mutableStateOf(false)
@@ -241,6 +242,7 @@ class MainActivity : ComponentActivity() {
         previewView?.setWebSceneActive(true)
         refreshPreview()
         refreshStatus()
+        refreshRivalApps()
         buildSetupRows(autoOpen = false)
         checkForUpdates()
         if ((resumeCfg.activeMainScreen == PanelConfig.MAIN_SCREEN_WEATHER || resumeCfg.widgets.weather.frame.enabled) &&
@@ -861,6 +863,21 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshStatus() {
         uiShizukuState.value = graph.bridge.status()
+    }
+
+    internal fun refreshRivalApps() {
+        uiRivalApps.value = com.newrearui.launcher.rear.RearConflictDetector.detect(this)
+    }
+
+    internal fun openAppDetails(packageName: String) {
+        runCatching {
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(android.net.Uri.fromParts("package", packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+        }.onFailure {
+            toast(AppLang.t("App-Info konnte nicht geöffnet werden", "Could not open app info"))
+        }
     }
 
     private fun refreshControl(steps: List<Setup.Step>) {
@@ -1553,7 +1570,19 @@ class MainActivity : ComponentActivity() {
                     true -> {
                         if (installed) {
                             panelHidden = true
-                            toast(AppLang.t("Backdisplay deaktiviert – Original-Rückdisplay aktiv", "Backdisplay disabled — stock rear display active"))
+                            val rivals = com.newrearui.launcher.rear.RearConflictDetector.detect(this@MainActivity)
+                            uiRivalApps.value = rivals
+                            if (rivals.isNotEmpty()) {
+                                val names = rivals.joinToString(", ") { it.label }
+                                toast(
+                                    AppLang.t(
+                                        "Hinweis: $names ist installiert und könnte das Rückdisplay wieder übernehmen",
+                                        "Note: $names is installed and may re-claim the rear display",
+                                    ),
+                                )
+                            } else {
+                                toast(AppLang.t("Backdisplay deaktiviert – Original-Rückdisplay aktiv", "Backdisplay disabled — stock rear display active"))
+                            }
                         } else {
                             Setup.setPanelDisabled(this@MainActivity, false)
                             panelHidden = false
