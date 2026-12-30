@@ -11,10 +11,14 @@
 
 [![Release](https://img.shields.io/github/v/release/micv389/Backdisplay?include_prereleases&style=flat-square&color=3b82f6&label=Release)](https://github.com/micv389/Backdisplay/releases)
 [![Downloads](https://img.shields.io/github/downloads/micv389/Backdisplay/total?style=flat-square&color=8b5cf6&label=Downloads)](https://github.com/micv389/Backdisplay/releases)
+[![Editions](https://img.shields.io/badge/2%20APKs-Standard%20%7C%20Full-14b8a6?style=flat-square)](#step-2--choose-your-apk-edition-standard-vs-full)
 [![License](https://img.shields.io/github/license/micv389/Backdisplay?style=flat-square&color=10b981&label=License)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-14%2B%20%7C%20HyperOS-ff6900?style=flat-square&logo=android&logoColor=white)](https://github.com/micv389/Backdisplay/releases)
 [![Shizuku](https://img.shields.io/badge/Requires-Shizuku%20(No%20Root)-6366f1?style=flat-square)](https://github.com/RikkaApps/Shizuku/releases)
 [![Languages](https://img.shields.io/badge/Languages-Deutsch%20%7C%20English-0ea5e9?style=flat-square)](README.md)
+
+**📥 Download: [Open GitHub Releases](https://github.com/micv389/Backdisplay/releases)** — every release includes **2 editions** *(same signing key, switch in place anytime)*:  
+**`Backdisplay_Standard`** *(1-click install without Play Protect block; omits notifications, media player & synced system alarms)* · **`Backdisplay_Full`** *(complete feature set; install via Shizuku/ADB or with Play Protect scan briefly paused · [Compare editions](#step-2--choose-your-apk-edition-standard-vs-full))*
 
 **Backdisplay** combines the full system power of **TergoUI** (*New Rear UI / Magic Rear*) with the **14 interactive offline HTML scenes** and **Web/Server Manager** from **Rueckdisplay-Mod** — completely bilingual (**German & English**) and **without root** (powered by Shizuku).
 
