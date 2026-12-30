@@ -17,16 +17,28 @@
 [![Shizuku](https://img.shields.io/badge/Requires-Shizuku%20(No%20Root)-6366f1?style=flat-square)](https://github.com/RikkaApps/Shizuku/releases)
 [![Languages](https://img.shields.io/badge/Languages-Deutsch%20%7C%20English-0ea5e9?style=flat-square)](README.md)
 
-**📥 Download: [Open GitHub Releases](https://github.com/micv389/Backdisplay/releases)** — every release includes **2 editions** *(same signing key, switch in place anytime)*:  
-**`Backdisplay_Standard`** *(1-click install without Play Protect block; omits notifications, media player & synced system alarms)* · **`Backdisplay_Full`** *(complete feature set; install via Shizuku/ADB or with Play Protect scan briefly paused · [Compare editions](#step-2--choose-your-apk-edition-standard-vs-full))*
+<br>
+
+[![Download](https://img.shields.io/badge/Download-Releases%20%26%20APKs-2563eb?style=for-the-badge&logo=github&logoColor=white)](https://github.com/micv389/Backdisplay/releases)
+
+</div>
+
+| Edition | Quick Overview |
+| :--- | :--- |
+| **`Backdisplay_Standard`** | **1-click install** without Play Protect block · omits notifications, media player & synced system alarms |
+| **`Backdisplay_Full`** | **Complete feature set** incl. notifications, media player & synced system alarms · install via Shizuku/ADB or briefly paused Play Protect |
+
+<sub>Both editions share the same signing key — switch or update in place anytime without losing settings. · <a href="#step-2--choose-your-apk-edition-standard-vs-full">Full comparison & setup</a></sub>
+
+---
 
 **Backdisplay** combines the full system power of **TergoUI** (*New Rear UI / Magic Rear*) with the **14 interactive offline HTML scenes** and **Web/Server Manager** from **Rueckdisplay-Mod** — completely bilingual (**German & English**) and **without root** (powered by Shizuku).
 
 > Prefer a lightweight app **without Shizuku**? Check out [**Rueckdisplay-Mod**](https://github.com/micv389/Rueckdisplay-Mod).
 
-<img src="assets/rear-showcase.gif" alt="Backdisplay live showcase on the rear display" width="480">
-
-</div>
+<p align="center">
+  <img src="assets/rear-showcase.gif" alt="Backdisplay live showcase on the rear display" width="480">
+</p>
 
 ---
 
