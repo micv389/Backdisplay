@@ -286,6 +286,26 @@ class MainActivity : ComponentActivity() {
         refreshPreview()
     }
 
+    internal fun saveCountdownEvent(item: com.newrearui.launcher.data.CountdownEventItem) {
+        uiWebSceneState.value = WebSceneStore.upsertCountdown(this, item)
+        refreshPreview()
+    }
+
+    internal fun deleteCountdownEvent(id: String) {
+        uiWebSceneState.value = WebSceneStore.deleteCountdown(this, id)
+        refreshPreview()
+    }
+
+    internal fun moveCountdownEvent(index: Int, delta: Int) {
+        uiWebSceneState.value = WebSceneStore.moveCountdown(this, index, delta)
+        refreshPreview()
+    }
+
+    internal fun resetCountdownEvents() {
+        uiWebSceneState.value = WebSceneStore.resetCountdowns(this)
+        refreshPreview()
+    }
+
     internal fun dismissUpdateBanner(tag: String) {
         UpdateCheck.dismiss(this, tag)
         uiUpdateState.value = UpdateCheck.state(this)
@@ -455,7 +475,11 @@ class MainActivity : ComponentActivity() {
         preview.weather = WeatherPoll.readingFor(config)
         val webState = uiWebSceneState.value
         val activeWeb = WebSceneStore.activeItem(webState)
-        preview.setWebScene(activeWeb, WebSceneStore.effectiveClockPos(webState, activeWeb))
+        preview.setWebScene(
+            activeWeb,
+            WebSceneStore.effectiveClockPos(webState, activeWeb),
+            WebSceneStore.countdownsJson(webState),
+        )
         applyTabToPreview(preview, currentTab)
         loadPortalPreview(config.portalApps, config.portalOnlySelected)
     }
