@@ -488,6 +488,7 @@ class MainActivity : ComponentActivity() {
     internal val uiPreviewSelector = mutableStateOf(false)
     internal val uiHasActivityPermission = mutableStateOf(false)
     internal val uiHasLocationPermission = mutableStateOf(false)
+    internal val uiWeatherResolvedLabel = mutableStateOf("")
     private var weatherFetchJob: Job? = null
 
     internal fun refreshLocationPermission() {
@@ -515,6 +516,7 @@ class MainActivity : ComponentActivity() {
             graph.bridge.update(WeatherPoll.payload(graph.repository.state.value, latestCfg))
             withContext(Dispatchers.Main) {
                 if (!isFinishing && !isDestroyed) {
+                    uiWeatherResolvedLabel.value = reading.place
                     previewView?.weather = reading
                 }
             }
@@ -1070,22 +1072,33 @@ class MainActivity : ComponentActivity() {
                     weatherLon = place?.longitude,
                 )
             }
+            if (place != null) {
+                WeatherPoll.nudge()
+                fetchWeatherNowForPreview()
+            }
         }
     }
 
     internal fun onLocationToggle(on: Boolean) {
         val allowed = checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
+        uiHasLocationPermission.value = allowed
         when {
             !on -> {
                 writeConfig { it.copy(weatherUseDevice = false) }
-                val config = uiConfigState.value
-                if (config.weatherPlace.isNotBlank() && config.weatherLat == null) onPlaceTyped(config.weatherPlace)
+                val config = ConfigStore(this).load()
+                if (config.weatherPlace.isNotBlank() && config.weatherLat == null) {
+                    onPlaceTyped(config.weatherPlace)
+                } else {
+                    WeatherPoll.nudge()
+                    fetchWeatherNowForPreview()
+                }
             }
             allowed -> {
                 geocodeJob?.cancel()
                 uiGeocodingPlace.value = false
-                uiHasLocationPermission.value = true
                 writeConfig { it.copy(weatherUseDevice = true) }
                 WeatherPoll.nudge()
                 fetchWeatherNowForPreview()
@@ -1104,6 +1117,13 @@ class MainActivity : ComponentActivity() {
         if (granted) {
             onLocationToggle(true)
             toast(AppLang.t("Standort freigegeben – lade lokales Wetter…", "Location granted — loading local weather…"))
+        } else {
+            toast(
+                AppLang.t(
+                    "Kein Standort erlaubt – du kannst jederzeit „Manuell“ nutzen.",
+                    "Location not granted — you can use Manual city anytime.",
+                ),
+            )
         }
     }
 
