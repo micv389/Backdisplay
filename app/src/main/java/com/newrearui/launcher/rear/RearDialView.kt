@@ -2595,6 +2595,8 @@ class RearDialView(context: Context) : View(context) {
     private var clockUserRotDeg = 0f
     private var clockUserPivotX = Panel.WIDTH / 2f
     private var clockUserPivotY = CLOCK_BASELINE - CLOCK_SIZE * 0.42f
+    /** Final bounds-clamped visual box of the clock (used by Date when dateAnchor == ANCHOR_FOLLOW_CLOCK). */
+    private var resolvedClockVisualBox: ClockAnchorLayout.Box? = null
     /** The pill clock's lamp: its own time, in seconds, and the frame it was last advanced on. */
     private var lampSeconds = 0f
     private var lampAt = 0L
@@ -2618,10 +2620,20 @@ class RearDialView(context: Context) : View(context) {
             ANALOG_ROW_BASELINE + ROW_CARD_PAD_Y + DIAL_GAP, markRegion().top - DIAL_CLEARANCE,
         )
 
-    /** The date as the clock page spells it: Sunday, Nov 9, 2026. */
-    private fun longDate(now: java.util.Calendar): String =
-        java.text.SimpleDateFormat("EEEE, MMM d", java.util.Locale.getDefault()).format(now.time) +
-            ", " + now.get(java.util.Calendar.YEAR)
+    /** Crisp localized date matching both Clock screen & HTML scenes (e.g. 'Mi., 30. Dez.' / 'Wed, Dec 30'). */
+    private var cachedDateFmtGerman: Boolean? = null
+    private var cachedDateFmt: java.text.SimpleDateFormat? = null
+    private fun longDate(now: java.util.Calendar): String {
+        val de = com.newrearui.launcher.data.AppLang.isGerman()
+        if (cachedDateFmt == null || cachedDateFmtGerman != de) {
+            cachedDateFmtGerman = de
+            cachedDateFmt = java.text.SimpleDateFormat(
+                if (de) "EEE, d. MMM" else "EEE, MMM d",
+                if (de) java.util.Locale.GERMANY else java.util.Locale.US,
+            )
+        }
+        return cachedDateFmt!!.format(now.time)
+    }
 
     /**
      * Clock date and battery for both faces.
@@ -2652,8 +2664,8 @@ class RearDialView(context: Context) : View(context) {
         val showBattery = pct >= 0 && battery > 0.004f
         val dpToPanel = PanelConfig.PANEL_DP
         val dScale = ease("date:user-scale", config.dateScale.coerceIn(PanelConfig.ELEMENT_SCALE_MIN, PanelConfig.ELEMENT_SCALE_MAX), 150f, linear = true)
-        val dDx = ease("date:user-ox", config.dateOffsetX.coerceIn(PanelConfig.DATE_OFFSET_X_MIN, PanelConfig.DATE_OFFSET_X_MAX) * dpToPanel, 150f, linear = true)
-        val dDy = ease("date:user-oy", config.dateOffsetY.coerceIn(PanelConfig.DATE_OFFSET_Y_MIN, PanelConfig.DATE_OFFSET_Y_MAX) * dpToPanel, 150f, linear = true)
+        val rawDateFineDx = config.dateOffsetX.coerceIn(PanelConfig.DATE_OFFSET_X_MIN, PanelConfig.DATE_OFFSET_X_MAX) * dpToPanel
+        val rawDateFineDy = config.dateOffsetY.coerceIn(PanelConfig.DATE_OFFSET_Y_MIN, PanelConfig.DATE_OFFSET_Y_MAX) * dpToPanel
         val dRot = ease("date:user-rot", config.dateRotation.coerceIn(-PanelConfig.ELEMENT_ROTATION_MAX, PanelConfig.ELEMENT_ROTATION_MAX), 150f, linear = true)
         val bScale = ease("battery:user-scale", config.batteryScale.coerceIn(PanelConfig.ELEMENT_SCALE_MIN, PanelConfig.ELEMENT_SCALE_MAX), 150f, linear = true)
         val bDx = ease("battery:user-ox", config.batteryOffsetX.coerceIn(PanelConfig.BATTERY_OFFSET_X_MIN, PanelConfig.BATTERY_OFFSET_X_MAX) * dpToPanel, 150f, linear = true)
@@ -2699,6 +2711,45 @@ class RearDialView(context: Context) : View(context) {
             extras.getTextBounds(dateText, 0, dateText.length, dateInkBounds)
             val datePivotX = x + dateW * 0.5f
             val datePivotY = base + (dateInkBounds.top + dateInkBounds.bottom) * 0.5f
+            val dateSafe = ClockAnchorLayout.Box(
+                left = Panel.CUTOUT_RIGHT + 20f,
+                top = 20f,
+                right = Panel.WIDTH - 20f,
+                bottom = Panel.HEIGHT - 20f,
+            )
+            val scaledDateBox = ClockAnchorLayout.scaleRotateBox(
+                left = x + dateInkBounds.left,
+                top = base + dateInkBounds.top,
+                right = x + dateInkBounds.right,
+                bottom = base + dateInkBounds.bottom,
+                pivotX = datePivotX,
+                pivotY = datePivotY,
+                scale = dScale,
+                rotDeg = dRot,
+            )
+            val clkBoxForDate = resolvedClockVisualBox
+            val datePlacement = if (config.dateAnchor == PanelConfig.ANCHOR_FOLLOW_CLOCK && clkBoxForDate != null && config.infoClockOn) {
+                ClockAnchorLayout.resolveDateFollowingClock(
+                    scaledDateBox = scaledDateBox,
+                    finalClockBox = clkBoxForDate,
+                    safeArea = dateSafe,
+                    clockAnchor = config.clockAnchor,
+                    fineDx = rawDateFineDx,
+                    fineDy = rawDateFineDy,
+                    gap = 16f,
+                )
+            } else {
+                val effAnchor = if (config.dateAnchor == PanelConfig.ANCHOR_FOLLOW_CLOCK) PanelConfig.ANCHOR_CENTER else config.dateAnchor
+                ClockAnchorLayout.resolveAnchor(
+                    scaledBox = scaledDateBox,
+                    safeArea = dateSafe,
+                    anchor = effAnchor,
+                    fineDx = rawDateFineDx,
+                    fineDy = rawDateFineDy,
+                )
+            }
+            val dDx = ease("date:user-ox", datePlacement.dx, 150f, linear = true)
+            val dDy = ease("date:user-oy", datePlacement.dy, 150f, linear = true)
             dateBand.set(
                 x + dateInkBounds.left - ROW_CARD_PAD_X,
                 base + dateInkBounds.top - ROW_CARD_PAD_Y,
@@ -11953,8 +12004,8 @@ class RearDialView(context: Context) : View(context) {
         val clockKeep = clockOn * widgetsMainTextKeepNow
         val clockDpScale = PanelConfig.PANEL_DP
         clockUserScale = ease("clock:user-scale", config.clockScale.coerceIn(PanelConfig.ELEMENT_SCALE_MIN, PanelConfig.ELEMENT_SCALE_MAX), 150f, linear = true)
-        clockUserDx = ease("clock:user-ox", config.clockOffsetX.coerceIn(PanelConfig.CLOCK_OFFSET_X_MIN, PanelConfig.CLOCK_OFFSET_X_MAX) * clockDpScale, 150f, linear = true)
-        clockUserDy = ease("clock:user-oy", config.clockOffsetY.coerceIn(PanelConfig.CLOCK_OFFSET_Y_MIN, PanelConfig.CLOCK_OFFSET_Y_MAX) * clockDpScale, 150f, linear = true)
+        val rawClockFineDx = config.clockOffsetX.coerceIn(PanelConfig.CLOCK_OFFSET_X_MIN, PanelConfig.CLOCK_OFFSET_X_MAX) * clockDpScale
+        val rawClockFineDy = config.clockOffsetY.coerceIn(PanelConfig.CLOCK_OFFSET_Y_MIN, PanelConfig.CLOCK_OFFSET_Y_MAX) * clockDpScale
         clockUserRotDeg = ease("clock:user-rot", config.clockRotation.coerceIn(-PanelConfig.ELEMENT_ROTATION_MAX, PanelConfig.ELEMENT_ROTATION_MAX), 150f, linear = true)
         // Each face's own glass, handing over to the goo between them (ClockGoo).
         val digitalShare = (if (effMorphFrom == PanelConfig.FACE_DIGITAL) fromShare else 0f) +
@@ -11998,34 +12049,74 @@ class RearDialView(context: Context) : View(context) {
         val basePivotY = smallPivotY + (tallPivotY - smallPivotY) * tallT
         clockUserPivotY = basePivotY + (cornerPivotY - basePivotY) * cornerWeight
 
-        // Compute the actual visual bounding box of ANY active clock (including user scale & dp offsets)
-        // so ClockNotifAvoidance moves it if there is room, and contracts only when space is insufficient.
-        val rawClockBox = when {
-            customBandToWeight >= 0.5f && !customClockBandToBox.isEmpty -> ClockNotifAvoidance.Box(
+        // Compute tight visual bounding box of the clock digits/face (without date/battery) for edge-safe 3x3 anchoring.
+        val tightClockBox = when {
+            customBandToWeight >= 0.5f && !customClockBandToBox.isEmpty -> ClockAnchorLayout.Box(
                 customClockBandToBox.left,
                 customClockBandToBox.top,
                 customClockBandToBox.right,
                 customClockBandToBox.bottom,
             )
-            customBandFromWeight >= 0.5f && !customClockBandFromBox.isEmpty -> ClockNotifAvoidance.Box(
+            customBandFromWeight >= 0.5f && !customClockBandFromBox.isEmpty -> ClockAnchorLayout.Box(
                 customClockBandFromBox.left,
                 customClockBandFromBox.top,
                 customClockBandFromBox.right,
                 customClockBandFromBox.bottom,
             )
-            vertical >= 0.5f && !verticalBox.isEmpty -> ClockNotifAvoidance.Box(
+            vertical >= 0.5f && !verticalBox.isEmpty -> ClockAnchorLayout.Box(
                 verticalBox.left,
                 verticalBox.top,
                 verticalBox.right,
                 verticalBox.bottom,
             )
             else -> {
-                val halfW = ((span + markRoom) * 0.5f * clockFit).coerceAtLeast(80f)
-                val digTop = (clockBatteryBaseline() - DATE_SIZE).coerceAtLeast(48f)
-                val digBot = (DATE_BASELINE + 14f).coerceAtLeast(digTop + 80f)
-                ClockNotifAvoidance.Box(cx - halfW, digTop, cx + halfW, digBot)
+                val halfW = ((span + markRoom) * 0.5f * clockFit).coerceAtLeast(64f)
+                val digH = typed(CLOCK_SIZE) * clockFit
+                val digTop = CLOCK_BASELINE - digH * 0.78f
+                val digBot = CLOCK_BASELINE + digH * 0.06f
+                ClockAnchorLayout.Box(cx - halfW, digTop, cx + halfW, digBot)
             }
         }
+        val clockSafe = ClockAnchorLayout.Box(
+            left = Panel.CUTOUT_RIGHT + 20f,
+            top = 20f,
+            right = Panel.WIDTH - 20f,
+            bottom = Panel.HEIGHT - 20f,
+        )
+        val scaledClockBox = ClockAnchorLayout.scaleRotateBox(
+            left = tightClockBox.left,
+            top = tightClockBox.top,
+            right = tightClockBox.right,
+            bottom = tightClockBox.bottom,
+            pivotX = clockUserPivotX,
+            pivotY = clockUserPivotY,
+            scale = clockUserScale,
+            rotDeg = clockUserRotDeg,
+        )
+        val clockPlacement = ClockAnchorLayout.resolveAnchor(
+            scaledBox = scaledClockBox,
+            safeArea = clockSafe,
+            anchor = config.clockAnchor,
+            fineDx = rawClockFineDx,
+            fineDy = rawClockFineDy,
+        )
+        clockUserDx = ease("clock:user-ox", clockPlacement.dx, 150f, linear = true)
+        clockUserDy = ease("clock:user-oy", clockPlacement.dy, 150f, linear = true)
+        resolvedClockVisualBox = ClockAnchorLayout.Box(
+            left = scaledClockBox.left + clockUserDx,
+            top = scaledClockBox.top + clockUserDy,
+            right = scaledClockBox.right + clockUserDx,
+            bottom = scaledClockBox.bottom + clockUserDy,
+        )
+
+        // Compute the actual visual bounding box of ANY active clock (including user scale & dp offsets)
+        // so ClockNotifAvoidance moves it if there is room, and contracts only when space is insufficient.
+        val rawClockBox = ClockNotifAvoidance.Box(
+            tightClockBox.left,
+            tightClockBox.top,
+            tightClockBox.right,
+            tightClockBox.bottom,
+        )
         val uScale = clockUserScale
         val clockOnlyBox = ClockNotifAvoidance.Box(
             left = clockUserPivotX + (rawClockBox.left - clockUserPivotX) * uScale + clockUserDx,
