@@ -212,10 +212,12 @@ class WebSceneOverlayView(
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
+            // Suppress Chrome's text-selection/context popup so holding opens our rear screen switcher cleanly.
+            isLongClickable = false
+            setOnLongClickListener { true }
             if (previewMode) {
                 isClickable = false
                 isFocusable = false
-                isLongClickable = false
             }
             settings.apply {
                 javaScriptEnabled = true
