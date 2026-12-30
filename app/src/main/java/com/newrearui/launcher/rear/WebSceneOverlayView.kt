@@ -24,6 +24,7 @@ import com.newrearui.launcher.data.AppLang
 import com.newrearui.launcher.data.PanelConfig
 import com.newrearui.launcher.data.WebSceneItem
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -350,6 +351,9 @@ class WebSceneOverlayView(
             style = Paint.Style.FILL
         }
         private val battRect = RectF()
+        private val customClockArea = RectF()
+        private val hyperOsClockFaces = HyperOsClockFaces()
+        private val nowCal = Calendar.getInstance()
         private val nowDate = Date()
 
         init {
@@ -399,8 +403,8 @@ class WebSceneOverlayView(
                 else -> safeLeft + usableW * 0.5f
             }
             val baseCy = when (vertMode) {
-                -1 -> h * 0.24f
-                1 -> h * 0.76f
+                -1 -> h * 0.20f
+                1 -> h * 0.80f
                 else -> h * 0.48f
             }
 
@@ -409,83 +413,142 @@ class WebSceneOverlayView(
             val loc = if (AppLang.isGerman()) Locale.GERMANY else Locale.US
             val is12h = cfg.twelveHour(DateFormat.is24HourFormat(context))
 
-            // ── 1. Clock ─────────────────────────────────────────────────────
+            // ── 1. Clock (supports ALL 9 HyperOS clock faces + Digital) ──────
             var clockBottomY = baseCy
             var clockTopY = baseCy
             if (showClock) {
-                face.set(timePaint, 700)
-                timePaint.color = cfg.infoClockTint
-                timePaint.textAlign = anchorAlign
-                timePaint.setShadowLayer(12f * s, 0f, 3f * s, 0xCC000000.toInt())
-
-                val scale = cfg.clockScale.coerceIn(0.65f, 2.0f)
-                val cx = (if (cfg.clockVertical && horizMode == 0) safeLeft + usableW * cfg.verticalClockX.coerceIn(0.15f, 0.85f) else baseX) +
-                    cfg.clockOffsetX * sx
-                val cy = baseCy + cfg.clockOffsetY * sy
-
-                canvas.save()
-                if (kotlin.math.abs(cfg.clockRotation) > 0.1f) {
-                    canvas.rotate(cfg.clockRotation, cx, cy)
-                }
-                if (cfg.clockVertical) {
-                    val hFmt = SimpleDateFormat(if (is12h) "h" else "HH", loc)
-                    val mFmt = SimpleDateFormat("mm", loc)
-                    val hh = hFmt.format(nowDate)
-                    val mm = mFmt.format(nowDate)
-                    val cornerFactor = if (horizMode != 0 || vertMode != 0) 0.84f else 1f
-                    val textSz = 112f * s * face.scale * scale * cornerFactor
-                    timePaint.textSize = textSz
-                    val lineGap = textSz * 0.92f
-                    val y1 = cy - lineGap * 0.12f
-                    val y2 = y1 + lineGap
-                    canvas.drawText(hh, cx, y1, timePaint)
-                    canvas.drawText(mm, cx, y2, timePaint)
-                    if (cfg.clockSeconds) {
-                        val sFmt = SimpleDateFormat("ss", loc)
-                        timePaint.textSize = textSz * 0.44f
-                        canvas.drawText(sFmt.format(nowDate), cx, y2 + textSz * 0.50f, timePaint)
-                        clockBottomY = y2 + textSz * 0.62f
-                    } else {
-                        clockBottomY = y2 + textSz * 0.14f
+                val scale = cfg.clockScale.coerceIn(PanelConfig.ELEMENT_SCALE_MIN, PanelConfig.ELEMENT_SCALE_MAX)
+                val useHyperOsFace = hyperOsClockFaces.isCustomFace(cfg.clockFace)
+                if (useHyperOsFace) {
+                    nowCal.timeInMillis = nowDate.time
+                    val panelUsableW = (Panel.WIDTH - Panel.CUTOUT_RIGHT).toFloat()
+                    val panelDefaultCx = Panel.CUTOUT_RIGHT + panelUsableW * 0.5f
+                    val gridShiftX = when (horizMode) {
+                        -1 -> -panelUsableW * 0.20f
+                        1 -> panelUsableW * 0.20f
+                        else -> 0f
                     }
-                    clockTopY = y1 - textSz * 0.82f
+                    val gridShiftY = when (vertMode) {
+                        -1 -> -Panel.HEIGHT * 0.22f
+                        1 -> Panel.HEIGHT * 0.22f
+                        else -> 0f
+                    }
+                    val cornerScale = if (horizMode != 0 || vertMode != 0) 0.78f else 1f
+                    val effScale = scale * cornerScale
+                    val pivotX = panelDefaultCx + gridShiftX + cfg.clockOffsetX
+                    val pivotY = Panel.HEIGHT * 0.50f + gridShiftY + cfg.clockOffsetY
+
+                    customClockArea.set(
+                        Panel.CUTOUT_RIGHT + 14f,
+                        54f,
+                        Panel.WIDTH - 16f,
+                        Panel.HEIGHT - 36f,
+                    )
+
+                    canvas.save()
+                    canvas.scale(sx, sy)
+                    canvas.translate(gridShiftX + cfg.clockOffsetX, gridShiftY + cfg.clockOffsetY)
+                    if (kotlin.math.abs(effScale - 1f) > 0.005f) {
+                        canvas.scale(effScale, effScale, panelDefaultCx, Panel.HEIGHT * 0.50f)
+                    }
+                    if (kotlin.math.abs(cfg.clockRotation) > 0.1f) {
+                        canvas.rotate(cfg.clockRotation, panelDefaultCx, Panel.HEIGHT * 0.50f)
+                    }
+                    hyperOsClockFaces.draw(
+                        canvas = canvas,
+                        faceId = cfg.clockFace,
+                        now = nowCal,
+                        area = customClockArea,
+                        cx = panelDefaultCx,
+                        ink = cfg.infoClockTint,
+                        config = cfg,
+                        typeface = face.typeface(700),
+                        twelveHour = is12h,
+                        secondsAlpha = if (cfg.clockSeconds) 1f else 0f,
+                        aodBlend = 0f,
+                        alpha = 1f,
+                        glassClock = false,
+                        drawSdf = { _, _, _, _, _ -> false },
+                        drawGlassPill = { _, _, _, _ -> false },
+                    )
+                    canvas.restore()
+                    val halfH = 128f * effScale * sy
+                    clockTopY = pivotY * sy - halfH
+                    clockBottomY = pivotY * sy + halfH
                 } else {
-                    val pattern = when {
-                        is12h && cfg.clockSeconds -> "h:mm:ss"
-                        is12h -> "h:mm"
-                        cfg.clockSeconds -> "HH:mm:ss"
-                        else -> "HH:mm"
+                    face.set(timePaint, 700)
+                    timePaint.color = cfg.infoClockTint
+                    timePaint.textAlign = anchorAlign
+                    timePaint.setShadowLayer(12f * s, 0f, 3f * s, 0xCC000000.toInt())
+
+                    val cx = (if (cfg.clockVertical && horizMode == 0) safeLeft + usableW * cfg.verticalClockX.coerceIn(0.15f, 0.85f) else baseX) +
+                        cfg.clockOffsetX * sx
+                    val cy = baseCy + cfg.clockOffsetY * sy
+
+                    canvas.save()
+                    if (kotlin.math.abs(cfg.clockRotation) > 0.1f) {
+                        canvas.rotate(cfg.clockRotation, cx, cy)
                     }
-                    val timeText = SimpleDateFormat(pattern, loc).format(nowDate)
-                    val cornerFactor = if (horizMode != 0) 0.78f else 1f
-                    val baseSz = (if (cfg.clockSeconds) 96f else 128f) * cornerFactor
-                    var textSz = baseSz * s * face.scale * scale
-                    timePaint.textSize = textSz
-                    val maxW = if (horizMode == 0) usableW * 0.90f else (usableW - edgeMargin * 2f) * 0.92f
-                    val measured = timePaint.measureText(timeText)
-                    if (measured > maxW && measured > 1f) {
-                        textSz *= (maxW / measured)
+                    if (cfg.clockVertical) {
+                        val hFmt = SimpleDateFormat(if (is12h) "h" else "HH", loc)
+                        val mFmt = SimpleDateFormat("mm", loc)
+                        val hh = hFmt.format(nowDate)
+                        val mm = mFmt.format(nowDate)
+                        val cornerFactor = if (horizMode != 0 || vertMode != 0) 0.84f else 1f
+                        val textSz = 112f * s * face.scale * scale * cornerFactor
                         timePaint.textSize = textSz
-                    }
-                    val fm = timePaint.fontMetrics
-                    val baseline = cy - (fm.ascent + fm.descent) * 0.5f
-                    val drawText = if (is12h) "$timeText ${SimpleDateFormat("a", Locale.US).format(nowDate)}" else timeText
-                    if (is12h) {
-                        val fullMeasured = timePaint.measureText(drawText)
-                        if (fullMeasured > maxW && fullMeasured > 1f) {
-                            textSz *= (maxW / fullMeasured)
+                        val lineGap = textSz * 0.92f
+                        val y1 = cy - lineGap * 0.12f
+                        val y2 = y1 + lineGap
+                        canvas.drawText(hh, cx, y1, timePaint)
+                        canvas.drawText(mm, cx, y2, timePaint)
+                        if (cfg.clockSeconds) {
+                            val sFmt = SimpleDateFormat("ss", loc)
+                            timePaint.textSize = textSz * 0.44f
+                            canvas.drawText(sFmt.format(nowDate), cx, y2 + textSz * 0.50f, timePaint)
+                            clockBottomY = y2 + textSz * 0.62f
+                        } else {
+                            clockBottomY = y2 + textSz * 0.14f
+                        }
+                        clockTopY = y1 - textSz * 0.82f
+                    } else {
+                        val pattern = when {
+                            is12h && cfg.clockSeconds -> "h:mm:ss"
+                            is12h -> "h:mm"
+                            cfg.clockSeconds -> "HH:mm:ss"
+                            else -> "HH:mm"
+                        }
+                        val timeText = SimpleDateFormat(pattern, loc).format(nowDate)
+                        val cornerFactor = if (horizMode != 0) 0.78f else 1f
+                        val baseSz = (if (cfg.clockSeconds) 96f else 128f) * cornerFactor
+                        var textSz = baseSz * s * face.scale * scale
+                        timePaint.textSize = textSz
+                        val maxW = if (horizMode == 0) usableW * 0.90f else (usableW - edgeMargin * 2f) * 0.92f
+                        val measured = timePaint.measureText(timeText)
+                        if (measured > maxW && measured > 1f) {
+                            textSz *= (maxW / measured)
                             timePaint.textSize = textSz
                         }
+                        val fm = timePaint.fontMetrics
+                        val baseline = cy - (fm.ascent + fm.descent) * 0.5f
+                        val drawText = if (is12h) "$timeText ${SimpleDateFormat("a", Locale.US).format(nowDate)}" else timeText
+                        if (is12h) {
+                            val fullMeasured = timePaint.measureText(drawText)
+                            if (fullMeasured > maxW && fullMeasured > 1f) {
+                                textSz *= (maxW / fullMeasured)
+                                timePaint.textSize = textSz
+                            }
+                        }
+                        canvas.drawText(drawText, cx, baseline, timePaint)
+                        clockTopY = baseline + fm.ascent
+                        clockBottomY = baseline + fm.descent
                     }
-                    canvas.drawText(drawText, cx, baseline, timePaint)
-                    clockTopY = baseline + fm.ascent
-                    clockBottomY = baseline + fm.descent
+                    canvas.restore()
                 }
-                canvas.restore()
             }
 
             // ── 2. Date ──────────────────────────────────────────────────────
-            if (showDate) {
+            if (showDate && cfg.clockFace != PanelConfig.FACE_SPLIT && cfg.clockFace != PanelConfig.FACE_CORNER) {
                 face.set(subPaint, 600)
                 subPaint.color = cfg.infoDateTint
                 subPaint.textAlign = anchorAlign
