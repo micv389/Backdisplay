@@ -1,8 +1,12 @@
-# Third-Party Notices & Ursprungsprojekte (Backdisplay)
+# Third-Party Notices, Schriften & Lizenzen (Backdisplay)
 
-Backdisplay führt zwei Open-Source-Projekte unter der MIT-Lizenz zusammen und erweitert sie um eine deutsch/englische Oberfläche sowie ein gemeinsames Rückdisplay-Konzept.
+Backdisplay ist Open Source unter der **MIT-Lizenz** (`LICENSE`) und führt zwei MIT-lizenzierte Projekte zusammen. Alle im Repository bzw. in der App eingebundenen Schriftarten, KI-Modelle, Icons und Bibliotheken unterliegen ihren jeweiligen eigenen Lizenzen und sind hier vollständig aufgeführt.
 
-1. **TergoUI / New Rear UI** (ursprünglich basierend auf Magic Rear)
+---
+
+## 1. Ursprungsprojekte (MIT-Lizenz)
+
+1. **TergoUI / New Rear UI** *(ursprünglich basierend auf Magic Rear)*
    - Repository: https://github.com/DanielZhely/new-rear-ui
    - Urheber: DanielZhely / 896kb
    - Lizenz: MIT License
@@ -15,11 +19,56 @@ Backdisplay führt zwei Open-Source-Projekte unter der MIT-Lizenz zusammen und e
    - Lizenz: MIT License
    - Bestandteile: Eingebauter Web-/Server-Manager (lokale HTTP/HTTPS-Dashboards mit Auto-Zoom, Sanft-/Fokus-Modus, Auto-Reload & Kamera-Safe-Area) sowie 14 interaktive Offline-HTML-Szenen (`app/src/main/assets/scenes/`).
 
-3. **Weitere eingebundene Komponenten & Lizenzen**
-   Alle Lizenztexte der eingebundenen Modelle, Schriften und Bibliotheken liegen unverändert unter `app/src/main/assets/licenses/`:
-   - ONNX Runtime (MIT License)
-   - OpenCV Zoo SFace (Apache-2.0)
-   - Silent-Face-Anti-Spoofing / MiniFASNet (Apache-2.0)
-   - Material Symbols (Apache-2.0)
-   - Outfit Font (SIL Open Font License 1.1)
-   - Shizuku API & MiuiX Compose (Open Source)
+---
+
+## 2. Eingebundene Schriftarten (SIL Open Font License 1.1)
+
+Die beiden fest in der App enthaltenen Schriftarten stehen unter der **SIL Open Font License, Version 1.1** (vollständige Lizenztexte unter `app/src/main/assets/licenses/`):
+
+- **Outfit** (`app/src/main/res/font/outfit.ttf`)
+  - Urheber: Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+  - Lizenz: SIL Open Font License 1.1 (`app/src/main/assets/licenses/OFL-Outfit.txt`)
+- **Departure Mono** (`app/src/main/res/font/departure_mono.otf`)
+  - Urheber: Copyright 2022–2024 Helena Zhang (https://helenazhang.com · https://departuremono.com)
+  - Lizenz: SIL Open Font License 1.1 (`app/src/main/assets/licenses/OFL-DepartureMono.txt`)
+
+*(Hinweis: Schriftarten, die Nutzer individuell aus dem eigenen Gerätespeicher importieren, sind nicht Bestandteil dieses Repositories.)*
+
+---
+
+## 3. Eingebundene KI-Modelle & Laufzeit (Offline-Gesichtsentsperrung)
+
+Alle zugehörigen Lizenz- und NOTICE-Dateien liegen unverändert unter `app/src/main/assets/licenses/`:
+
+- **ONNX Runtime** (`com.microsoft.onnxruntime:onnxruntime-android`)
+  - Urheber: Microsoft Corporation
+  - Lizenz: MIT License (`app/src/main/assets/licenses/MIT-ONNX-Runtime.txt`)
+- **OpenCV Zoo SFace** (`app/src/main/assets/face_recognition_sface_2021dec_int8.onnx`)
+  - Urheber: OpenCV Zoo / SFace Authors
+  - Lizenz: Apache License 2.0 (`app/src/main/assets/licenses/Apache-2.0-SFace.txt`, `SFace-NOTICE.txt`)
+- **Silent-Face-Anti-Spoofing / MiniFASNet** (`2.7_80x80_MiniFASNetV2.onnx`, `4_0_0_80x80_MiniFASNetV1SE.onnx`)
+  - Urheber: Minivision Technology
+  - Lizenz: Apache License 2.0 (`app/src/main/assets/licenses/Apache-2.0-MiniFASNet.txt`, `MiniFASNet-NOTICE.txt`)
+- **Google ML Kit Face Detection** (`com.google.mlkit:face-detection`)
+  - Anbieter: Google LLC
+  - Lizenz: Google APIs Terms of Service / Android Software Development Kit License
+
+---
+
+## 4. Icons & Open-Source-Bibliotheken
+
+- **Material Symbols** (Google) — Apache License 2.0 (`app/src/main/assets/licenses/Apache-2.0-MaterialSymbols.txt`)
+- **Shizuku API & Provider** (`dev.rikka.shizuku:api`, `provider` · RikkaApps) — Apache License 2.0
+- **MiuiX Compose** (`top.yukonga.miuix.kmp:miuix-android` · Yukonga) — Apache License 2.0
+- **AndroidLiquidGlass / Backdrop** (`io.github.kyant0:backdrop` · Kyant0) — Apache License 2.0
+- **LSPosed AndroidHiddenApiBypass** (`org.lsposed.hiddenapibypass:hiddenapibypass` · LSPosed) — Apache License 2.0
+- **OkHttp** (`com.squareup.okhttp3:okhttp` · Square, Inc.) — Apache License 2.0
+- **AndroidX, Jetpack Compose, CameraX & Media3** (Google / AOSP) — Apache License 2.0
+- **Kotlin Coroutines & Kotlinx Serialization** (JetBrains) — Apache License 2.0
+
+---
+
+## 5. Optionale Online-Dienste & Markenhinweis
+
+- **Optionale APIs (nur bei Aktivierung durch den Nutzer):** Open-Meteo (Wetter & Ortssuche), LRCLIB (`lrclib.net`, synchronisierte Songtexte) und GitHub Releases API (Update-Prüfung).
+- **Markenhinweis:** Xiaomi, HyperOS und Mi Fitness sind Marken der Xiaomi Corporation. Backdisplay ist ein unabhängiges Open-Source-Community-Projekt ohne Verbindung zu Xiaomi.
