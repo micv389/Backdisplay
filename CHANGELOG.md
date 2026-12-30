@@ -1,5 +1,21 @@
 # Verlauf / Changelog
 
+## v1.0.31 (30.12.2026)
+
+### Deutsch
+- **Build-Fix (`RearUserService.kt`):** Kotlin-Syntaxfehler beim Beenden des `:rear`-UI-Prozesses aus `v1.0.30` behoben — die `/proc`-Erkennung läuft jetzt komplett in sauberem Kotlin (ohne Shell-Anführungszeichen oder ungültige `\0`-Escapes).
+- **Autostart-Erkennung & Einrichtungs-Dialog verbessert (`Setup.kt`, `MiuixDialogs.kt`, `MainActivity.kt`):**
+  - Liest auf Xiaomi/HyperOS zusätzlich die versteckte System-Berechtigung `OP_AUTO_START (10008)` aus und zeigt bei aktivem Autostart direkt einen Haken (`✓`) an.
+  - Falls HyperOS das direkte Auslesen sperrt, blockiert der Eintrag nie den **Fertig**-Button, merkt sich das Öffnen/Prüfen lokal mit Haken und bleibt jederzeit antippbar.
+  - Bei bewusst deaktiviertem Backdisplay öffnet sich die Einrichtung beim App-Start nicht mehr automatisch.
+
+### English
+- **Build fix (`RearUserService.kt`):** Fixed the Kotlin syntax error introduced in `v1.0.30` while terminating the `:rear` UI process — `/proc` scanning now runs in clean Kotlin without fragile shell quoting or invalid `\0` escapes.
+- **Improved Autostart detection & setup dialog (`Setup.kt`, `MiuixDialogs.kt`, `MainActivity.kt`):**
+  - Reads Xiaomi/HyperOS's hidden `OP_AUTO_START (10008)` op when accessible and displays a checkmark (`✓`) automatically if allowed.
+  - If HyperOS blocks reading the state, Autostart never blocks the **Done** button, remembers once checked/opened, and stays tappable anytime.
+  - Setup checklist no longer auto-opens while Backdisplay is intentionally disabled.
+
 ## v1.0.30 (30.12.2026)
 
 ### Deutsch
