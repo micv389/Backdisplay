@@ -203,7 +203,8 @@ class CropView(context: Context, private val shot: Bitmap) : View(context) {
         // The buttons: under the screenshot, in the room it left.
         val bh = 52f * dp; val gap = 14f * dp
         text.textSize = 16f * dp
-        val sw = text.measureText("Send to back") + 44f * dp
+        val sendLabel = com.newrearui.launcher.data.AppLang.t("Ans Rückdisplay", "Send to back")
+        val sw = text.measureText(sendLabel) + 44f * dp
         val total = sw + gap + bh
         val top = rest.bottom + ((h - rest.bottom) - bh) / 2f
         val left = (w - total) / 2f
@@ -352,7 +353,8 @@ class CropView(context: Context, private val shot: Bitmap) : View(context) {
         paint.color = ACCENT
         canvas.drawRoundRect(send, send.height() / 2f, send.height() / 2f, paint)
         text.color = 0xFFFFFFFF.toInt()
-        canvas.drawText("Send to back", send.centerX(), send.centerY() - (text.ascent() + text.descent()) / 2f, text)
+        val sendLabel = com.newrearui.launcher.data.AppLang.t("Ans Rückdisplay", "Send to back")
+        canvas.drawText(sendLabel, send.centerX(), send.centerY() - (text.ascent() + text.descent()) / 2f, text)
         rim(canvas, send, send.height() / 2f, 5f * dp, 0.35f)
     }
 
