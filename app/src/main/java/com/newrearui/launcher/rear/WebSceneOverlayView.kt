@@ -82,6 +82,10 @@ class WebSceneOverlayView(
 
     fun hasActiveScene(): Boolean = currentItem != null
 
+    fun isCurrentWebUrl(): Boolean = currentItem?.isWebUrl() == true
+
+    fun canWebScrollVertically(direction: Int): Boolean = webView?.canScrollVertically(direction) == true
+
     fun invalidateClock() {
         clockHud.invalidate()
     }
