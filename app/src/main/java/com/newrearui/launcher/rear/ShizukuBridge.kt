@@ -283,12 +283,14 @@ class ShizukuBridge(private val context: Context) {
 
     /** Three fingers up the front send a piece of it to the back, or not (Advanced). */
     fun setFrontSwipe(on: Boolean) {
+        if (on && !gate(status())) return
         runCatching { service?.setFrontSwipe(on) }.onFailure { handleRemoteFailure(it) }
     }
 
     fun update(payload: String) {
         calibrating = CalibrateMode.isCalibrate(payload)
         lastPayload = payload
+        if (!gate(status())) return
         // To the panel from here, not relayed by the shell: its receiver takes only this app.
         // The shell is still told — it keeps the payload for its own re-placing and frame.
         toPanel(RearActivity.ACTION_STATE, payload)
@@ -301,9 +303,15 @@ class ShizukuBridge(private val context: Context) {
     }
 
     fun hide() {
+        synchronized(bindLock) { pending = null }
         toPanel(RearActivity.ACTION_FINISH)
+        val svc = service ?: if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            awaitService(3_000)
+        } else {
+            null
+        }
         try {
-            service?.hide()
+            svc?.hide()
         } catch (e: Exception) {
             Log.e(TAG, "hide failed", e)
             handleRemoteFailure(e)
