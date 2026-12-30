@@ -55,7 +55,7 @@ object UpdateCheck {
     private const val RELEASE_URL = "release_url"
     private const val DISMISSED_TAG = "dismissed_tag"
     private const val NOTIFIED_TAG = "notified_tag"
-    private const val CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L
+    private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
     private const val CHANNEL_ID = "backdisplay_updates"
     private const val NOTIFICATION_ID = 4201
 
