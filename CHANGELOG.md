@@ -1,19 +1,15 @@
 # Verlauf / Changelog
 
-## v1.0.15 (30.12.2026)
-
-### Deutsch
-- **Eindeutige Buttons auf der Startseite:** Der Hinweis-Button im Update-Banner heißt jetzt **„Später“** und der Hauptschalter darunter klar **„Rückdisplay ausblenden“** bzw. **„Auf Rückdisplay anzeigen“** (kein doppeltes „Ausblenden“ mehr).
-
-### English
-- **Clearer home screen buttons:** Renamed the update banner dismiss button to **"Later"** and the main rear-screen toggle to **"Hide rear display"** / **"Show on rear display"** to avoid duplicate labels.
-
 ## v1.0.14 (30.12.2026)
 
 ### Deutsch
+- **Automatische Update-Push-Benachrichtigung im Hintergrund:** Der Hintergrunddienst prüft jetzt alle 6 Stunden selbstständig auf neue GitHub-Releases und zeigt neue Versionen auch ohne Öffnen der App als Push-Benachrichtigung an.
+- **Eindeutige Buttons & Build-Fix:** Update-Banner nutzt jetzt „Später“ und der Hauptschalter „Rückdisplay ausblenden“ (kein doppeltes „Ausblenden“ mehr); fehlende Imports in `RearActivity.kt` behoben.
 - **Uhr-Einstellungen komplett global:** Die doppelte Positions-Auswahl pro Datei im Screens-Tab sowie im Web-/Server-Editor wurde entfernt. Alle Uhr-Optionen (An/Aus, Stil, Schriftart, Farbe, Größe, 3×3-Schnellposition, Feinversatz, Drehung, Datum & Akku) werden jetzt ausschließlich und zentral im **Uhr**-Tab eingestellt und gelten automatisch für den normalen Uhr-Screen, alle 14 HTML-Szenen und alle Web-/Server-Dashboards.
 
 ### English
+- **Background update push notifications:** The background service now checks GitHub Releases every 6 hours and sends a push notification even without opening the app.
+- **Clearer button labels & build fix:** Changed the update banner button to "Later" and main toggle to "Hide rear display", and fixed missing imports in `RearActivity.kt`.
 - **Fully global Clock settings:** Removed duplicate per-scene clock position pickers from the Screens tab and Web/Server editor. All clock settings (on/off, style, font, color, size, 3×3 quick position, fine offsets, rotation, date, and battery) now live solely in the **Clock** tab and apply globally across the Clock screen, all 14 HTML scenes, and all Web/Server dashboards.
 
 ## v1.0.13 (30.12.2026)
