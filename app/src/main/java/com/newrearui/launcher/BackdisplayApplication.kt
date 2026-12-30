@@ -3,12 +3,15 @@ package com.newrearui.launcher
 import android.app.Application
 import android.os.Build
 import android.webkit.WebView
+import com.newrearui.launcher.data.AppLang
 
 /**
- * Ensures secondary processes (specifically `:rear` hosting RearActivity) get their own
- * isolated Chromium WebView data directory before any WebView is instantiated.
- * Without this, Android 9+ throws `AwDataDirLock` RuntimeException whenever both the
- * front live preview and RearActivity show a Web/HTML scene simultaneously.
+ * Initializes process-wide state before any Activity or Service starts:
+ * 1. Gives secondary processes (specifically `:rear` hosting RearActivity) their own
+ *    isolated Chromium WebView data directory so front preview and rear WebView never
+ *    clash on `AwDataDirLock`.
+ * 2. Initializes [AppLang] so both the main process and `:rear` share the user's
+ *    selected language and JSON translation dictionaries from startup.
  */
 class BackdisplayApplication : Application() {
     override fun onCreate() {
@@ -23,5 +26,6 @@ class BackdisplayApplication : Application() {
                 runCatching { WebView.setDataDirectorySuffix(suffix) }
             }
         }
+        AppLang.init(this)
     }
 }
