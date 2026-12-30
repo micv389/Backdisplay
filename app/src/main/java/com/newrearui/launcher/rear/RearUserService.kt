@@ -263,30 +263,39 @@ class RearUserService : IRearService.Stub {
     override fun hide() {
         // First: nothing may adopt the panel back from here (adoptPlaced).
         hiddenOnPurpose = true
+        synchronized(holdLock) { releaseAodHoldLocked() }
+        letGoOfBack("the panel was hidden")
         synchronized(lockGuard) { rearLock.dark() }
-        // The panel's ACTION_FINISH is the app's to send (ShizukuBridge.hide): the panel's
-        // receiver takes nothing from outside the app — once exported for this shell uid,
-        // any app on the phone could feed it fake state or take it down.
         placedDisplayId = -1
-        // Nothing of ours on the rear any more: no touches read, no sheet over it.
+        // Stop every shell watcher & overlay (rear touch, volume keys, front 3-finger Magic Snap,
+        // camera band taps, active recording, control center / notices / portal sheet).
+        frontSwipe = false
+        stopFrontWatch()
+        stopBandTaps()
+        stopRecording("the panel was hidden")
+        recordPill.hide()
         strip.hide()
         syncTouchWatch()
-        closeSheetNow("the panel was hidden")
-        // A hidden panel is a panel nobody wants back: the keep-alive would otherwise read
-        // the empty rear display as "taken" and re-place it within a tick.
+        closeSheetNow("the panel was hidden", sync = true, bannerLeaves = true)
         keepAlive?.interrupt()
         keepAlive = null
-        // And with the keep-alive gone nothing would ever see a guest leave, so its frame
-        // and its watcher would run on for good. The guest app itself is left where it is.
-        // Always under the lock, so a launch in flight finishes first and is then undone,
-        // rather than placing its guest after this looked and found none.
         synchronized(placing) {
             hiddenOnPurpose = true
             if (guest != null) dropGuest("the panel was hidden")
+            closePrivate("the panel was hidden")
             (placing as java.lang.Object).notifyAll()
         }
         // dropGuest resets it when there was a guest; this covers there being none.
         syncDensity("the panel was hidden")
+        // Actively remove our RearActivity task from display 1 and terminate any lingering :rear
+        // process so Backdisplay's clock / control center / Magic Snap disappear immediately.
+        val stackDump = exec("am stack list")
+        val ownTask = StackList.parseTaskId(stackDump, PKG, OwnPanel.ACTIVITY)
+        if (ownTask > 0) {
+            Log.i(TAG, "hide: removing RearActivity task $ownTask")
+            exec("am stack remove $ownTask")
+        }
+        exec("pkill -f '${PKG}:rear' 2>/dev/null || true")
     }
 
     /**
@@ -6570,7 +6579,26 @@ class RearUserService : IRearService.Stub {
         // uninstall, the reinstall and a reboot. Shell suspended it, so shell may lift it.
         val lifted = exec("pm unsuspend --user 0 ${Panel.XIAOMI_REAR_APP}")
         Log.i(TAG, "unsuspend ${Panel.XIAOMI_REAR_APP}: $lifted")
-        return out.contains("installed for user", ignoreCase = true) || out.contains("Success")
+        val listed = exec("pm list packages --user 0 ${Panel.XIAOMI_REAR_APP}")
+        val ok = out.contains("installed for user", ignoreCase = true) ||
+            out.contains("Success") ||
+            lifted.contains("suspended state: false", ignoreCase = true) ||
+            listed.contains("package:${Panel.XIAOMI_REAR_APP}")
+        if (ok) {
+            // Wake / nudge Xiaomi's stock rear launcher onto display 1 so the original Xiaomi
+            // clock appears immediately after Backdisplay is disabled.
+            val launcherComp = exec(
+                "dumpsys package ${Panel.XIAOMI_REAR_APP} 2>/dev/null " +
+                    "| grep -oiE '${Panel.XIAOMI_REAR_APP}/[a-z0-9_.\$]*Launcher[a-z0-9_.\$]*' " +
+                    "| head -1",
+            ).trim()
+            if (launcherComp.isNotEmpty()) {
+                Log.i(TAG, "restore: nudging Xiaomi rear launcher $launcherComp")
+                exec("am start --display ${Panel.DISPLAY_ID} -n ${shellQuote(launcherComp)} 2>/dev/null || true")
+            }
+            exec("input -d ${Panel.DISPLAY_ID} keyevent KEYCODE_WAKEUP 2>/dev/null || true")
+        }
+        return ok
     }
 
     /**
