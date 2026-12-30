@@ -2433,6 +2433,18 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                     }
                 },
             )
+            val middleActions = listOf(
+                PanelConfig.GESTURE_WIDGETS,
+                PanelConfig.GESTURE_MEDIA,
+                PanelConfig.GESTURE_CAMERA,
+                PanelConfig.GESTURE_CONTROL_CENTER,
+                PanelConfig.GESTURE_NOTIFICATIONS,
+                PanelConfig.GESTURE_SWITCHER,
+                PanelConfig.GESTURE_MOMENTS,
+                PanelConfig.GESTURE_SLEEP,
+                PanelConfig.GESTURE_NONE,
+            )
+
             MiuixArrowRow(
                 title = AppLang.t("Von unten nach oben ziehen", "Pull up from bottom"),
                 summary = gestureLabel(config.gestureBottomEdge),
@@ -2444,18 +2456,43 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                     ) { chosen -> activity.writeConfig { it.copy(gestureBottomEdge = chosen) } }
                 },
             )
+            MiuixArrowRow(
+                title = AppLang.t("Mittig nach oben wischen", "Middle swipe up"),
+                summary = gestureLabel(config.gestureMiddleUp),
+                onClick = {
+                    openGesturePicker(
+                        AppLang.t("Mittig nach oben wischen", "Middle swipe up"),
+                        config.gestureMiddleUp,
+                        middleActions,
+                    ) { chosen -> activity.writeConfig { it.copy(gestureMiddleUp = chosen) } }
+                },
+            )
+            MiuixArrowRow(
+                title = AppLang.t("Mittig nach unten wischen", "Middle swipe down"),
+                summary = gestureLabel(config.gestureMiddleDown),
+                onClick = {
+                    openGesturePicker(
+                        AppLang.t("Mittig nach unten wischen", "Middle swipe down"),
+                        config.gestureMiddleDown,
+                        middleActions,
+                    ) { chosen -> activity.writeConfig { it.copy(gestureMiddleDown = chosen) } }
+                },
+            )
             Text(
                 text = AppLang.t(
-                    "Mittig hochziehen öffnet Widgets, mittig herunterziehen den Musikplayer und 0,4 s halten den Screen-Wechsler – überall, auch über HTML-Szenen. In geöffneten Apps bleiben Zurück (rechts) & Hochziehen (unten) aktiv.",
-                    "Middle swipe up opens Widgets, middle swipe down opens Media, and holding 0.4s opens the Screen Switcher — everywhere, including over HTML scenes. Inside open apps, Back (right) & Pull-up (bottom) stay active.",
+                    "0,4 s halten öffnet überall den Screen-Wechsler. Aus Musikplayer oder Widgets kommst du jederzeit per Gegenwisch oder Zurück-Wisch (rechts) zurück zur Startseite. In geöffneten Apps bleiben Zurück (rechts) & Hochziehen (unten) aktiv.",
+                    "Holding 0.4s opens the Screen Switcher everywhere. Swipe back or use right-edge Back anytime to return home from Media or Widgets. Inside open apps, Back (right) & Pull-up (bottom) stay active.",
                 ),
                 fontSize = 12.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
             MiuixSwitchRow(
-                title = "Rear Moments",
-                summary = AppLang.t("Mit drei Fingern vorn nach oben wischen, um einen Ausschnitt aufs Rückdisplay zu senden (auf der Uhr von rechts wischen)", "Swipe up with three fingers on the front screen to crop and send a moment to the back (swipe from right on clock when added)"),
+                title = AppLang.t("Rear Moments (3-Finger-Wisch nach oben)", "Rear Moments (3-finger swipe up)"),
+                summary = AppLang.t(
+                    "Pinnt Bildschirmausschnitte (z. B. QR-Codes, Tickets) aufs Rückdisplay: vorn mit 3 Fingern schnell nach OBEN wischen (nach unten ist Xiaomis Screenshot) – oder aus jeder App über „Teilen → Rear Moments“.",
+                    "Pins screen crops (e.g. QR codes, tickets) to the back: swipe UP quickly with 3 fingers on the front (down is Xiaomi's screenshot) — or share from any app via Share → Rear Moments.",
+                ),
                 checked = config.frontSwipe,
                 onCheckedChange = { on ->
                     activity.writeConfig { it.copy(frontSwipe = on) }
