@@ -217,6 +217,7 @@ class MainActivity : ComponentActivity() {
         uiHasNotificationAccess.value = Setup.notificationAccess(this)
         val hadActivityPermission = uiHasActivityPermission.value
         refreshActivityPermission()
+        refreshLocationPermission()
         if (hadActivityPermission != uiHasActivityPermission.value) {
             sendBroadcast(Intent(RearPanelService.ACTION_REFRESH_STEPS).setPackage(packageName))
         }
@@ -240,6 +241,11 @@ class MainActivity : ComponentActivity() {
         refreshStatus()
         buildSetupRows(autoOpen = false)
         checkForUpdates()
+        if ((resumeCfg.activeMainScreen == PanelConfig.MAIN_SCREEN_WEATHER || resumeCfg.widgets.weather.frame.enabled) &&
+            WeatherPoll.readingFor(resumeCfg) == null
+        ) {
+            fetchWeatherNowForPreview()
+        }
     }
 
     internal fun checkForUpdates(force: Boolean = false) {
@@ -298,6 +304,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         livePreviewHandler.removeCallbacksAndMessages(null)
         fakeNotifHandler.removeCallbacksAndMessages(null)
+        weatherFetchJob?.cancel()
         geocodeJob?.cancel()
         imageImportJob?.cancel()
         runCatching { Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener) }
@@ -456,6 +463,39 @@ class MainActivity : ComponentActivity() {
     internal val uiPreviewSurface = mutableStateOf(PREVIEW_AUTO)
     internal val uiPreviewSelector = mutableStateOf(false)
     internal val uiHasActivityPermission = mutableStateOf(false)
+    internal val uiHasLocationPermission = mutableStateOf(false)
+    private var weatherFetchJob: Job? = null
+
+    internal fun refreshLocationPermission() {
+        uiHasLocationPermission.value =
+            checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    }
+
+    internal fun fetchWeatherNowForPreview() {
+        weatherFetchJob?.cancel()
+        weatherFetchJob = lifecycleScope.launch(Dispatchers.IO) {
+            val cfg = loadConfig()
+            val fix = if (cfg.weatherUseDevice) com.newrearui.launcher.service.deviceFix(this@MainActivity).invoke() else null
+            var target = WeatherPoll.target(cfg, fix)
+            if (target == null && cfg.weatherPlace.isBlank()) {
+                target = runCatching { graph.weatherApi.ipLocation() }.getOrNull()
+                    ?.let { WeatherPoll.Target(it.latitude, it.longitude, it.label) }
+            }
+            val resolved = target ?: return@launch
+            val reading = runCatching {
+                graph.weatherApi.current(resolved.latitude, resolved.longitude, resolved.label, System.currentTimeMillis())
+            }.getOrNull() ?: return@launch
+            val latestCfg = loadConfig()
+            WeatherPoll.remember(latestCfg, reading)
+            graph.bridge.update(WeatherPoll.payload(graph.repository.state.value, latestCfg))
+            withContext(Dispatchers.Main) {
+                if (!isFinishing && !isDestroyed) {
+                    previewView?.weather = reading
+                }
+            }
+        }
+    }
     private var glassPreviewKey: String? = null
 
     internal fun refreshActivityPermission() {
@@ -486,7 +526,10 @@ class MainActivity : ComponentActivity() {
     internal fun onTabChanged(tab: Int, resetPreviewSurface: Boolean = true) {
         currentTab = tab
         if (resetPreviewSurface) uiPreviewSurface.value = PREVIEW_AUTO
-        if (tab == TAB_SCREENS || tab == TAB_WIDGETS) refreshActivityPermission()
+        if (tab == TAB_SCREENS || tab == TAB_WIDGETS) {
+            refreshActivityPermission()
+            refreshLocationPermission()
+        }
         if (tab != TAB_GLASS) glassPreviewKey = null
         if (tab != TAB_WIDGETS && uiPreviewWidgetsAod.value) uiPreviewWidgetsAod.value = false
         if (tab != TAB_SCREENS && uiPreviewSelector.value) uiPreviewSelector.value = false
@@ -1017,7 +1060,10 @@ class MainActivity : ComponentActivity() {
             allowed -> {
                 geocodeJob?.cancel()
                 uiGeocodingPlace.value = false
+                uiHasLocationPermission.value = true
                 writeConfig { it.copy(weatherUseDevice = true) }
+                WeatherPoll.nudge()
+                fetchWeatherNowForPreview()
             }
             else -> activeDialog.value = ActiveDialog.PrivacyDisclosure(
                 access = Privacy.Access.LOCATION,
@@ -1029,7 +1075,11 @@ class MainActivity : ComponentActivity() {
     private val askLocation = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) onLocationToggle(true)
+        refreshLocationPermission()
+        if (granted) {
+            onLocationToggle(true)
+            toast(AppLang.t("Standort freigegeben – lade lokales Wetter…", "Location granted — loading local weather…"))
+        }
     }
 
     internal val importedFontsRevision = mutableStateOf(0)
