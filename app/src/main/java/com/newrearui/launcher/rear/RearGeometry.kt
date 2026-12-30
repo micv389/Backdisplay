@@ -2,6 +2,8 @@ package com.newrearui.launcher.rear
 
 import android.view.Display
 import com.newrearui.launcher.Panel
+import com.newrearui.launcher.data.XiaomiDevice
+import com.newrearui.launcher.data.XiaomiRearModel
 import kotlin.math.roundToInt
 
 /**
@@ -106,5 +108,29 @@ data class RearGeometry(val widthPx: Int, val heightPx: Int, val cutoutPx: Int, 
             }.getOrNull(),
             null,
         )
+
+        /**
+         * Left camera-cutout width as a fraction of total rear display width, using the real
+         * rear display geometry when reported and falling back to the detected Xiaomi model
+         * (17 Pro / 17 Pro Max / 18 Pro / 18 Pro Max).
+         */
+        fun cutoutFraction(context: android.content.Context): Float {
+            val geom = of(context)
+            val raw = if (geom.widthPx > 0 && geom.cutoutPx > 0 && geom != PRO17) {
+                geom.cutoutPx.toFloat() / geom.widthPx.toFloat()
+            } else {
+                when (XiaomiDevice.current()) {
+                    XiaomiRearModel.XIAOMI_17_PRO_MAX,
+                    XiaomiRearModel.XIAOMI_18_PRO_MAX,
+                    -> Panel.CUTOUT_RIGHT.toFloat() / 976f
+                    else -> Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()
+                }
+            }
+            return raw.coerceIn(0.28f, 0.38f)
+        }
+
+        /** Left camera-cutout edge in panel units (0..[Panel.WIDTH]) for the detected device. */
+        fun cutoutUnitsFor(context: android.content.Context): Float =
+            (Panel.WIDTH.toFloat() * cutoutFraction(context)).coerceIn(250f, 330f)
     }
 }
