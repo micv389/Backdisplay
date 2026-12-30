@@ -24,7 +24,6 @@ import com.newrearui.launcher.data.AppLang
 import com.newrearui.launcher.data.PanelConfig
 import com.newrearui.launcher.data.WebSceneItem
 import com.newrearui.launcher.data.XiaomiDevice
-import com.newrearui.launcher.data.XiaomiRearModel
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -51,7 +50,7 @@ class WebSceneOverlayView(
     private var displayActive: Boolean = true
     private var hiddenBySystem: Boolean = false
     private var sceneHidesClock: Boolean = false
-    private val deviceCutoutFraction: Float by lazy { resolveDeviceCutoutFraction(context) }
+    private val deviceCutoutFraction: Float by lazy { RearGeometry.cutoutFraction(context) }
 
     private val handler = Handler(Looper.getMainLooper())
     private val reloadTask = object : Runnable {
@@ -208,23 +207,6 @@ class WebSceneOverlayView(
             applySafeAreaPadding(it)
             if (!it.isWebUrl()) webView?.let { wv -> applyLocalSceneEnv(wv) }
         }
-    }
-
-    private fun resolveDeviceCutoutFraction(ctx: Context): Float {
-        val geom = RearGeometry.of(ctx)
-        val model = XiaomiDevice.current()
-        // Use measured DisplayCutout / real rear display width when present; otherwise model-matched ratio.
-        val raw = if (geom.widthPx > 0 && geom.cutoutPx > 0 && geom != RearGeometry.PRO17) {
-            geom.cutoutPx.toFloat() / geom.widthPx.toFloat()
-        } else {
-            when (model) {
-                XiaomiRearModel.XIAOMI_17_PRO_MAX,
-                XiaomiRearModel.XIAOMI_18_PRO_MAX,
-                -> Panel.CUTOUT_RIGHT.toFloat() / 976f
-                else -> Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()
-            }
-        }
-        return raw.coerceIn(0.28f, 0.38f)
     }
 
     private fun applySafeAreaPadding(item: WebSceneItem) {
