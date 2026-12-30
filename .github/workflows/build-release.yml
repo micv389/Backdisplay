@@ -1,4 +1,4 @@
-name: Build & Release Backdisplay (Standard + Full APK)
+name: Build & Release Backdisplay (Standard + Full APK & AAB)
 
 on:
   push:
@@ -77,7 +77,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew testFullDebugUnitTest --no-daemon
 
-      - name: Build Standard & Full Release APKs
+      - name: Build Standard & Full Release APKs & Play Bundles (AAB)
         env:
           VERSION_NAME: ${{ steps.ver.outputs.name }}
           VERSION_CODE: ${{ steps.ver.outputs.code }}
@@ -86,28 +86,38 @@ jobs:
           KEY_ALIAS: ${{ steps.sign.outputs.key_alias }}
           KEY_PASSWORD: ${{ steps.sign.outputs.key_pw }}
         run: |
-          ./gradlew assembleStandardRelease assembleFullRelease --no-daemon
+          ./gradlew assembleStandardRelease assembleFullRelease bundleStandardRelease bundleFullRelease --no-daemon
           mkdir -p release-assets
 
           STD_APK="$(ls app/build/outputs/apk/standard/release/*.apk | head -n1)"
           FULL_APK="$(ls app/build/outputs/apk/full/release/*.apk | head -n1)"
+          STD_AAB="$(ls app/build/outputs/bundle/standardRelease/*.aab | head -n1)"
+          FULL_AAB="$(ls app/build/outputs/bundle/fullRelease/*.aab | head -n1)"
           test -f "$STD_APK"
           test -f "$FULL_APK"
+          test -f "$STD_AAB"
+          test -f "$FULL_AAB"
 
           cp "$STD_APK" "release-assets/Backdisplay_Standard_v${VERSION_NAME}.apk"
           cp "$FULL_APK" "release-assets/Backdisplay_Full_v${VERSION_NAME}.apk"
+          cp "$STD_AAB" "release-assets/Backdisplay_Standard_v${VERSION_NAME}.aab"
+          cp "$FULL_AAB" "release-assets/Backdisplay_Full_v${VERSION_NAME}.aab"
           ls -lh release-assets/
 
-      - name: Upload APKs as workflow artifact
+      - name: Upload APKs & AABs as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Backdisplay-Dual-APKs
-          path: release-assets/*.apk
+          name: Backdisplay-Dual-APKs-and-AABs
+          path: |
+            release-assets/*.apk
+            release-assets/*.aab
 
-      - name: Attach Standard & Full APKs to GitHub Release
+      - name: Attach Standard & Full APKs & AABs to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          files: release-assets/*.apk
+          files: |
+            release-assets/*.apk
+            release-assets/*.aab
