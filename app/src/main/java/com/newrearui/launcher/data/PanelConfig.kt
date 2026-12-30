@@ -1613,12 +1613,28 @@ data class PanelConfig(
             },
             verticalClockX = verticalClockX.coerceFiniteIn(0f, 1f, 0.5f),
             clockScale = clockScale.coerceFiniteIn(ELEMENT_SCALE_MIN, ELEMENT_SCALE_MAX, 1f),
-            clockOffsetX = clockOffsetX.coerceFiniteIn(CLOCK_OFFSET_X_MIN, CLOCK_OFFSET_X_MAX, 0f),
-            clockOffsetY = clockOffsetY.coerceFiniteIn(CLOCK_OFFSET_Y_MIN, CLOCK_OFFSET_Y_MAX, 0f),
+            clockOffsetX = when (clockOffsetX) {
+                165f -> 52f
+                -165f -> -52f
+                else -> clockOffsetX
+            }.coerceFiniteIn(CLOCK_OFFSET_X_MIN, CLOCK_OFFSET_X_MAX, 0f),
+            clockOffsetY = when (clockOffsetY) {
+                145f -> 58f
+                -145f -> -58f
+                else -> clockOffsetY
+            }.coerceFiniteIn(CLOCK_OFFSET_Y_MIN, CLOCK_OFFSET_Y_MAX, 0f),
             clockRotation = clockRotation.coerceFiniteIn(-ELEMENT_ROTATION_MAX, ELEMENT_ROTATION_MAX, 0f),
             dateScale = dateScale.coerceFiniteIn(ELEMENT_SCALE_MIN, ELEMENT_SCALE_MAX, 1f),
-            dateOffsetX = dateOffsetX.coerceFiniteIn(DATE_OFFSET_X_MIN, DATE_OFFSET_X_MAX, 0f),
-            dateOffsetY = dateOffsetY.coerceFiniteIn(DATE_OFFSET_Y_MIN, DATE_OFFSET_Y_MAX, 0f),
+            dateOffsetX = when (dateOffsetX) {
+                155f -> 52f
+                -165f -> -52f
+                else -> dateOffsetX
+            }.coerceFiniteIn(DATE_OFFSET_X_MIN, DATE_OFFSET_X_MAX, 0f),
+            dateOffsetY = when (dateOffsetY) {
+                165f -> 50f
+                -145f -> -85f
+                else -> dateOffsetY
+            }.coerceFiniteIn(DATE_OFFSET_Y_MIN, DATE_OFFSET_Y_MAX, 0f),
             dateRotation = dateRotation.coerceFiniteIn(-ELEMENT_ROTATION_MAX, ELEMENT_ROTATION_MAX, 0f),
             batteryScale = batteryScale.coerceFiniteIn(ELEMENT_SCALE_MIN, ELEMENT_SCALE_MAX, 1f),
             batteryOffsetX = batteryOffsetX.coerceFiniteIn(BATTERY_OFFSET_X_MIN, BATTERY_OFFSET_X_MAX, 0f),
@@ -1677,22 +1693,22 @@ data class PanelConfig(
         const val ELEMENT_SCALE_MIN = 0.65f
         const val ELEMENT_SCALE_MAX = 2.0f
         const val ELEMENT_ROTATION_MAX = 90f
-        const val CLOCK_OFFSET_X_MIN = -340f
-        const val CLOCK_OFFSET_X_MAX = 340f
-        const val CLOCK_OFFSET_Y_MIN = -260f
-        const val CLOCK_OFFSET_Y_MAX = 260f
-        const val DATE_OFFSET_X_MIN = -340f
-        const val DATE_OFFSET_X_MAX = 340f
-        const val DATE_OFFSET_Y_MIN = -260f
-        const val DATE_OFFSET_Y_MAX = 260f
-        const val BATTERY_OFFSET_X_MIN = -340f
-        const val BATTERY_OFFSET_X_MAX = 340f
-        const val BATTERY_OFFSET_Y_MIN = -240f
-        const val BATTERY_OFFSET_Y_MAX = 260f
-        const val BATTERY_PCT_OFFSET_X_MIN = -340f
-        const val BATTERY_PCT_OFFSET_X_MAX = 340f
-        const val BATTERY_PCT_OFFSET_Y_MIN = -260f
-        const val BATTERY_PCT_OFFSET_Y_MAX = 260f
+        const val CLOCK_OFFSET_X_MIN = -140f
+        const val CLOCK_OFFSET_X_MAX = 140f
+        const val CLOCK_OFFSET_Y_MIN = -120f
+        const val CLOCK_OFFSET_Y_MAX = 120f
+        const val DATE_OFFSET_X_MIN = -140f
+        const val DATE_OFFSET_X_MAX = 140f
+        const val DATE_OFFSET_Y_MIN = -150f
+        const val DATE_OFFSET_Y_MAX = 150f
+        const val BATTERY_OFFSET_X_MIN = -180f
+        const val BATTERY_OFFSET_X_MAX = 140f
+        const val BATTERY_OFFSET_Y_MIN = -120f
+        const val BATTERY_OFFSET_Y_MAX = 180f
+        const val BATTERY_PCT_OFFSET_X_MIN = -180f
+        const val BATTERY_PCT_OFFSET_X_MAX = 180f
+        const val BATTERY_PCT_OFFSET_Y_MIN = -160f
+        const val BATTERY_PCT_OFFSET_Y_MAX = 160f
         const val BATTERY_PCT_DEFAULT_BIAS_X_DP = -1f
         const val BATTERY_PCT_DEFAULT_BIAS_Y_DP = 1f
         const val CAMERA_OFFSET_X_MIN = -305f
