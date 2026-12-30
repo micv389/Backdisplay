@@ -2595,6 +2595,9 @@ class RearDialView(context: Context) : View(context) {
     private var clockUserRotDeg = 0f
     private var clockUserPivotX = Panel.WIDTH / 2f
     private var clockUserPivotY = CLOCK_BASELINE - CLOCK_SIZE * 0.42f
+    private val lastClockRenderedBox = RectF()
+    private var cachedDateFmtGerman: Boolean? = null
+    private var cachedDateFmt: java.text.SimpleDateFormat? = null
     /** The pill clock's lamp: its own time, in seconds, and the frame it was last advanced on. */
     private var lampSeconds = 0f
     private var lampAt = 0L
@@ -2618,10 +2621,19 @@ class RearDialView(context: Context) : View(context) {
             ANALOG_ROW_BASELINE + ROW_CARD_PAD_Y + DIAL_GAP, markRegion().top - DIAL_CLEARANCE,
         )
 
-    /** The date as the clock page spells it: Sunday, Nov 9, 2026. */
-    private fun longDate(now: java.util.Calendar): String =
-        java.text.SimpleDateFormat("EEEE, MMM d", java.util.Locale.getDefault()).format(now.time) +
-            ", " + now.get(java.util.Calendar.YEAR)
+    /** Compact localized date: "Mi., 30. Dez." (DE) or "Wed, Dec 30" (EN). */
+    private fun longDate(now: java.util.Calendar): String {
+        val isDe = com.newrearui.launcher.data.AppLang.isGerman()
+        if (cachedDateFmt == null || cachedDateFmtGerman != isDe) {
+            cachedDateFmtGerman = isDe
+            cachedDateFmt = if (isDe) {
+                java.text.SimpleDateFormat("EEE, d. MMM", java.util.Locale.GERMANY)
+            } else {
+                java.text.SimpleDateFormat("EEE, MMM d", java.util.Locale.US)
+            }
+        }
+        return cachedDateFmt!!.format(now.time)
+    }
 
     /**
      * Clock date and battery for both faces.
@@ -2651,9 +2663,9 @@ class RearDialView(context: Context) : View(context) {
         val showDate = dateText != null && dateAlpha > 0.004f
         val showBattery = pct >= 0 && battery > 0.004f
         val dpToPanel = PanelConfig.PANEL_DP
-        val dScale = ease("date:user-scale", config.dateScale.coerceIn(PanelConfig.ELEMENT_SCALE_MIN, PanelConfig.ELEMENT_SCALE_MAX), 150f, linear = true)
-        val dDx = ease("date:user-ox", config.dateOffsetX.coerceIn(PanelConfig.DATE_OFFSET_X_MIN, PanelConfig.DATE_OFFSET_X_MAX) * dpToPanel, 150f, linear = true)
-        val dDy = ease("date:user-oy", config.dateOffsetY.coerceIn(PanelConfig.DATE_OFFSET_Y_MIN, PanelConfig.DATE_OFFSET_Y_MAX) * dpToPanel, 150f, linear = true)
+        val useWebTransparent = isWebTransparentHome()
+        val targetDateScale = config.dateScale.coerceIn(PanelConfig.ELEMENT_SCALE_MIN, PanelConfig.ELEMENT_SCALE_MAX)
+        val dScale = ease("date:user-scale", targetDateScale, 150f, linear = true)
         val dRot = ease("date:user-rot", config.dateRotation.coerceIn(-PanelConfig.ELEMENT_ROTATION_MAX, PanelConfig.ELEMENT_ROTATION_MAX), 150f, linear = true)
         val bScale = ease("battery:user-scale", config.batteryScale.coerceIn(PanelConfig.ELEMENT_SCALE_MIN, PanelConfig.ELEMENT_SCALE_MAX), 150f, linear = true)
         val bDx = ease("battery:user-ox", config.batteryOffsetX.coerceIn(PanelConfig.BATTERY_OFFSET_X_MIN, PanelConfig.BATTERY_OFFSET_X_MAX) * dpToPanel, 150f, linear = true)
@@ -2688,8 +2700,8 @@ class RearDialView(context: Context) : View(context) {
         val gap = if (dateRoom > 0f && batteryRoom > 0f) ANALOG_CARD_GAP * rowFit else 0f
         val rowLeft = cx - (dateRoom + gap + batteryRoom) / 2f
 
-        val dateGlass = config.isGlassEnabledFor(com.newrearui.launcher.data.GlassElementKey.DATE, config.glassOnDateBattery)
-        val batteryGlass = config.isGlassEnabledFor(com.newrearui.launcher.data.GlassElementKey.BATTERY, config.glassOnDateBattery)
+        val dateGlass = !useWebTransparent && config.isGlassEnabledFor(com.newrearui.launcher.data.GlassElementKey.DATE, config.glassOnDateBattery)
+        val batteryGlass = !useWebTransparent && config.isGlassEnabledFor(com.newrearui.launcher.data.GlassElementKey.BATTERY, config.glassOnDateBattery)
         dateBand.setEmpty()
         unSquashedExtrasTmp.setEmpty()
         if (showDate && dateText != null) {
@@ -2699,6 +2711,65 @@ class RearDialView(context: Context) : View(context) {
             extras.getTextBounds(dateText, 0, dateText.length, dateInkBounds)
             val datePivotX = x + dateW * 0.5f
             val datePivotY = base + (dateInkBounds.top + dateInkBounds.bottom) * 0.5f
+            val scaledDateW = (dateW * targetDateScale).coerceAtLeast(24f)
+            val scaledDateH = ((dateInkBounds.bottom - dateInkBounds.top).coerceAtLeast(18f) * targetDateScale)
+            val dSafeL = Panel.CUTOUT_RIGHT.toFloat() + 20f
+            val dSafeR = Panel.WIDTH.toFloat() - 20f
+            val dSafeT = 20f
+            val dSafeB = Panel.HEIGHT.toFloat() - 20f
+            val fineDateDx = config.dateOffsetX.coerceIn(PanelConfig.DATE_OFFSET_X_MIN, PanelConfig.DATE_OFFSET_X_MAX) * dpToPanel
+            val fineDateDy = config.dateOffsetY.coerceIn(PanelConfig.DATE_OFFSET_Y_MIN, PanelConfig.DATE_OFFSET_Y_MAX) * dpToPanel
+            val targetDateCenterX: Float
+            val targetDateCenterY: Float
+            if (config.dateFollowsClock && !lastClockRenderedBox.isEmpty) {
+                val anchor = config.clockAnchor
+                val baseCx = when (anchor) {
+                    PanelConfig.ANCHOR_TOP_LEFT, PanelConfig.ANCHOR_CENTER_LEFT, PanelConfig.ANCHOR_BOTTOM_LEFT ->
+                        lastClockRenderedBox.left + scaledDateW * 0.5f
+                    PanelConfig.ANCHOR_TOP_RIGHT, PanelConfig.ANCHOR_CENTER_RIGHT, PanelConfig.ANCHOR_BOTTOM_RIGHT ->
+                        lastClockRenderedBox.right - scaledDateW * 0.5f
+                    else -> lastClockRenderedBox.centerX()
+                }
+                val preferAbove = anchor == PanelConfig.ANCHOR_BOTTOM_LEFT ||
+                    anchor == PanelConfig.ANCHOR_BOTTOM ||
+                    anchor == PanelConfig.ANCHOR_BOTTOM_RIGHT ||
+                    lastClockRenderedBox.centerY() > Panel.HEIGHT * 0.54f
+                val aboveY = lastClockRenderedBox.top - 16f - scaledDateH * 0.5f
+                val belowY = lastClockRenderedBox.bottom + 16f + scaledDateH * 0.5f
+                val baseCy = if (preferAbove) {
+                    if (aboveY - scaledDateH * 0.5f >= dSafeT) aboveY else belowY
+                } else {
+                    if (belowY + scaledDateH * 0.5f <= dSafeB) belowY else aboveY
+                }
+                targetDateCenterX = baseCx + fineDateDx
+                targetDateCenterY = baseCy + fineDateDy
+            } else {
+                val dAnchor = config.dateAnchor
+                val baseCx = when (dAnchor) {
+                    PanelConfig.ANCHOR_TOP_LEFT, PanelConfig.ANCHOR_CENTER_LEFT, PanelConfig.ANCHOR_BOTTOM_LEFT ->
+                        dSafeL + scaledDateW * 0.5f
+                    PanelConfig.ANCHOR_TOP_RIGHT, PanelConfig.ANCHOR_CENTER_RIGHT, PanelConfig.ANCHOR_BOTTOM_RIGHT ->
+                        dSafeR - scaledDateW * 0.5f
+                    else -> (dSafeL + dSafeR) * 0.5f
+                }
+                val baseCy = when (dAnchor) {
+                    PanelConfig.ANCHOR_TOP_LEFT, PanelConfig.ANCHOR_TOP, PanelConfig.ANCHOR_TOP_RIGHT ->
+                        dSafeT + scaledDateH * 0.5f
+                    PanelConfig.ANCHOR_BOTTOM_LEFT, PanelConfig.ANCHOR_BOTTOM, PanelConfig.ANCHOR_BOTTOM_RIGHT ->
+                        dSafeB - scaledDateH * 0.5f
+                    else -> (dSafeT + dSafeB) * 0.5f
+                }
+                targetDateCenterX = baseCx + fineDateDx
+                targetDateCenterY = baseCy + fineDateDy
+            }
+            val minDateCx = dSafeL - 6f + scaledDateW * 0.5f
+            val maxDateCx = dSafeR + 6f - scaledDateW * 0.5f
+            val minDateCy = dSafeT - 6f + scaledDateH * 0.5f
+            val maxDateCy = dSafeB + 6f - scaledDateH * 0.5f
+            val clampedDateCx = if (minDateCx <= maxDateCx) targetDateCenterX.coerceIn(minDateCx, maxDateCx) else (dSafeL + dSafeR) * 0.5f
+            val clampedDateCy = if (minDateCy <= maxDateCy) targetDateCenterY.coerceIn(minDateCy, maxDateCy) else (dSafeT + dSafeB) * 0.5f
+            val dDx = ease("date:user-ox", clampedDateCx - datePivotX, 150f, linear = true)
+            val dDy = ease("date:user-oy", clampedDateCy - datePivotY, 150f, linear = true)
             dateBand.set(
                 x + dateInkBounds.left - ROW_CARD_PAD_X,
                 base + dateInkBounds.top - ROW_CARD_PAD_Y,
@@ -2741,7 +2812,9 @@ class RearDialView(context: Context) : View(context) {
             if (!dateGlassDrawn) {
                 val uSaved = saveAndApplyElementTransform(canvas, datePivotX, datePivotY, dDx, dDy, dScale, dRot)
                 extras.color = (ink and 0x00FFFFFF) or ((0xFF * dateAlpha).toInt().coerceIn(0, 255) shl 24)
+                if (useWebTransparent) extras.setShadowLayer(8f, 0f, 2f, 0xCC000000.toInt())
                 canvas.drawText(dateText, x, base, extras)
+                if (useWebTransparent) extras.clearShadowLayer()
                 if (uSaved >= 0) canvas.restoreToCount(uSaved)
             }
             extras.textSize = ih
@@ -4444,6 +4517,21 @@ class RearDialView(context: Context) : View(context) {
     @Volatile
     var previewForceClock: Boolean = false
 
+    /** True while an active HTML scene or Web dashboard sits directly underneath this view. */
+    var webUnderlayActive: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+
+    private fun isWebTransparentHome(): Boolean =
+        webUnderlayActive && !renderingStaticClockPreview && !aod && !locked &&
+            !controlCenterUp && !snap.open && !selectorOpen &&
+            pager.restingAt(clockPage) && aodFade(frameNowMs) <= 0.001f &&
+            !isShowingFullscreenWidgets()
+
     val fitX: Float get() = if (width > 0) width / Panel.WIDTH.toFloat() else 1f
     val fitY: Float get() = if (height > 0) height / Panel.HEIGHT.toFloat() else 1f
 
@@ -4788,7 +4876,8 @@ class RearDialView(context: Context) : View(context) {
         pendingOver.clear()
         pendingClock.clear()
         val recorder = canvas as? android.graphics.RecordingCanvas
-        if (config.theme.isGlass && recorder != null && width > 0 && height > 0) {
+        val useWebTransparent = isWebTransparentHome()
+        if (!useWebTransparent && config.theme.isGlass && recorder != null && width > 0 && height > 0) {
             // POSITION, not just size. beginRecording says how big the display list is;
             // setPosition says where it goes. Without it the node has empty bounds and
             // draws nothing at all — the panel came up as two notification cards floating
@@ -6123,7 +6212,7 @@ class RearDialView(context: Context) : View(context) {
         // Recorded here, before the ground or the scene opens a recording of its own.
         val liveOverlayActive = snap.position(frameNowMs) > 0.001f
         val preOnMediaSide = mediaPageWasWanted && mediaPageAvailable() && pager.offset < Panel.HEIGHT.toFloat() - 0.5f
-        val opaqueMainScreen = !renderingStaticClockPreview && !previewForceClock &&
+        val opaqueMainScreen = !renderingStaticClockPreview && !previewForceClock && !webUnderlayActive &&
             config.activeMainScreen != PanelConfig.MAIN_SCREEN_CLOCK &&
             !liveOverlayActive && !preOnMediaSide
         if (opaqueMainScreen) {
@@ -6190,9 +6279,12 @@ class RearDialView(context: Context) : View(context) {
         // buys nothing except while the sweep is carving a hole this one has to fill.
         // ORIGINAL has no groundNode at all, so this IS its ground — and therefore the
         // only place its weather can go.
+        val useWebTransparent = isWebTransparentHome()
         val preWidgetsPull = wantsFullscreenWidgetsPage() && !renderingStaticClockPreview && !previewForceClock &&
             !liveOverlayActive && pager.offset > clockPage * Panel.HEIGHT.toFloat() + 0.5f
-        if (!config.theme.isGlass && groundApart && front == null) {
+        if (useWebTransparent) {
+            // Transparent home clock pass: WebSceneOverlayView sits directly behind dial.
+        } else if (!config.theme.isGlass && groundApart && front == null) {
             // ORIGINAL's page recorded without its ground, as GLASS's is: the ground stays
             // where it is under the page as that slides (drawPanelPicture).
         } else if (!config.theme.isGlass || front != null || canvas !is android.graphics.RecordingCanvas) {
@@ -6547,7 +6639,7 @@ class RearDialView(context: Context) : View(context) {
         run {
 
             val behind = canvas as? android.graphics.RecordingCanvas
-            if (behind != null && config.theme.isGlass && width > 0 && height > 0) {
+            if (!useWebTransparent && behind != null && config.theme.isGlass && width > 0 && height > 0) {
                 val baseOpaqueMainScreen = !renderingStaticClockPreview && !previewForceClock &&
                     config.activeMainScreen != PanelConfig.MAIN_SCREEN_CLOCK &&
                     !liveOverlayActive && !(wantsMediaPage && paged < clockAt - 0.5f)
@@ -11735,7 +11827,7 @@ class RearDialView(context: Context) : View(context) {
         val snapAt = snap.position(frameNowMs)
         val liveIntent = snapAt > 0.001f
         val inAod = aod && !aodPeek
-        if (!renderingStaticClockPreview && !previewForceClock && !liveIntent && config.activeMainScreen != PanelConfig.MAIN_SCREEN_CLOCK) {
+        if (!renderingStaticClockPreview && !previewForceClock && !webUnderlayActive && !liveIntent && config.activeMainScreen != PanelConfig.MAIN_SCREEN_CLOCK) {
             if (aod) armMinuteTick()
             // Smoothly ease burn-in drift back to flush across AOD wake transitions instead of snapping on frame 0.
             val fade = backdropFade(frameNowMs)
@@ -11952,20 +12044,19 @@ class RearDialView(context: Context) : View(context) {
             .let(Tween::hyperOsEaseOut)
         val clockKeep = clockOn * widgetsMainTextKeepNow
         val clockDpScale = PanelConfig.PANEL_DP
-        clockUserScale = ease("clock:user-scale", config.clockScale.coerceIn(PanelConfig.ELEMENT_SCALE_MIN, PanelConfig.ELEMENT_SCALE_MAX), 150f, linear = true)
-        clockUserDx = ease("clock:user-ox", config.clockOffsetX.coerceIn(PanelConfig.CLOCK_OFFSET_X_MIN, PanelConfig.CLOCK_OFFSET_X_MAX) * clockDpScale, 150f, linear = true)
-        clockUserDy = ease("clock:user-oy", config.clockOffsetY.coerceIn(PanelConfig.CLOCK_OFFSET_Y_MIN, PanelConfig.CLOCK_OFFSET_Y_MAX) * clockDpScale, 150f, linear = true)
-        clockUserRotDeg = ease("clock:user-rot", config.clockRotation.coerceIn(-PanelConfig.ELEMENT_ROTATION_MAX, PanelConfig.ELEMENT_ROTATION_MAX), 150f, linear = true)
+        val useWebTransparent = isWebTransparentHome()
+        val targetClockScale = config.clockScale.coerceIn(PanelConfig.ELEMENT_SCALE_MIN, PanelConfig.ELEMENT_SCALE_MAX)
+        val targetClockRot = config.clockRotation.coerceIn(-PanelConfig.ELEMENT_ROTATION_MAX, PanelConfig.ELEMENT_ROTATION_MAX)
+        clockUserScale = ease("clock:user-scale", targetClockScale, 150f, linear = true)
+        clockUserRotDeg = ease("clock:user-rot", targetClockRot, 150f, linear = true)
         // Each face's own glass, handing over to the goo between them (ClockGoo).
         val digitalShare = (if (effMorphFrom == PanelConfig.FACE_DIGITAL) fromShare else 0f) +
             (if (effMorphTo == PanelConfig.FACE_DIGITAL) toShare else 0f)
         val analogShare = 0f
         val digitsKeep = clockKeep * digitalShare.coerceIn(0f, 1f)
         val pillsKeep = clockKeep * analogShare.coerceIn(0f, 1f)
-        // The lamp's clock, for whichever face is up: running while the page is awake, slowing
-        // to a stop as always-on comes in — the glow is locked there, and no frames are asked
-        // for it.
-        val clockGlass = config.isGlassEnabledFor(com.newrearui.launcher.data.GlassElementKey.CLOCK, config.glassOnClock)
+        // Disable AGSL backdrop refraction when drawing directly over the transparent HTML/WebView underlay.
+        val clockGlass = !useWebTransparent && config.isGlassEnabledFor(com.newrearui.launcher.data.GlassElementKey.CLOCK, config.glassOnClock)
         if (clockKeep > 0.004f && clockGlass) {
             val awake = 1f - aodFade(frameNowMs)
             if (lampAt != 0L) lampSeconds = (lampSeconds + (frameNowMs - lampAt).coerceIn(0L, 100L) / 1000f * awake) % LAMP_LOOP_S
@@ -11978,10 +12069,10 @@ class RearDialView(context: Context) : View(context) {
         val liveE = awayIn().let { it * it * (3f - 2f * it) }
         val clockTint = config.glassTintFor(com.newrearui.launcher.data.GlassElementKey.CLOCK).let { it + (1f - it) * liveE }
         val safeArea = ClockNotifAvoidance.Box(
-            left = Panel.CUTOUT_RIGHT.toFloat() + 14f,
-            top = 16f,
-            right = Panel.WIDTH.toFloat() - 14f,
-            bottom = Panel.HEIGHT.toFloat() - 16f,
+            left = Panel.CUTOUT_RIGHT.toFloat() + 18f,
+            top = 18f,
+            right = Panel.WIDTH.toFloat() - 18f,
+            bottom = Panel.HEIGHT.toFloat() - 18f,
         )
         val tallT = maxOf(analog, vertical, customHeroAmount).coerceIn(0f, 1f)
         val cornerWeight = (
@@ -11997,6 +12088,94 @@ class RearDialView(context: Context) : View(context) {
         val cornerPivotY = customArea.top + cornerSz * 1.55f
         val basePivotY = smallPivotY + (tallPivotY - smallPivotY) * tallT
         clockUserPivotY = basePivotY + (cornerPivotY - basePivotY) * cornerWeight
+
+        // Compute tight visual bounding box of ONLY the active clock (scaled & rotated around pivot),
+        // then resolve the edge-aware 3x3 anchor + fine user offset so NO clock style or size ever clips off the edges!
+        val tightBox = RectF()
+        when {
+            customBandToWeight >= 0.5f && !customClockBandToBox.isEmpty -> {
+                val inset = 10f
+                tightBox.set(
+                    customClockBandToBox.left + inset,
+                    customClockBandToBox.top + inset,
+                    (customClockBandToBox.right - inset).coerceAtLeast(customClockBandToBox.left + 40f),
+                    (customClockBandToBox.bottom - inset).coerceAtLeast(customClockBandToBox.top + 40f),
+                )
+            }
+            customBandFromWeight >= 0.5f && !customClockBandFromBox.isEmpty -> {
+                val inset = 10f
+                tightBox.set(
+                    customClockBandFromBox.left + inset,
+                    customClockBandFromBox.top + inset,
+                    (customClockBandFromBox.right - inset).coerceAtLeast(customClockBandFromBox.left + 40f),
+                    (customClockBandFromBox.bottom - inset).coerceAtLeast(customClockBandFromBox.top + 40f),
+                )
+            }
+            vertical >= 0.5f && !verticalBox.isEmpty -> {
+                val glowPad = CLOCK_SIZE * AOD_BAND_GLOW * 0.7f
+                tightBox.set(
+                    verticalBox.left + AOD_BAND_AIR * 0.7f,
+                    verticalBox.top + glowPad,
+                    verticalBox.right - AOD_BAND_AIR * 0.7f,
+                    verticalBox.bottom - glowPad,
+                )
+            }
+            else -> {
+                val halfW = ((span + markRoom) * 0.5f * clockFit).coerceAtLeast(50f)
+                val digH = typed(CLOCK_SIZE) * clockFit
+                tightBox.set(
+                    cx - halfW,
+                    CLOCK_BASELINE - digH * 0.76f,
+                    cx + halfW,
+                    CLOCK_BASELINE + digH * 0.06f,
+                )
+            }
+        }
+        applyElementTransformToBand(tightBox, clockUserPivotX, clockUserPivotY, 0f, 0f, targetClockScale, targetClockRot)
+
+        val edgeL = Panel.CUTOUT_RIGHT.toFloat() + 20f
+        val edgeR = Panel.WIDTH.toFloat() - 20f
+        val edgeT = 22f
+        val edgeB = Panel.HEIGHT.toFloat() - 22f
+        val safeW = (edgeR - edgeL).coerceAtLeast(60f)
+        val safeH = (edgeB - edgeT).coerceAtLeast(60f)
+        val clockWNow = tightBox.width()
+        val clockHNow = tightBox.height()
+        val anchor = config.clockAnchor
+        val anchorDx = if (clockWNow >= safeW) {
+            (edgeL + edgeR) * 0.5f - tightBox.centerX()
+        } else {
+            when (anchor) {
+                PanelConfig.ANCHOR_TOP_LEFT, PanelConfig.ANCHOR_CENTER_LEFT, PanelConfig.ANCHOR_BOTTOM_LEFT -> edgeL - tightBox.left
+                PanelConfig.ANCHOR_TOP_RIGHT, PanelConfig.ANCHOR_CENTER_RIGHT, PanelConfig.ANCHOR_BOTTOM_RIGHT -> edgeR - tightBox.right
+                else -> (edgeL + edgeR) * 0.5f - tightBox.centerX()
+            }
+        }
+        val anchorDy = if (clockHNow >= safeH) {
+            (edgeT + edgeB) * 0.5f - tightBox.centerY()
+        } else {
+            when (anchor) {
+                PanelConfig.ANCHOR_TOP_LEFT, PanelConfig.ANCHOR_TOP, PanelConfig.ANCHOR_TOP_RIGHT -> edgeT - tightBox.top
+                PanelConfig.ANCHOR_BOTTOM_LEFT, PanelConfig.ANCHOR_BOTTOM, PanelConfig.ANCHOR_BOTTOM_RIGHT -> edgeB - tightBox.bottom
+                else -> 0f
+            }
+        }
+        val fineUserDx = config.clockOffsetX.coerceIn(PanelConfig.CLOCK_OFFSET_X_MIN, PanelConfig.CLOCK_OFFSET_X_MAX) * clockDpScale
+        val fineUserDy = config.clockOffsetY.coerceIn(PanelConfig.CLOCK_OFFSET_Y_MIN, PanelConfig.CLOCK_OFFSET_Y_MAX) * clockDpScale
+        val minDx = if (clockWNow < safeW) (edgeL - 8f) - tightBox.left else (edgeL + edgeR) * 0.5f - tightBox.centerX()
+        val maxDx = if (clockWNow < safeW) (edgeR + 8f) - tightBox.right else minDx
+        val minDy = if (clockHNow < safeH) (edgeT - 8f) - tightBox.top else (edgeT + edgeB) * 0.5f - tightBox.centerY()
+        val maxDy = if (clockHNow < safeH) (edgeB + 8f) - tightBox.bottom else minDy
+        val clampedClockDx = (anchorDx + fineUserDx).coerceIn(minOf(minDx, maxDx), maxOf(minDx, maxDx))
+        val clampedClockDy = (anchorDy + fineUserDy).coerceIn(minOf(minDy, maxDy), maxOf(minDy, maxDy))
+        clockUserDx = ease("clock:user-ox", clampedClockDx, 150f, linear = true)
+        clockUserDy = ease("clock:user-oy", clampedClockDy, 150f, linear = true)
+        lastClockRenderedBox.set(
+            tightBox.left + clockUserDx,
+            tightBox.top + clockUserDy,
+            tightBox.right + clockUserDx,
+            tightBox.bottom + clockUserDy,
+        )
 
         // Compute the actual visual bounding box of ANY active clock (including user scale & dp offsets)
         // so ClockNotifAvoidance moves it if there is room, and contracts only when space is insufficient.
@@ -12099,6 +12278,7 @@ class RearDialView(context: Context) : View(context) {
                     extras.textAlign = Paint.Align.LEFT
                     extras.textSize = typed(CLOCK_SIZE)
                     extras.color = (ink and 0x00FFFFFF) or (0xFF shl 24)
+                    if (useWebTransparent) extras.setShadowLayer(10f, 0f, 3f, 0xCC000000.toInt()) else extras.clearShadowLayer()
                     var px = x0
                     val layer = if (digitsKeep < 0.996f) c.saveLayerAlpha(0f, 0f, Panel.WIDTH.toFloat(), Panel.HEIGHT.toFloat(), (255 * digitsKeep).toInt()) else -1
                     val userSaved = saveAndApplyClockUserTransform(c, clockUserPivotX, clockUserPivotY)
@@ -12132,6 +12312,7 @@ class RearDialView(context: Context) : View(context) {
                         px += w
                     }
                     marker?.let { drawClockMarker(c, it, markX, markBase, ink, markW, markScale) }
+                    if (useWebTransparent) extras.clearShadowLayer()
                     c.restoreToCount(fitted)
                     if (userSaved >= 0) c.restoreToCount(userSaved)
                     if (layer >= 0) c.restoreToCount(layer)
