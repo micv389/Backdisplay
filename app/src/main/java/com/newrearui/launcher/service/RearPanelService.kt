@@ -420,6 +420,14 @@ class RearPanelService : Service() {
         // for something that should return in seconds. This loop makes no network
         // calls: it re-places using whatever the repository already holds.
         scope.launch(Dispatchers.IO) {
+            delay(30_000L)
+            while (isActive) {
+                runCatching { UpdateCheck.maybe(this@RearPanelService) }
+                delay(6 * 60 * 60 * 1000L)
+            }
+        }
+
+        scope.launch(Dispatchers.IO) {
             while (isActive) {
                 delay(WATCHDOG_INTERVAL_MS)
                 safeSupervise()
