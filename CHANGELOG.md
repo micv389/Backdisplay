@@ -7,14 +7,14 @@
   - **Ursache behoben:** `powerReceiver` für den System-Broadcast `ACTION_POWER_CONNECTED` war mit `RECEIVER_NOT_EXPORTED` registriert — unter Android 14/15/16 (`targetSdk 36`) blockiert das System den Broadcast dadurch komplett. Jetzt korrekt als `RECEIVER_EXPORTED` registriert.
   - **Dreifach abgesichert ohne Doppel-Start:** Zusätzlich leitet `RearPanelService` beim Anstecken `ACTION_CHARGE` nach dem Aufwecken an `RearActivity` weiter und `RearActivity` erkennt den Wechsel `nicht ladend → ladend` auch direkt über `ACTION_BATTERY_CHANGED` (mit 1,2-Sekunden-Deduplizierung gegen Stottern).
   - **Sichtbar auch über aktiven Web-Szenen:** Während die 5-Sekunden-Ladeanimation läuft, blendet `RearActivity` ein darüberliegendes `WebSceneOverlayView` kurz aus und direkt danach sauber wieder ein.
-- **Konflikt-Erkennung & Google Play AAB (`RearConflictDetector.kt`, Workflow):** Erkennt jetzt zusätzlich die Paket-ID `de.rueckdisplay.app`; GitHub Actions baut neben den APKs jetzt auch signierte `.aab`-Bundles für Google Play (`Backdisplay_Standard_v1.0.32.aab` & `Backdisplay_Full_v1.0.32.aab`).
+- **Konflikt-Erkennung & Google Play AAB (`RearConflictDetector.kt`, Workflow):** Erkennt jetzt zusätzlich die Paket-ID `de.rueckdisplay.app`; GitHub Actions baut neben den APKs jetzt auch signierte `.aab`-Bundles für Google Play (`Backdisplay-Play-AABs` ausschließlich als Actions-Artifact, nicht im öffentlichen Release).
 
 ### English
 - **Fixed charging animation on charger plug-in (`RearDialView.kt`, `RearActivity.kt`, `RearPanelService.kt`):**
   - **Root cause fixed:** `powerReceiver` for `ACTION_POWER_CONNECTED` used `RECEIVER_NOT_EXPORTED`, causing Android 14+ (`targetSdk 36`) to silently drop the system broadcast. Switched to `RECEIVER_EXPORTED`.
   - **Triple fallback with deduplication:** `RearPanelService` now forwards `ACTION_CHARGE` on plug-in after waking the rear screen, and `RearActivity` also catches `not charging → charging` edges via `ACTION_BATTERY_CHANGED` (deduplicated within 1.2s).
   - **Visible over active WebScenes:** Temporarily hides `WebSceneOverlayView` while the 5-second charging animation plays, restoring it immediately afterwards.
-- **Conflict detector & Google Play AAB (`RearConflictDetector.kt`, workflow):** Added `de.rueckdisplay.app` to conflict detection and added signed `.aab` bundle builds alongside APKs in GitHub Actions.
+- **Conflict detector & Google Play AAB (`RearConflictDetector.kt`, workflow):** Added `de.rueckdisplay.app` to conflict detection and added signed `.aab` Google Play bundle builds as a dedicated GitHub Actions artifact (kept out of public releases).
 
 ## v1.0.31 (30.12.2026)
 
