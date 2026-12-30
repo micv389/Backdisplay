@@ -180,9 +180,9 @@ internal fun LazyListScope.rearWidgetConfigItems(
         }
         val modeIndex = if (widgets.fullscreenCarousel) 0 else 1
         val statusBadge = if (enabledCount == visibleCount) {
-            "$enabledCount of 7 active"
+            AppLang.t("$enabledCount von 7 aktiv", "$enabledCount of 7 active")
         } else {
-            "$enabledCount enabled · $visibleCount showing"
+            AppLang.t("$enabledCount aktiv · $visibleCount sichtbar", "$enabledCount enabled · $visibleCount showing")
         }
         MiuixSectionCard(title = AppLang.t("Widget-Anzeige · $statusBadge", "Widget display · $statusBadge")) {
             MiuixPillsRow(
@@ -195,7 +195,7 @@ internal fun LazyListScope.rearWidgetConfigItems(
                     }
                 },
             )
-            val panelFontLabel = config.font?.name ?: "Theme default"
+            val panelFontLabel = config.font?.name ?: AppLang.t("Standard", "Theme default")
             MiuixArrowRow(
                 title = "Widget font",
                 summary = widgets.font?.name ?: AppLang.t("Wie Panel-Schrift ($panelFontLabel)", "Match panel font ($panelFontLabel)"),
@@ -344,8 +344,8 @@ internal fun LazyListScope.rearWidgetConfigItems(
             id = WidgetId.FITNESS,
             title = "1 · Mi Fitness",
             summary = if (config.activeMainScreen == PanelConfig.MAIN_SCREEN_MI_FITNESS) {
-                "Inactive · Mi Fitness is your main screen"
-            } else if (ft.frame.enabled) "${modeAwarePrefix(widgets, ft.frame)} · Step count, dot-matrix & live clock" else "Off · Step count, activity dot-matrix & live clock",
+                AppLang.t("Inaktiv · Mi Fitness ist dein Hauptscreen", "Inactive · Mi Fitness is your main screen")
+            } else if (ft.frame.enabled) AppLang.t("${modeAwarePrefix(widgets, ft.frame)} · Schritte, Punktmatrix & Live-Uhr", "${modeAwarePrefix(widgets, ft.frame)} · Step count, dot-matrix & live clock") else AppLang.t("Aus · Schritte, Punktmatrix & Live-Uhr", "Off · Step count, activity dot-matrix & live clock"),
             enabled = ft.frame.enabled,
             frame = ft.frame,
             defaultFrame = com.newrearui.launcher.data.FitnessWidgetConfig().frame,
@@ -438,8 +438,8 @@ internal fun LazyListScope.rearWidgetConfigItems(
             id = WidgetId.WEATHER,
             title = "2 · Weather card",
             summary = if (config.activeMainScreen == PanelConfig.MAIN_SCREEN_WEATHER) {
-                "Inactive · Weather is your main screen"
-            } else if (w.frame.enabled) "${modeAwarePrefix(widgets, w.frame)} · Icon, temp, condition & details" else "Off · Standalone forecast widget",
+                AppLang.t("Inaktiv · Wetter ist dein Hauptscreen", "Inactive · Weather is your main screen")
+            } else if (w.frame.enabled) AppLang.t("${modeAwarePrefix(widgets, w.frame)} · Symbol, Temp., Wetter & Details", "${modeAwarePrefix(widgets, w.frame)} · Icon, temp, condition & details") else AppLang.t("Aus · Eigenständiges Wetter-Widget", "Off · Standalone forecast widget"),
             enabled = w.frame.enabled,
             frame = w.frame,
             defaultFrame = WeatherWidgetConfig().frame,
