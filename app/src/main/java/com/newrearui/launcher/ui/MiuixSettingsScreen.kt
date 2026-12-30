@@ -874,7 +874,7 @@ private fun expectedTabItemKeys(
             if (BuildConfig.DEBUG) add("general_debug")
             add("card_credits")
         }
-        TAB_SCREENS -> listOf("screens_active", "screens_web_manager", "screens_switcher")
+        TAB_SCREENS -> listOf("screens_active", "screens_switcher", "screens_web_manager")
         TAB_GLASS -> if (!config.theme.isGlass) listOf("glass_inactive") else listOf(
             "glass_style", "glass_per_clock_info", "glass_per_cc",
             "glass_per_notifs", "glass_per_portal", "glass_per_other",
@@ -2256,9 +2256,9 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
             MiuixArrowRow(
                 title = AppLang.t("Primäre Schnellkachel", "Primary quick tile"),
                 summary = when (config.primaryQuickTile) {
-                    PanelConfig.QUICK_TILE_TORCH -> "Flashlight (torch)"
-                    PanelConfig.QUICK_TILE_DND -> "Do Not Disturb"
-                    else -> "Silent ringer"
+                    PanelConfig.QUICK_TILE_TORCH -> AppLang.t("Taschenlampe", "Flashlight (torch)")
+                    PanelConfig.QUICK_TILE_DND -> AppLang.t("Bitte nicht stören", "Do Not Disturb")
+                    else -> AppLang.t("Lautlos", "Silent ringer")
                 },
                 onClick = {
                     val modes = listOf(PanelConfig.QUICK_TILE_SILENT, PanelConfig.QUICK_TILE_DND, PanelConfig.QUICK_TILE_TORCH)
@@ -2507,6 +2507,15 @@ private fun LazyListScope.screensTabItems(
                                 if (id == PanelConfig.MAIN_SCREEN_MI_FITNESS && !activity.uiHasActivityPermission.value) {
                                     activity.requestActivityRecognition()
                                 }
+                                if (id == PanelConfig.MAIN_SCREEN_WEATHER) {
+                                    val hasLoc = activity.uiHasLocationPermission.value
+                                    val hasCity = config.weatherLat != null && config.weatherLon != null
+                                    if (!hasLoc && !hasCity) {
+                                        activity.onLocationToggle(true)
+                                    } else {
+                                        activity.fetchWeatherNowForPreview()
+                                    }
+                                }
                             }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -2564,104 +2573,132 @@ private fun LazyListScope.screensTabItems(
         }
     }
 
-    webScenesSectionItems(activity)
-
     item(key = "screens_switcher") {
-        MiuixSectionCard(title = AppLang.t("Verhalten des gewählten Screens", "Selected Screen Behaviour")) {
-            AnimatedVisibility(
-                visible = config.activeMainScreen == PanelConfig.MAIN_SCREEN_CLOCK,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                MiuixArrowRow(
-                    title = AppLang.t("Uhr-Einstellungen", "Clock settings"),
-                    summary = AppLang.t("Hier findest du alle Optionen für die Uhr", "Your settings for the clock are here"),
-                    onClick = onOpenClockTab,
-                )
-            }
-            AnimatedVisibility(
-                visible = config.activeMainScreen == PanelConfig.MAIN_SCREEN_MI_FITNESS,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                Column {
-                    MiuixFitnessColorPresetsRow(
-                        activePreset = config.fitnessColorPreset,
-                        onSelectPreset = { idx ->
-                            activity.writeConfig { cur ->
-                                cur.copy(
-                                    fitnessColorPreset = idx,
-                                    widgets = cur.widgets.copy(fitness = cur.widgets.fitness.copy(colorPreset = idx)),
-                                )
-                            }
-                        },
-                    )
+        val hasWebActive = !activity.uiWebSceneState.value.activeId.isNullOrBlank()
+        if (!hasWebActive) {
+            MiuixSectionCard(title = AppLang.t("Optionen für gewählten Screen", "Selected Screen Options")) {
+                AnimatedVisibility(
+                    visible = config.activeMainScreen == PanelConfig.MAIN_SCREEN_CLOCK,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
                     MiuixArrowRow(
-                        title = "Mi Fitness font",
-                        summary = config.fitnessMainScreenFont?.name
-                            ?: "Match panel font (${config.font?.name ?: "Theme default"})",
-                        onClick = { activity.openMiFitnessFontPickerPub() },
-                    )
-                    val hasStepPerm = activity.uiHasActivityPermission.value
-                    BasicComponent(
-                        title = "Mi Fitness step source",
-                        summary = if (hasStepPerm) {
-                            "${config.fitnessSteps} steps recorded today by phone sensor"
-                        } else {
-                            "Grant physical activity permission to count live phone steps"
-                        },
-                        onClick = { activity.requestActivityRecognition() },
-                        endActions = {
-                            Text(
-                                text = if (hasStepPerm) AppLang.t("Sync", "Sync") else AppLang.t("Erlauben", "Grant"),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MiuixTheme.colorScheme.primary,
-                            )
-                        },
-                    )
-                    MiuixSliderRow(
-                        label = "Mi Fitness daily step goal",
-                        valueText = { "${it.roundToInt()} steps" },
-                        value = config.fitnessStepsGoal.toFloat(),
-                        range = 2000f..20000f,
-                        onChangeFinished = { v -> activity.writeConfig { it.copy(fitnessStepsGoal = v.roundToInt()) } },
-                        onPreviewChange = { v -> activity.previewConfig(activity.previewConfigForUi().copy(fitnessStepsGoal = v.roundToInt())) },
+                        title = AppLang.t("Uhr-Einstellungen", "Clock settings"),
+                        summary = AppLang.t("Stil, Schrift, Größe, 3×3-Position & Farben anpassen", "Customize style, font, size, 3×3 position & colors"),
+                        onClick = onOpenClockTab,
                     )
                 }
-            }
-            AnimatedVisibility(
-                visible = config.activeMainScreen == PanelConfig.MAIN_SCREEN_WEATHER,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                Column {
-                    val tempUnits = listOf(com.newrearui.launcher.data.TemperatureUnit.CELSIUS, com.newrearui.launcher.data.TemperatureUnit.FAHRENHEIT)
-                    MiuixPillsRow(
-                        label = AppLang.t("Temperatureinheit", "Temperature unit"),
-                        options = listOf("°C", "°F"),
-                        selectedIndex = tempUnits.indexOf(config.temperatureUnit).coerceAtLeast(0),
-                        onSelect = { idx -> activity.writeConfig { it.copy(temperatureUnit = tempUnits[idx]) } },
-                    )
-                    MiuixSwitchRow(
-                        title = AppLang.t("Standort automatisch erkennen", "Auto-detect phone location"),
-                        summary = AppLang.t("Nutzt zuerst den Handy-Standort, sonst den gespeicherten Ort", "Use the phone’s location first, then the saved city if unavailable"),
-                        checked = config.weatherUseDevice,
-                        onCheckedChange = activity::onLocationToggle,
-                    )
-                    MiuixArrowRow(
-                        title = AppLang.t("Wetter-Ort & Optionen", "Weather location & options"),
-                        summary = when {
-                            config.weatherUseDevice -> "Using phone location"
-                            config.weatherPlaceLabel.isNotEmpty() -> config.weatherPlaceLabel
-                            else -> "Configure city in General → Weather"
-                        },
-                        onClick = onOpenWeatherSettings,
-                    )
+                AnimatedVisibility(
+                    visible = config.activeMainScreen == PanelConfig.MAIN_SCREEN_MI_FITNESS,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    Column {
+                        MiuixFitnessColorPresetsRow(
+                            activePreset = config.fitnessColorPreset,
+                            onSelectPreset = { idx ->
+                                activity.writeConfig { cur ->
+                                    cur.copy(
+                                        fitnessColorPreset = idx,
+                                        widgets = cur.widgets.copy(fitness = cur.widgets.fitness.copy(colorPreset = idx)),
+                                    )
+                                }
+                            },
+                        )
+                        MiuixArrowRow(
+                            title = "Mi Fitness font",
+                            summary = config.fitnessMainScreenFont?.name
+                                ?: AppLang.t("Wie Panel-Schrift (${config.font?.name ?: "Standard"})", "Match panel font (${config.font?.name ?: "Theme default"})"),
+                            onClick = { activity.openMiFitnessFontPickerPub() },
+                        )
+                        val hasStepPerm = activity.uiHasActivityPermission.value
+                        BasicComponent(
+                            title = AppLang.t("Mi-Fitness-Schrittquelle", "Mi Fitness step source"),
+                            summary = if (hasStepPerm) {
+                                AppLang.t("${config.fitnessSteps} Schritte heute vom Sensor erfasst", "${config.fitnessSteps} steps recorded today by phone sensor")
+                            } else {
+                                AppLang.t("Berechtigung „Körperliche Aktivität“ erlauben, um Live-Schritte zu zählen", "Grant physical activity permission to count live phone steps")
+                            },
+                            onClick = { activity.requestActivityRecognition() },
+                            endActions = {
+                                Text(
+                                    text = if (hasStepPerm) AppLang.t("Sync", "Sync") else AppLang.t("Erlauben", "Grant"),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MiuixTheme.colorScheme.primary,
+                                )
+                            },
+                        )
+                        MiuixSliderRow(
+                            label = "Mi Fitness daily step goal",
+                            valueText = { "${it.roundToInt()} ${AppLang.t("Schritte", "steps")}" },
+                            value = config.fitnessStepsGoal.toFloat(),
+                            range = 2000f..20000f,
+                            onChangeFinished = { v -> activity.writeConfig { it.copy(fitnessStepsGoal = v.roundToInt()) } },
+                            onPreviewChange = { v -> activity.previewConfig(activity.previewConfigForUi().copy(fitnessStepsGoal = v.roundToInt())) },
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = config.activeMainScreen == PanelConfig.MAIN_SCREEN_WEATHER,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    val hasLocPerm = activity.uiHasLocationPermission.value
+                    val hasCity = config.weatherLat != null && config.weatherLon != null
+                    Column {
+                        BasicComponent(
+                            title = AppLang.t("Standort-Freigabe fürs Wetter", "Location access for weather"),
+                            summary = when {
+                                config.weatherUseDevice && hasLocPerm -> AppLang.t("Standort freigegeben · Tippen zum Aktualisieren", "Location granted · Tap to refresh now")
+                                hasCity -> AppLang.t("Fester Ort aktiv: ${config.weatherPlaceLabel.ifEmpty { config.weatherPlace }}", "Fixed city active: ${config.weatherPlaceLabel.ifEmpty { config.weatherPlace }}")
+                                else -> AppLang.t("Noch kein Standort erlaubt – tippen zum Freigeben für echtes Live-Wetter", "Location not granted yet — tap to allow for live local weather")
+                            },
+                            onClick = {
+                                if (config.weatherUseDevice && hasLocPerm) {
+                                    activity.fetchWeatherNowForPreview()
+                                } else {
+                                    activity.onLocationToggle(true)
+                                }
+                            },
+                            endActions = {
+                                Text(
+                                    text = if (config.weatherUseDevice && hasLocPerm) AppLang.t("Aktualisieren", "Refresh") else AppLang.t("Erlauben", "Allow"),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MiuixTheme.colorScheme.primary,
+                                )
+                            },
+                        )
+                        MiuixSwitchRow(
+                            title = AppLang.t("Standort automatisch erkennen", "Auto-detect phone location"),
+                            summary = AppLang.t("Nutzt zuerst den Handy-Standort, sonst den gespeicherten Ort", "Use the phone’s location first, then the saved city if unavailable"),
+                            checked = config.weatherUseDevice && hasLocPerm,
+                            onCheckedChange = activity::onLocationToggle,
+                        )
+                        val tempUnits = listOf(com.newrearui.launcher.data.TemperatureUnit.CELSIUS, com.newrearui.launcher.data.TemperatureUnit.FAHRENHEIT)
+                        MiuixPillsRow(
+                            label = AppLang.t("Temperatureinheit", "Temperature unit"),
+                            options = listOf("°C", "°F"),
+                            selectedIndex = tempUnits.indexOf(config.temperatureUnit).coerceAtLeast(0),
+                            onSelect = { idx -> activity.writeConfig { it.copy(temperatureUnit = tempUnits[idx]) } },
+                        )
+                        MiuixArrowRow(
+                            title = AppLang.t("Wetter-Ort manuell festlegen", "Set weather city manually"),
+                            summary = when {
+                                config.weatherUseDevice && hasLocPerm -> AppLang.t("Automatischer Handy-Standort aktiv", "Using phone location")
+                                config.weatherPlaceLabel.isNotEmpty() -> config.weatherPlaceLabel
+                                else -> AppLang.t("Ort unter System → Wetter eingeben", "Configure city in System → Weather")
+                            },
+                            onClick = onOpenWeatherSettings,
+                        )
+                    }
                 }
             }
         }
     }
+
+    webScenesSectionItems(activity)
 }
 
 // ─── GLASS TAB ────────────────────────────────────────────────────────────────
@@ -3518,13 +3555,13 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                         onCheckedChange = { on -> activity.writeConfig { it.copy(clockSeconds = on) } },
                     )
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                        val selectedClockQuick = quickPosFromOffsets(config.clockOffsetX, config.clockOffsetY, 105f, 95f)
+                        val selectedClockQuick = quickPosFromOffsets(config.clockOffsetX, config.clockOffsetY, 52f, 58f)
                         ClockPositionGrid(
                             title = AppLang.t("Uhr-Schnellposition (global)", "Quick clock position (global)"),
                             selected = selectedClockQuick,
                             showOff = false,
                             onSelect = { pos ->
-                                val (ox, oy) = quickOffsetsForPos(pos, leftX = -165f, rightX = 165f, topY = -145f, bottomY = 145f)
+                                val (ox, oy) = quickOffsetsForPos(pos, leftX = -52f, rightX = 52f, topY = -58f, bottomY = 58f)
                                 activity.setGlobalClockPos(pos)
                                 activity.writeConfig { it.copy(clockOffsetX = ox, clockOffsetY = oy) }
                             },
@@ -3667,10 +3704,10 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                             ClockPositionGrid(
                                 title = AppLang.t("Datum-Schnellposition", "Quick date position"),
-                                selected = quickPosFromOffsets(config.dateOffsetX, config.dateOffsetY, 95f, 90f),
+                                selected = quickPosFromOffsets(config.dateOffsetX, config.dateOffsetY, 52f, 55f),
                                 showOff = false,
                                 onSelect = { pos ->
-                                    val (ox, oy) = quickOffsetsForPos(pos, leftX = -165f, rightX = 155f, topY = -145f, bottomY = 165f)
+                                    val (ox, oy) = quickOffsetsForPos(pos, leftX = -52f, rightX = 52f, topY = -85f, bottomY = 50f)
                                     activity.writeConfig { it.copy(dateOffsetX = ox, dateOffsetY = oy) }
                                 },
                             )
