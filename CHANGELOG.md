@@ -1,5 +1,25 @@
 # Verlauf / Changelog
 
+## v1.0.24 (30.12.2026)
+
+### Deutsch
+- **Kein Datum-Überlappen mehr bei hohen Uhrstilen:** `ClockAnchorLayout`, `HyperOsClockFaces`, `RearDialView` und `WebSceneOverlayView` reservieren bei aktivem **Datum (Mit Uhr)** jetzt sauber Platz über/unter der Uhr und skalieren sehr hohe Stile (*Dual, Condensed, Minimal Dial, Bold Stack, Eastern*) sanft ein, damit das Datum nie mehr auf den Ziffern landet.
+- **Vorschau-Fixes (Benachrichtigungen, Laden & Widgets → AOD):**
+  - Die Test-Benachrichtigung in der Vorschau respektiert jetzt den Hauptschalter **Benachrichtigungen auf Rückdisplay** und blendet aktive HTML-Szenen beim Einblenden nicht mehr flackernd aus.
+  - Die Lade-Vorschau wird beim Wechsel auf andere Vorschau-Chips (*AOD, Medien, Widgets* usw.) sofort sauber beendet.
+  - Der direkte Tab-Wechsel von **Widgets** zu **AOD** aktualisiert die Vorschau jetzt sofort auf die AOD-Uhr.
+- **Aufgeräumte UI & 100 % Deutsch:** Doppelter Regler *Vertikale Uhr-Position* entfernt (alles läuft einheitlich über das globale 3×3-Raster), Zifferblätter **Split** & **Corner** zeigen jetzt deutsche Wochentage/Monate (`DEZ`, `30.12.`), und letzte englische Reste (*Send to back → Ans Rückdisplay*, *Theme default → Standard*, *of 7 active*, *Fast Charging / Discharging / Power*) wurden eingedeutscht.
+- **Enthält zusätzlich komplett `v1.0.23` (Countdown-Manager) & Lizenz-Nachweise (`OFL-DepartureMono.txt`, `THIRD_PARTY_NOTICES.txt`).**
+
+### English
+- **Zero Date overlap on tall clock faces:** `ClockAnchorLayout`, `HyperOsClockFaces`, `RearDialView`, and `WebSceneOverlayView` now reserve vertical space for **Date (Follow clock)** and smoothly fit tall styles (*Dual, Condensed, Minimal Dial, Bold Stack, Eastern*) so the date never overlaps digits.
+- **Live preview fixes (Notifications, Charging & Widgets → AOD):**
+  - Notification preview now respects the master **Notifications on rear display** toggle and renders smoothly over active HTML scenes without background flicker.
+  - Switching preview chips or tabs immediately clears any active charging preview overlay.
+  - Switching directly from the **Widgets** tab to **AOD** now immediately transitions the preview to the AOD clock.
+- **Cleaner UI & full German localization:** Removed redundant *Vertical clock position* slider (unified via global 3×3 grid), localized **Split** & **Corner** clock faces, and translated remaining English labels (*Send to back*, *Theme default*, widget counts, and charging states).
+- **Also bundles full `v1.0.23` (Countdown manager) & complete license attributions (`OFL-DepartureMono.txt`, `THIRD_PARTY_NOTICES.txt`).**
+
 ## v1.0.23 (30.12.2026)
 
 ### Deutsch
