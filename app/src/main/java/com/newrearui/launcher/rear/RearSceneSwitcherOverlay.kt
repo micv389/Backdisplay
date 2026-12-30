@@ -1,26 +1,35 @@
 package com.newrearui.launcher.rear
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.newrearui.launcher.Panel
 import com.newrearui.launcher.data.AppLang
 import com.newrearui.launcher.data.PanelConfig
 import com.newrearui.launcher.data.WebSceneStore
+import kotlin.math.roundToInt
 
 /**
- * Unified rear hold-to-switch screen chooser shown right of the camera lenses.
- * Works regardless of whether a standard screen (Clock, Mi Fitness, Weather),
- * a saved Web/Server dashboard, or an offline HTML scene is currently active.
+ * Unified visual rear hold-to-switch screen chooser shown cleanly in the usable area
+ * right of the camera lenses — with full-bleed preview thumbnails, smooth snap-to-center
+ * scrolling, active glow border, and automatic inactivity timeout.
  */
 class RearSceneSwitcherOverlay(
     context: Context,
@@ -33,100 +42,82 @@ class RearSceneSwitcherOverlay(
         val id: String,
         val title: String,
         val badge: String,
+        val thumbAsset: String,
         val accent: Int,
         val isMainScreen: Boolean,
     )
 
-    private val contentBox = LinearLayout(context)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val autoCloseTask = Runnable { close() }
+    private val thumbCache = HashMap<String, Bitmap>()
+
     private val titleView = TextView(context)
     private val closeBtn = TextView(context)
-    private val scrollView = HorizontalScrollView(context)
-    private val cardsRow = LinearLayout(context)
+    private var strip: SnapStrip? = null
 
     val isOpen: Boolean get() = visibility == View.VISIBLE
 
     init {
-        setBackgroundColor(0xD80A0C12.toInt())
+        setBackgroundColor(0xEB070910.toInt())
         visibility = View.GONE
         isClickable = true
         isFocusable = true
 
-        contentBox.orientation = LinearLayout.VERTICAL
-        contentBox.gravity = Gravity.CENTER_VERTICAL
-        addView(contentBox, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-
-        // Header row: title + close button
-        val header = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
         titleView.apply {
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_PX, 28f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            gravity = Gravity.CENTER
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
         closeBtn.apply {
             text = "×"
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, 32f)
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, 30f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(0x33FFFFFF)
+                setColor(0x38FFFFFF)
             }
             setOnClickListener { close() }
         }
-        header.addView(
-            titleView,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-        )
-        header.addView(
-            closeBtn,
-            LinearLayout.LayoutParams(52, 52),
-        )
-        contentBox.addView(
-            header,
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = 18
-            },
-        )
+        addView(titleView)
+        addView(closeBtn)
 
-        cardsRow.orientation = LinearLayout.HORIZONTAL
-        cardsRow.gravity = Gravity.CENTER_VERTICAL
-        scrollView.isHorizontalScrollBarEnabled = false
-        scrollView.overScrollMode = View.OVER_SCROLL_NEVER
-        scrollView.addView(cardsRow, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
-
-        contentBox.addView(
-            scrollView,
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f),
-        )
-
-        // Tapping outside the cards dismisses the switcher cleanly.
+        // Tapping the background dismisses the switcher cleanly.
         setOnClickListener { close() }
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        applySafePadding(w, h)
-    }
-
-    private fun applySafePadding(w: Int, h: Int) {
-        if (w <= 0 || h <= 0) return
-        val leftPad = ((Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()) * w).toInt() + 20
-        val vertPad = (h * 0.08f).toInt().coerceAtLeast(18)
-        contentBox.setPadding(leftPad, vertPad, 22, vertPad)
+    fun touched() {
+        mainHandler.removeCallbacks(autoCloseTask)
+        if (isOpen) mainHandler.postDelayed(autoCloseTask, AUTO_CLOSE_MS)
     }
 
     fun open(activeMainScreen: String) {
-        applySafePadding(width, height)
+        val w = width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels.coerceAtLeast(Panel.WIDTH)
+        val h = height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels.coerceAtLeast(Panel.HEIGHT)
+        val cutout = ((Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()) * w).roundToInt()
+        val usableLeft = cutout + 14
+        val usableRight = w - 14
+        val usableW = (usableRight - usableLeft).coerceAtLeast(240)
+        val midX = (usableLeft + usableRight) / 2
+
         val webState = WebSceneStore.load(context)
         val activeWebId = webState.activeId?.takeIf { it.isNotBlank() }
 
         titleView.text = AppLang.t("Screen wählen", "Choose screen")
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_PX, (h * 0.056f).coerceIn(22f, 34f))
+        titleView.layoutParams = LayoutParams(usableW - 64, LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = usableLeft + 8
+            topMargin = (h * 0.065f).roundToInt()
+        }
+        val closeSz = (h * 0.095f).roundToInt().coerceIn(44, 58)
+        closeBtn.layoutParams = LayoutParams(closeSz, closeSz).apply {
+            leftMargin = usableRight - closeSz - 6
+            topMargin = (h * 0.055f).roundToInt()
+        }
 
         val entries = buildList {
             add(
@@ -134,6 +125,7 @@ class RearSceneSwitcherOverlay(
                     id = PanelConfig.MAIN_SCREEN_CLOCK,
                     title = AppLang.t("Uhr", "Clock"),
                     badge = AppLang.t("Hauptscreen", "Main"),
+                    thumbAsset = WebSceneStore.THUMB_CLOCK,
                     accent = 0xFF3482FF.toInt(),
                     isMainScreen = true,
                 ),
@@ -143,6 +135,7 @@ class RearSceneSwitcherOverlay(
                     id = PanelConfig.MAIN_SCREEN_MI_FITNESS,
                     title = "Mi Fitness",
                     badge = AppLang.t("Hauptscreen", "Main"),
+                    thumbAsset = WebSceneStore.THUMB_FITNESS,
                     accent = 0xFF10B981.toInt(),
                     isMainScreen = true,
                 ),
@@ -152,6 +145,7 @@ class RearSceneSwitcherOverlay(
                     id = PanelConfig.MAIN_SCREEN_WEATHER,
                     title = AppLang.t("Wetter", "Weather"),
                     badge = AppLang.t("Hauptscreen", "Main"),
+                    thumbAsset = WebSceneStore.THUMB_WEATHER,
                     accent = 0xFF38BDF8.toInt(),
                     isMainScreen = true,
                 ),
@@ -162,6 +156,7 @@ class RearSceneSwitcherOverlay(
                         id = custom.id,
                         title = custom.title,
                         badge = "Web / Server",
+                        thumbAsset = WebSceneStore.thumbFor(custom),
                         accent = 0xFF06B6D4.toInt(),
                         isMainScreen = false,
                     ),
@@ -173,6 +168,7 @@ class RearSceneSwitcherOverlay(
                         id = scene.id,
                         title = scene.title,
                         badge = "HTML",
+                        thumbAsset = WebSceneStore.thumbFor(scene),
                         accent = 0xFF8B5CF6.toInt(),
                         isMainScreen = false,
                     ),
@@ -180,53 +176,96 @@ class RearSceneSwitcherOverlay(
             }
         }
 
-        cardsRow.removeAllViews()
-        var activeCardView: View? = null
-        val cardW = ((width.takeIf { it > 0 } ?: Panel.WIDTH) * 0.25f).toInt().coerceIn(210, 290)
-        val cardH = ((height.takeIf { it > 0 } ?: Panel.HEIGHT) * 0.56f).toInt().coerceIn(220, 340)
+        // Rebuild snapping strip so geometry always fits the exact rear screen dimensions cleanly.
+        strip?.let { removeView(it) }
+        val cardW = (usableW * 0.68f).roundToInt().coerceIn(240, 440)
+        val cardH = (cardW * 596f / 976f).roundToInt().coerceAtMost((h * 0.66f).roundToInt())
+        val gap = (cardW * 0.06f).roundToInt().coerceAtLeast(16)
+        val step = cardW + gap
 
-        for (entry in entries) {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            // Center first & last card exactly at midX (right of the camera lenses!)
+            setPadding(
+                (midX - cardW / 2).coerceAtLeast(usableLeft),
+                0,
+                (w - midX - cardW / 2).coerceAtLeast(24),
+                0,
+            )
+            clipToPadding = false
+        }
+
+        var activeIndex = 0
+        entries.forEachIndexed { idx, entry ->
             val isActive = if (activeWebId != null) {
                 !entry.isMainScreen && entry.id == activeWebId
             } else {
                 entry.isMainScreen && entry.id == activeMainScreen
             }
-            val card = buildCard(entry, isActive, cardW, cardH)
-            cardsRow.addView(
+            if (isActive) activeIndex = idx
+            val card = buildPreviewCard(entry, isActive, cardW, cardH)
+            row.addView(
                 card,
                 LinearLayout.LayoutParams(cardW, cardH).apply {
-                    marginEnd = 16
+                    if (idx > 0) leftMargin = gap
                 },
             )
-            if (isActive) activeCardView = card
         }
+
+        val newStrip = SnapStrip(context, step, entries.size) { touched() }.apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(row, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        }
+        val stripTop = ((h * 0.21f).roundToInt()).coerceAtLeast(70)
+        addView(
+            newStrip,
+            LayoutParams(LayoutParams.MATCH_PARENT, cardH + 20).apply {
+                topMargin = stripTop
+            },
+        )
+        strip = newStrip
+        titleView.bringToFront()
+        closeBtn.bringToFront()
+
+        val initialScrollX = activeIndex * step
+        newStrip.addOnLayoutChangeListener(object : OnLayoutChangeListener {
+            override fun onLayoutChange(
+                v: View?, l: Int, t: Int, r: Int, b: Int,
+                ol: Int, ot: Int, or: Int, ob: Int,
+            ) {
+                newStrip.removeOnLayoutChangeListener(this)
+                newStrip.scrollTo(initialScrollX, 0)
+            }
+        })
 
         visibility = View.VISIBLE
         bringToFront()
         alpha = 0f
         animate().alpha(1f).setDuration(150L).start()
-
-        activeCardView?.let { target ->
-            scrollView.post {
-                val scrollX = (target.left - 32).coerceAtLeast(0)
-                scrollView.smoothScrollTo(scrollX, 0)
-            }
-        }
+        touched()
     }
 
-    private fun buildCard(entry: Entry, active: Boolean, w: Int, h: Int): View {
-        val card = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(22, 20, 22, 20)
-            background = GradientDrawable().apply {
-                cornerRadius = 28f
-                setColor(if (active) 0xFF1A2844.toInt() else 0xFF171923.toInt())
-                setStroke(
-                    if (active) 5 else 2,
-                    if (active) entry.accent else 0x33FFFFFF,
-                )
+    private fun loadThumb(assetPath: String): Bitmap? {
+        thumbCache[assetPath]?.let { return it }
+        val bmp = runCatching {
+            context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
+        }.getOrNull() ?: return null
+        thumbCache[assetPath] = bmp
+        return bmp
+    }
+
+    private fun buildPreviewCard(entry: Entry, active: Boolean, w: Int, h: Int): View {
+        val radiusPx = (w * 0.075f).coerceIn(22f, 34f)
+        val container = FrameLayout(context).apply {
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+                }
             }
+            setBackgroundColor(0xFF141824.toInt())
             setOnClickListener {
                 close()
                 if (entry.isMainScreen) {
@@ -237,51 +276,128 @@ class RearSceneSwitcherOverlay(
             }
         }
 
-        val badgeView = TextView(context).apply {
-            text = if (active) AppLang.t("● Aktiv · ${entry.badge}", "● Active · ${entry.badge}") else entry.badge
-            setTextColor(if (active) entry.accent else 0xB3CBD5E1.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, 19f)
+        // 1. Full-bleed preview thumbnail image
+        val img = ImageView(context).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            loadThumb(entry.thumbAsset)?.let { setImageBitmap(it) }
+        }
+        container.addView(img, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+
+        // 2. Smooth top/bottom dark scrim so text & badge are always legible
+        val scrim = View(context).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0x66000000, 0x18000000, 0xD805070D.toInt()),
+            )
+        }
+        container.addView(scrim, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+
+        // 3. Top-left badge pill (Active / Category)
+        val badgeText = if (active) {
+            AppLang.t("● Aktiv · ${entry.badge}", "● Active · ${entry.badge}")
+        } else {
+            entry.badge
+        }
+        val badge = TextView(context).apply {
+            text = badgeText
+            setTextColor(if (active) Color.WHITE else 0xE6E2E8F0.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, (h * 0.072f).coerceIn(14f, 20f))
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            setPadding(16, 6, 16, 6)
+            background = GradientDrawable().apply {
+                cornerRadius = 999f
+                setColor(if (active) 0xE63482FF.toInt() else 0x990D111A.toInt())
+            }
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
-        val nameView = TextView(context).apply {
-            text = entry.title
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, 28f)
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        val bar = View(context).apply {
-            background = GradientDrawable().apply {
-                cornerRadius = 8f
-                setColor(entry.accent)
-            }
-        }
-
-        card.addView(
-            badgeView,
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT),
-        )
-        card.addView(
-            nameView,
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+        container.addView(
+            badge,
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
+                leftMargin = 16
                 topMargin = 14
             },
         )
-        card.addView(
-            bar,
-            LinearLayout.LayoutParams((w * 0.42f).toInt(), 8).apply {
-                topMargin = 12
+
+        // 4. Crisp title at the bottom
+        val title = TextView(context).apply {
+            text = entry.title
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, (h * 0.125f).coerceIn(22f, 34f))
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            setShadowLayer(8f, 0f, 2f, 0xCC000000.toInt())
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        container.addView(
+            title,
+            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START).apply {
+                leftMargin = 18
+                rightMargin = 18
+                bottomMargin = 14
             },
         )
-        return card
+
+        // 5. Crisp selection border overlay
+        val border = View(context).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = radiusPx
+                setColor(Color.TRANSPARENT)
+                setStroke(
+                    if (active) 6 else 2,
+                    if (active) 0xFF3482FF.toInt() else 0x44FFFFFF,
+                )
+            }
+        }
+        container.addView(border, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        return container
     }
 
     fun close() {
+        mainHandler.removeCallbacks(autoCloseTask)
         if (visibility != View.VISIBLE) return
         visibility = View.GONE
         onClosed()
+    }
+
+    /** HorizontalScrollView that always snaps cleanly to the nearest centered card. */
+    private class SnapStrip(
+        context: Context,
+        private val step: Int,
+        private val count: Int,
+        private val onTouchActivity: () -> Unit,
+    ) : HorizontalScrollView(context) {
+        private var flung = false
+
+        override fun fling(velocityX: Int) {
+            flung = true
+            settle(velocityX)
+        }
+
+        override fun onTouchEvent(ev: MotionEvent): Boolean {
+            onTouchActivity()
+            val action = ev.actionMasked
+            flung = false
+            val handled = super.onTouchEvent(ev)
+            if (!flung && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)) {
+                settle(0)
+            }
+            return handled
+        }
+
+        private fun settle(velocityX: Int) {
+            if (step <= 0 || count <= 1) return
+            val targetIdx = when {
+                velocityX > 450 -> (scrollX / step + 1)
+                velocityX < -450 -> ((scrollX + step - 1) / step - 1)
+                else -> (scrollX + step / 2) / step
+            }.coerceIn(0, count - 1)
+            val targetX = targetIdx * step
+            post { smoothScrollTo(targetX, 0) }
+        }
+    }
+
+    companion object {
+        private const val AUTO_CLOSE_MS = 15_000L
     }
 }
