@@ -212,12 +212,10 @@ class WebSceneOverlayView(
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
-            // Suppress Chrome's text-selection/context popup so holding opens our rear screen switcher cleanly.
-            isLongClickable = false
-            setOnLongClickListener { true }
             if (previewMode) {
                 isClickable = false
                 isFocusable = false
+                isLongClickable = false
             }
             settings.apply {
                 javaScriptEnabled = true
@@ -409,6 +407,20 @@ class WebSceneOverlayView(
                 1 -> h * 0.80f
                 else -> h * 0.48f
             }
+            // Subtract the global quick-position preset reference so clockOffsetX/Y fine-tune cleanly
+            // without double-shifting when sharing offsets with the standard Clock screen.
+            val presetRefX = when (horizMode) {
+                -1 -> -165f
+                1 -> 165f
+                else -> 0f
+            }
+            val presetRefY = when (vertMode) {
+                -1 -> -145f
+                1 -> 145f
+                else -> 0f
+            }
+            val fineClockX = cfg.clockOffsetX - presetRefX
+            val fineClockY = cfg.clockOffsetY - presetRefY
 
             val face = PanelType.face(resources, cfg.theme, cfg.font)
             nowDate.time = System.currentTimeMillis()
@@ -437,8 +449,8 @@ class WebSceneOverlayView(
                     }
                     val cornerScale = if (horizMode != 0 || vertMode != 0) 0.78f else 1f
                     val effScale = scale * cornerScale
-                    val pivotX = panelDefaultCx + gridShiftX + cfg.clockOffsetX
-                    val pivotY = Panel.HEIGHT * 0.50f + gridShiftY + cfg.clockOffsetY
+                    val pivotX = panelDefaultCx + gridShiftX + fineClockX
+                    val pivotY = Panel.HEIGHT * 0.50f + gridShiftY + fineClockY
 
                     customClockArea.set(
                         Panel.CUTOUT_RIGHT + 14f,
@@ -449,7 +461,7 @@ class WebSceneOverlayView(
 
                     canvas.save()
                     canvas.scale(sx, sy)
-                    canvas.translate(gridShiftX + cfg.clockOffsetX, gridShiftY + cfg.clockOffsetY)
+                    canvas.translate(gridShiftX + fineClockX, gridShiftY + fineClockY)
                     if (kotlin.math.abs(effScale - 1f) > 0.005f) {
                         canvas.scale(effScale, effScale, panelDefaultCx, Panel.HEIGHT * 0.50f)
                     }
@@ -484,8 +496,8 @@ class WebSceneOverlayView(
                     timePaint.setShadowLayer(12f * s, 0f, 3f * s, 0xCC000000.toInt())
 
                     val cx = (if (cfg.clockVertical && horizMode == 0) safeLeft + usableW * cfg.verticalClockX.coerceIn(0.15f, 0.85f) else baseX) +
-                        cfg.clockOffsetX * sx
-                    val cy = baseCy + cfg.clockOffsetY * sy
+                        fineClockX * sx
+                    val cy = baseCy + fineClockY * sy
 
                     canvas.save()
                     if (kotlin.math.abs(cfg.clockRotation) > 0.1f) {
