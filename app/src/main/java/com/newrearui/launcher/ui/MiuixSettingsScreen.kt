@@ -2071,6 +2071,35 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
     item(key = "general_notifications") {
         val hasAccess = activity.uiHasNotificationAccess.value
         MiuixSectionCard(title = AppLang.t("Benachrichtigungen", "Notifications")) {
+            MiuixSwitchRow(
+                title = AppLang.t("Benachrichtigungen auf Rückdisplay", "Notifications on rear display"),
+                summary = AppLang.t(
+                    "Aus blendet Banner, Benachrichtigungsleiste & AOD-Symbole aus (Medien, Timer & Wecker bleiben aktiv)",
+                    "Off hides banners, notification shade & AOD badges (media, timers & alarms stay active)",
+                ),
+                checked = config.showNotifications,
+                onCheckedChange = { on ->
+                    activity.writeConfig { it.copy(showNotifications = on) }
+                    if (!on) {
+                        com.newrearui.launcher.service.BackNotices.replace(activity, emptyList())
+                        activity.sendBroadcast(
+                            Intent(RearActivity.ACTION_NOTIFICATIONS_ACTIVE)
+                                .setPackage(activity.packageName)
+                                .putExtra(RearActivity.EXTRA_NOTIFICATION_KEYS, emptyArray<String>()),
+                        )
+                    } else {
+                        activity.sendBroadcast(
+                            Intent(RearActivity.ACTION_NOTIFICATIONS_SYNC).setPackage(activity.packageName),
+                        )
+                    }
+                },
+            )
+            AnimatedVisibility(
+                visible = config.showNotifications,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column {
             if (!hasAccess) {
                 MiuixArrowRow(AppLang.t("Benachrichtigungszugriff erlauben", "Allow notification access")) {
                     activity.discloseNotificationAccessPub()
@@ -2184,6 +2213,8 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                     }
                 },
             )
+                }
+            }
         }
     }
 
@@ -2276,14 +2307,151 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                     )
                 },
             )
-            MiuixSwitchRow(
-                title = AppLang.t("Obere Wischseiten tauschen", "Swap top pull sides"),
-                summary = if (config.swapTopPulls)
-                    "Top-left: Control Center · Top-right: Notifications"
-                else
-                    "Top-left: Notifications · Top-right: Control Center",
-                checked = config.swapTopPulls,
-                onCheckedChange = { on -> activity.writeConfig { it.copy(swapTopPulls = on) } },
+            fun gestureLabel(action: String): String = when (action) {
+                PanelConfig.GESTURE_CAMERA -> AppLang.t("Kamera öffnen", "Open camera")
+                PanelConfig.GESTURE_CONTROL_CENTER -> AppLang.t("Kontrollzentrum", "Control Center")
+                PanelConfig.GESTURE_NOTIFICATIONS -> AppLang.t("Benachrichtigungen", "Notifications")
+                PanelConfig.GESTURE_WIDGETS -> AppLang.t("Widgets öffnen", "Open widgets")
+                PanelConfig.GESTURE_MEDIA -> AppLang.t("Musikplayer öffnen", "Open media player")
+                PanelConfig.GESTURE_APPS -> AppLang.t("App-Drawer öffnen", "Open app drawer")
+                PanelConfig.GESTURE_SWITCHER -> AppLang.t("Screen-Wechsler", "Screen switcher")
+                PanelConfig.GESTURE_MOMENTS -> "Rear Moments"
+                PanelConfig.GESTURE_SLEEP -> AppLang.t("Display aus / AOD", "Sleep / AOD")
+                else -> AppLang.t("Aus (keine Aktion)", "Off (no action)")
+            }
+
+            fun openGesturePicker(
+                title: String,
+                current: String,
+                choices: List<String>,
+                onPicked: (String) -> Unit,
+            ) {
+                val labels = choices.map(::gestureLabel)
+                val selected = choices.indexOf(current).coerceAtLeast(0)
+                activity.activeDialog.value = ActiveDialog.ChoicePicker(
+                    title = title,
+                    options = labels,
+                    selected = selected,
+                    onSelect = { idx -> onPicked(choices.getOrElse(idx) { choices.first() }) },
+                )
+            }
+
+            val sideActions = listOf(
+                PanelConfig.GESTURE_CAMERA,
+                PanelConfig.GESTURE_MOMENTS,
+                PanelConfig.GESTURE_CONTROL_CENTER,
+                PanelConfig.GESTURE_NOTIFICATIONS,
+                PanelConfig.GESTURE_WIDGETS,
+                PanelConfig.GESTURE_MEDIA,
+                PanelConfig.GESTURE_SWITCHER,
+                PanelConfig.GESTURE_SLEEP,
+                PanelConfig.GESTURE_NONE,
+            )
+            val topActions = listOf(
+                PanelConfig.GESTURE_NOTIFICATIONS,
+                PanelConfig.GESTURE_CONTROL_CENTER,
+                PanelConfig.GESTURE_CAMERA,
+                PanelConfig.GESTURE_WIDGETS,
+                PanelConfig.GESTURE_MEDIA,
+                PanelConfig.GESTURE_SWITCHER,
+                PanelConfig.GESTURE_MOMENTS,
+                PanelConfig.GESTURE_SLEEP,
+                PanelConfig.GESTURE_NONE,
+            )
+            val bottomActions = listOf(
+                PanelConfig.GESTURE_APPS,
+                PanelConfig.GESTURE_CAMERA,
+                PanelConfig.GESTURE_CONTROL_CENTER,
+                PanelConfig.GESTURE_NOTIFICATIONS,
+                PanelConfig.GESTURE_WIDGETS,
+                PanelConfig.GESTURE_MEDIA,
+                PanelConfig.GESTURE_SWITCHER,
+                PanelConfig.GESTURE_MOMENTS,
+                PanelConfig.GESTURE_SLEEP,
+                PanelConfig.GESTURE_NONE,
+            )
+
+            MiuixArrowRow(
+                title = AppLang.t("Wischen von links (Kameraseite → rechts)", "Swipe from left (camera side → right)"),
+                summary = gestureLabel(config.gestureLeftEdge),
+                onClick = {
+                    openGesturePicker(
+                        AppLang.t("Wischen von links", "Swipe from left"),
+                        config.gestureLeftEdge,
+                        sideActions,
+                    ) { chosen -> activity.writeConfig { it.copy(gestureLeftEdge = chosen) } }
+                },
+            )
+            MiuixArrowRow(
+                title = AppLang.t("Wischen von rechts (Rand → links)", "Swipe from right (edge → left)"),
+                summary = gestureLabel(config.gestureRightEdge),
+                onClick = {
+                    openGesturePicker(
+                        AppLang.t("Wischen von rechts", "Swipe from right"),
+                        config.gestureRightEdge,
+                        sideActions,
+                    ) { chosen -> activity.writeConfig { it.copy(gestureRightEdge = chosen) } }
+                },
+            )
+            MiuixArrowRow(
+                title = AppLang.t("Oben links herunterziehen", "Pull down from top-left"),
+                summary = gestureLabel(config.effectiveTopLeftGesture),
+                onClick = {
+                    openGesturePicker(
+                        AppLang.t("Oben links herunterziehen", "Pull down from top-left"),
+                        config.effectiveTopLeftGesture,
+                        topActions,
+                    ) { chosen ->
+                        activity.writeConfig { cur ->
+                            val tr = cur.effectiveTopRightGesture
+                            cur.copy(
+                                gestureTopLeft = chosen,
+                                gestureTopRight = tr,
+                                swapTopPulls = (chosen == PanelConfig.GESTURE_CONTROL_CENTER && tr == PanelConfig.GESTURE_NOTIFICATIONS),
+                            )
+                        }
+                    }
+                },
+            )
+            MiuixArrowRow(
+                title = AppLang.t("Oben rechts herunterziehen", "Pull down from top-right"),
+                summary = gestureLabel(config.effectiveTopRightGesture),
+                onClick = {
+                    openGesturePicker(
+                        AppLang.t("Oben rechts herunterziehen", "Pull down from top-right"),
+                        config.effectiveTopRightGesture,
+                        topActions,
+                    ) { chosen ->
+                        activity.writeConfig { cur ->
+                            val tl = cur.effectiveTopLeftGesture
+                            cur.copy(
+                                gestureTopLeft = tl,
+                                gestureTopRight = chosen,
+                                swapTopPulls = (tl == PanelConfig.GESTURE_CONTROL_CENTER && chosen == PanelConfig.GESTURE_NOTIFICATIONS),
+                            )
+                        }
+                    }
+                },
+            )
+            MiuixArrowRow(
+                title = AppLang.t("Von unten nach oben ziehen", "Pull up from bottom"),
+                summary = gestureLabel(config.gestureBottomEdge),
+                onClick = {
+                    openGesturePicker(
+                        AppLang.t("Von unten nach oben ziehen", "Pull up from bottom"),
+                        config.gestureBottomEdge,
+                        bottomActions,
+                    ) { chosen -> activity.writeConfig { it.copy(gestureBottomEdge = chosen) } }
+                },
+            )
+            Text(
+                text = AppLang.t(
+                    "Mittig hochziehen öffnet Widgets, mittig herunterziehen den Musikplayer und 0,4 s halten den Screen-Wechsler – überall, auch über HTML-Szenen. In geöffneten Apps bleiben Zurück (rechts) & Hochziehen (unten) aktiv.",
+                    "Middle swipe up opens Widgets, middle swipe down opens Media, and holding 0.4s opens the Screen Switcher — everywhere, including over HTML scenes. Inside open apps, Back (right) & Pull-up (bottom) stay active.",
+                ),
+                fontSize = 12.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
             MiuixSwitchRow(
                 title = "Rear Moments",
