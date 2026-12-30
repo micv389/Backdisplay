@@ -1,10 +1,12 @@
 package com.newrearui.launcher.data
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
 
 /**
  * German/English UI language state for Backdisplay (default: German).
@@ -13,13 +15,18 @@ import kotlinx.serialization.json.jsonPrimitive
  * - `de.json` (German translations / overrides)
  * - `en.json` (English texts / overrides)
  *
- * Editing `de.json` or `en.json` on GitHub immediately updates the app's strings
- * without needing to touch Kotlin code. Switching languages works live without restart.
+ * Persisted in both SharedPreferences and a small file (`ui_lang.txt`) + broadcast
+ * [ACTION_LANG_CHANGED] so the isolated `:rear` process and foreground service always
+ * stay in sync live when switching languages without restarting the app.
  */
 object AppLang {
     private const val PREFS = "backdisplay_prefs"
     private const val KEY_LANG = "ui_lang"
     private const val KEY_CHOSEN = "ui_lang_chosen"
+    private const val FILE_NAME = "ui_lang.txt"
+
+    const val ACTION_LANG_CHANGED = "de.micv.backdisplay.LANG_CHANGED"
+    const val EXTRA_LANG = "lang"
 
     const val DE = "de"
     const val EN = "en"
@@ -30,12 +37,36 @@ object AppLang {
     @Volatile private var deMap: Map<String, String> = emptyMap()
     @Volatile private var enMap: Map<String, String> = emptyMap()
 
+    private fun langFile(context: Context): File = File(context.applicationContext.filesDir, FILE_NAME)
+
     fun init(context: Context) {
         loadDictionaries(context)
-        val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_LANG, DE)
-            ?.lowercase()
+        val fromFile = runCatching {
+            val f = langFile(context)
+            if (f.isFile) f.readText(Charsets.UTF_8).trim().lowercase() else null
+        }.getOrNull()
+        val saved = fromFile?.takeIf { it == DE || it == EN }
+            ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_LANG, DE)
+                ?.lowercase()
         current.value = if (saved == EN) EN else DE
+    }
+
+    /** Re-reads the persisted cross-process language file (e.g. inside `:rear`). */
+    fun reload(context: Context, explicitLang: String? = null) {
+        loadDictionaries(context)
+        val explicit = explicitLang?.trim()?.lowercase()
+        if (explicit == DE || explicit == EN) {
+            current.value = explicit
+            return
+        }
+        val fromFile = runCatching {
+            val f = langFile(context)
+            if (f.isFile) f.readText(Charsets.UTF_8).trim().lowercase() else null
+        }.getOrNull()
+        if (fromFile == DE || fromFile == EN) {
+            current.value = fromFile
+        }
     }
 
     private fun loadDictionaries(context: Context) {
@@ -78,6 +109,14 @@ object AppLang {
             .putString(KEY_LANG, clean)
             .putBoolean(KEY_CHOSEN, true)
             .apply()
+        runCatching { langFile(context).writeText(clean, Charsets.UTF_8) }
+        runCatching {
+            context.applicationContext.sendBroadcast(
+                Intent(ACTION_LANG_CHANGED)
+                    .setPackage(context.packageName)
+                    .putExtra(EXTRA_LANG, clean),
+            )
+        }
     }
 
     /**
