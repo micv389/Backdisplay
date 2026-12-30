@@ -909,7 +909,7 @@ class MainActivity : ComponentActivity() {
         uiSetupSteps.value = steps
         refreshControl(steps)
         val done = Setup.allDone(steps)
-        if (autoOpen && !done && activeDialog.value == null) {
+        if (autoOpen && !done && !Setup.isPanelDisabled(this) && activeDialog.value == null) {
             activeDialog.value = ActiveDialog.SetupChecklist
         }
     }
@@ -950,8 +950,14 @@ class MainActivity : ComponentActivity() {
                 return
             }
             try {
+                if (step.kind == Setup.Kind.AUTOSTART) {
+                    Setup.setAutostartConfirmed(this, true)
+                }
                 startActivity(intent)
             } catch (_: Exception) {
+                if (step.kind == Setup.Kind.AUTOSTART) {
+                    Setup.setAutostartConfirmed(this, false)
+                }
                 toast(AppLang.t("Diese Einstellungsseite konnte nicht geöffnet werden", "Could not open that settings page"))
             }
         }
