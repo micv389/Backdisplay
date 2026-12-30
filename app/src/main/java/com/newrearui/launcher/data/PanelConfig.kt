@@ -1337,6 +1337,9 @@ data class PanelConfig(
     val gestureTopLeft: String = GESTURE_NOTIFICATIONS,
     val gestureTopRight: String = GESTURE_CONTROL_CENTER,
     val gestureBottomEdge: String = GESTURE_APPS,
+    /** Configurable middle vertical swipe actions on the rear home screen (Clock & HTML/Web scenes). */
+    val gestureMiddleUp: String = GESTURE_WIDGETS,
+    val gestureMiddleDown: String = GESTURE_MEDIA,
     /** Selected Material You rear palette preset id ("dynamic" or preset id). */
     val materialYouPreset: String = MaterialYouPalette.DYNAMIC,
     /** Resolved Material You tonal palette synced across processes. */
@@ -1371,7 +1374,7 @@ data class PanelConfig(
     /** Show charging speed / wattage next to percentage on the charging overlay. */
     val showChargeSpeed: Boolean = true,
     /** Auto-switch to the media page when playback starts without an active readout page. */
-    val autoSwitchToMedia: Boolean = true,
+    val autoSwitchToMedia: Boolean = false,
     /** Package names muted completely on the rear display. */
     val mutedNotificationPackages: Set<String> = emptySet(),
     /** Package names whose notification body is always hidden on the rear display. */
@@ -1685,6 +1688,8 @@ data class PanelConfig(
             gestureTopLeft = gestureTopLeft.takeIf { it in GESTURE_ACTIONS } ?: GESTURE_NOTIFICATIONS,
             gestureTopRight = gestureTopRight.takeIf { it in GESTURE_ACTIONS } ?: GESTURE_CONTROL_CENTER,
             gestureBottomEdge = gestureBottomEdge.takeIf { it in GESTURE_ACTIONS } ?: GESTURE_APPS,
+            gestureMiddleUp = gestureMiddleUp.takeIf { it in GESTURE_ACTIONS } ?: GESTURE_WIDGETS,
+            gestureMiddleDown = gestureMiddleDown.takeIf { it in GESTURE_ACTIONS } ?: GESTURE_MEDIA,
             widgets = widgets.sanitized(),
             glassStyle = glassStyle?.let { g ->
                 g.copy(
