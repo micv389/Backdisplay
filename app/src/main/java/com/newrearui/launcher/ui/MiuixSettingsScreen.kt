@@ -1652,8 +1652,7 @@ private fun LazyListScope.generalTabItems(
     item(key = "general_backdrop") {
         val kinds = BackdropKind.entries
         val kind = config.effectiveBackdrop
-        val hasWebScene = !activity.uiWebSceneState.value.activeId.isNullOrBlank()
-    val disabledReason = if (hasWebScene) null else clockMainScreenDisabledReason(config)
+        val disabledReason = clockMainScreenDisabledReason(config)
         MiuixSectionCard(
             title = AppLang.t("Hintergrund", "Background"),
             disabledReason = disabledReason,
@@ -2467,7 +2466,7 @@ private fun LazyListScope.screensTabItems(
         val bubbleShape = remember { RoundedCornerShape(16.dp) }
         MiuixSectionCard(title = AppLang.t("Aktiver Hauptscreen", "Active Main Screen")) {
             Text(
-                text = AppLang.t("Auf der Uhr 0,4 s gedrückt halten und dann links/rechts wischen, um zwischen Screens zu wechseln.", "Hold on the clock screen for 0.4s, then swipe left or right to switch screens."),
+                text = AppLang.t("Auf dem Rückdisplay 0,4 s gedrückt halten, um direkt zwischen Hauptscreens, HTML-Szenen und Webseiten zu wechseln.", "Hold on the rear display for 0.4s to switch between main screens, HTML scenes, and websites."),
                 fontSize = 13.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -2512,6 +2511,19 @@ private fun LazyListScope.screensTabItems(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        SceneThumbThumbnail(
+                            assetPath = com.newrearui.launcher.data.WebSceneStore.thumbForMainScreen(id),
+                            contentDescription = AppLang.tr(title),
+                            modifier = Modifier
+                                .width(78.dp)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .border(
+                                    width = if (active) 1.5.dp else 0.75.dp,
+                                    color = if (active) accentBlue else Color.White.copy(alpha = 0.14f),
+                                    shape = RoundedCornerShape(11.dp),
+                                ),
+                        )
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -3505,15 +3517,24 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                         onCheckedChange = { on -> activity.writeConfig { it.copy(clockSeconds = on) } },
                     )
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                        val selectedClockQuick = quickPosFromOffsets(config.clockOffsetX, config.clockOffsetY, 105f, 95f)
+                        val activeWebScene = com.newrearui.launcher.data.WebSceneStore.activeItem(activity.uiWebSceneState.value)
+                        val selectedClockQuick = if (activeWebScene != null) {
+                            com.newrearui.launcher.data.WebSceneStore.effectiveClockPos(activity.uiWebSceneState.value, activeWebScene)
+                        } else {
+                            quickPosFromOffsets(config.clockOffsetX, config.clockOffsetY, 105f, 95f)
+                        }
                         ClockPositionGrid(
-                            title = AppLang.t("Uhr-Schnellposition (global)", "Quick clock position (global)"),
+                            title = AppLang.t("Uhr-Schnellposition", "Quick clock position"),
                             selected = selectedClockQuick,
-                            showOff = false,
+                            showOff = activeWebScene != null,
                             onSelect = { pos ->
-                                val (ox, oy) = quickOffsetsForPos(pos, leftX = -165f, rightX = 165f, topY = -145f, bottomY = 145f)
-                                activity.setGlobalClockPos(pos)
-                                activity.writeConfig { it.copy(clockOffsetX = ox, clockOffsetY = oy) }
+                                if (activeWebScene != null) {
+                                    activity.setWebSceneClockPos(activeWebScene.id, pos)
+                                    activity.writeConfig { it.copy(clockOffsetX = 0f, clockOffsetY = 0f) }
+                                } else {
+                                    val (ox, oy) = quickOffsetsForPos(pos, leftX = -165f, rightX = 165f, topY = -145f, bottomY = 145f)
+                                    activity.writeConfig { it.copy(clockOffsetX = ox, clockOffsetY = oy) }
+                                }
                             },
                         )
                     }
