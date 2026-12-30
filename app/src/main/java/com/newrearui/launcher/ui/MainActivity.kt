@@ -595,6 +595,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun applyTabToPreview(preview: PanelPreviewView, tab: Int) {
+        preview.clearCharging()
         val override = uiPreviewSurface.value
         if (override != PREVIEW_AUTO) {
             applyExplicitSurface(preview, override)
@@ -671,8 +672,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun applyExplicitSurface(preview: PanelPreviewView, surface: Int) {
+        preview.clearCharging()
         preview.selector(false)
-        preview.setWebSceneHidden(surface != PREVIEW_CLOCK)
+        preview.setWebSceneHidden(surface != PREVIEW_CLOCK && surface != PREVIEW_NOTIF)
         preview.forceClock(surface == PREVIEW_CLOCK || surface == PREVIEW_AOD)
         when (surface) {
             PREVIEW_CLOCK -> {
@@ -729,10 +731,9 @@ class MainActivity : ComponentActivity() {
     internal fun setPreviewPeek(notice: Boolean) {
         if (uiPreviewSurface.value != PREVIEW_AUTO) return
         val preview = previewView ?: return
-        val allowWeb = !notice && !uiPreviewSelector.value &&
-            (currentTab == TAB_GENERAL || currentTab == TAB_SCREENS || currentTab == TAB_INFO || currentTab == TAB_SYSTEM)
-        preview.setWebSceneHidden(!allowWeb)
-        preview.notice(notice)
+        // NoticePeek renders cleanly on top of WebSceneOverlayView, so never hide/flicker the active HTML scene.
+        val showBanner = notice && preview.config.showNotifications && preview.config.noticesOverApps
+        preview.notice(showBanner)
     }
 
     internal fun setPreviewWidgetsAod(aod: Boolean) {
