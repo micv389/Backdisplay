@@ -13,7 +13,7 @@
 [![Lizenz](https://img.shields.io/github/license/micv389/Backdisplay?style=flat-square&color=10b981)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-14%2B%20%7C%20HyperOS-ff6900?style=flat-square&logo=android&logoColor=white)](https://github.com/micv389/Backdisplay/releases)
 [![Shizuku](https://img.shields.io/badge/Powered%20by-Shizuku%20(Ohne%20Root)-6366f1?style=flat-square)](https://shizuku.rikka.app/)
-[![Sprachen](https://img.shields.io/badge/Sprachen-Deutsch%20%7C%20English-0ea5e9?style=flat-square)](#was-in-backdisplay-neu--kombiniert-ist-stand-v109)
+[![Sprachen](https://img.shields.io/badge/Sprachen-Deutsch%20%7C%20English-0ea5e9?style=flat-square)](#was-in-backdisplay-neu--kombiniert-ist-stand-v1016)
 
 Mach das Rückdisplay deines **Xiaomi 17 Pro**, **Xiaomi 17 Pro Max**, **Xiaomi 18 Pro** oder **Xiaomi 18 Pro Max** endlich richtig nützlich!
 
@@ -67,7 +67,7 @@ Mach das Rückdisplay deines **Xiaomi 17 Pro**, **Xiaomi 17 Pro Max**, **Xiaomi 
 
 ## Inhaltsverzeichnis
 
-- [Was in Backdisplay neu & kombiniert ist (Stand v1.0.9)](#was-in-backdisplay-neu--kombiniert-ist-stand-v109)
+- [Was in Backdisplay neu & kombiniert ist (Stand v1.0.16)](#was-in-backdisplay-neu--kombiniert-ist-stand-v1016)
 - [Unterstützte Geräte](#unterstützte-geräte)
 - [Alle Funktionen im Detail](#alle-funktionen-im-detail)
   - [1. Designs, Liquid Glass Engine & Hintergründe](#1-designs-liquid-glass-engine--hintergründe)
@@ -87,13 +87,16 @@ Mach das Rückdisplay deines **Xiaomi 17 Pro**, **Xiaomi 17 Pro Max**, **Xiaomi 
 
 ---
 
-## Was in Backdisplay neu & kombiniert ist (Stand v1.0.9)
+## Was in Backdisplay neu & kombiniert ist (Stand v1.0.16)
 
 - **Kombination mit Rückdisplay-Mod (HTML-Szenen & Web-Dashboards):** 14 integrierte, interaktive Offline-HTML-Szenen (*Fuchs, Galaxie, Nordlicht, Feuerwerk, Quallen, Schnee, Wal, Glühwürmchen, Meteore, Neon, Seide, Sterne, Countdown, Lavalampe*) sowie ein vollständiger **Web-/Server-Manager** für eigene Webseiten und lokale Server-IPs (Home Assistant, ZimaOS, Grafana usw.) mit **Auto-Zoom / CSS-Zoom (60–120 %)**, **Optimierungsmodi** (*Sanft / Fokus / Aus*), **Auto-Reload** und **Kamera-Safe-Area**.
-- **Sprachauswahl beim ersten Start & komplett zweisprachig (DE / EN):** Direkt nach der Erstinstallation wählst du einmalig zwischen **Deutsch (Standard)** und **English** — noch vor Datenschutz-Hinweis und Einrichtungsassistent. Einrichtungsassistent, Dialoge, Uhr-Profile, Export/Import, Suche, Statusmeldungen und alle Einstellungen sind durchgängig lokalisiert und jederzeit live unter **System → Sprache** umschaltbar.
+- **Bild-Vorschaukarten & Rückdisplay-Wechsler überall:** Hauptscreens, gespeicherte Web-/Server-Dashboards und alle 14 HTML-Szenen zeigen echte Vorschaubilder im Screens-Tab sowie im zentriert einrastenden Halten-zum-Wechseln-Karussell auf der Rückseite.
+- **Globale Uhr-Einstellungen (alle 9 Stile & 3×3-Position):** Alle 9 HyperOS-Uhrstile, Schriftarten, Farben, 3×3-Schnellposition und erweiterte Rand-Verschiebung (`±340 dp` / `±260 dp`) werden zentral im **Uhr**-Tab eingestellt und gelten automatisch auch über allen HTML-Szenen & Web-Dashboards.
+- **Automatischer Benachrichtigungszugriff über Shizuku:** Sobald Shizuku freigegeben ist, hebt Backdisplay Androids Sideload-Sperre (*eingeschränkte Einstellungen*) selbstständig auf und aktiviert den Benachrichtigungszugriff automatisch.
+- **Externe Sprachdateien (`de.json` / `en.json`) & Sprachauswahl beim ersten Start:** Direkt nach der Erstinstallation wählst du einmalig zwischen **Deutsch (Standard)** und **English** — noch vor Datenschutz-Hinweis und Einrichtungsassistent. Einrichtungsassistent, Dialoge, Uhr-Profile, Export/Import, Suche, Statusmeldungen und alle Einstellungen sind durchgängig lokalisiert und jederzeit live unter **System → Sprache** umschaltbar.
 - **Aufgeräumte Startseite & neue Einstellungsecke „System“:** Deutlich weniger Scrollen im Haupt-Tab (*Allgemein*). Alle selten benötigten Punkte (Updates, Sprache, Sicherheit, Benachrichtigungen, Wetter, Gesten & Kontrollzentrum, Backup/Export, Einrichtung, Entwickler & Credits) sind übersichtlich im neuen **System**-Tab sowie über den **System**-Button oben rechts (mit Update-Punkt) gebündelt.
 - **Integrierter Update-Check & nahtlose App-Updates:** Automatische und manuelle Prüfung auf neue GitHub-Releases mit wegdrückbarem Top-Banner, Push-Benachrichtigung, In-App-Changelog und festem Signaturschlüssel, sodass künftige Updates direkt über die bestehende App installiert werden können (Einstellungen bleiben erhalten).
-- **Sauberes Branding & App-Footer:** Einheitliche Kennzeichnung als **Backdisplay** inklusive Versions-Footer (`Backdisplay · micv389 · v1.0.9`) am unteren Rand.
+- **Sauberes Branding & App-Footer:** Einheitliche Kennzeichnung als **Backdisplay** inklusive Versions-Footer (`Backdisplay · micv389 · v1.0.16`) am unteren Rand.
 
 ---
 
@@ -274,5 +277,3 @@ Backdisplay erkennt dein Gerät automatisch (über Systemeigenschaften, Modellco
 - **Releases & Verlauf:** [GitHub Releases](https://github.com/micv389/Backdisplay/releases)
 - **Lizenz:** [MIT](LICENSE) · siehe auch [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt)
 
-
-> Aktueller Release-Stand: **v1.0.15** – Backdisplay v1.0.15 (30.12.2026)
