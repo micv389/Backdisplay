@@ -214,7 +214,16 @@ class NotificationRelay : NotificationListenerService() {
         }
         syncExternalClockTimer(all)
         syncExternalClockAlarm(all)
-        if (!ConfigStore(this).load().matchFrontNotifications) return
+        val cfg = ConfigStore(this).load()
+        if (!cfg.showNotifications) {
+            BackNotices.replace(this, emptyList())
+            sendBroadcast(
+                Intent(RearActivity.ACTION_NOTIFICATIONS_ACTIVE).setPackage(packageName)
+                    .putExtra(RearActivity.EXTRA_NOTIFICATION_KEYS, emptyArray<String>()),
+            )
+            return
+        }
+        if (!cfg.matchFrontNotifications) return
         BackNotices.keep(this, keys.toSet())
         sendBroadcast(
             Intent(RearActivity.ACTION_NOTIFICATIONS_ACTIVE).setPackage(packageName)
@@ -264,6 +273,7 @@ class NotificationRelay : NotificationListenerService() {
             maybeUpdateExternalAlarm(sbn)
         }
         val config = ConfigStore(this).load()
+        if (!config.showNotifications) return
 
         // Ours would be a loop: the poll service's own ongoing notification is posted
         // continuously, and relaying it would put the panel's own readings back onto the
