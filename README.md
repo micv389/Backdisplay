@@ -23,12 +23,12 @@
 
 </div>
 
-| Version | Kurz-Überblick |
-| :--- | :--- |
-| **`Backdisplay_Standard`** | **1-Klick-Installation** ohne Play-Protect-Block · ohne Benachrichtigungen, Mediaplayer & System-Wecker |
-| **`Backdisplay_Full`** | **Voller Funktionsumfang** inkl. Benachrichtigungen, Mediaplayer & System-Wecker · Installation via Shizuku/ADB oder kurz pausiertes Play Protect |
+### Welche APK-Version soll ich laden?
 
-<sub>Beide Versionen nutzen dieselbe Signatur — Wechsel & Updates gehen jederzeit direkt drüber. · <a href="#schritt-2--welche-apk-version-soll-ich-wählen-standard-vs-full">Vollständiger Vergleich & Einrichtung</a></sub>
+- **`Backdisplay_Standard`** — **1-Klick-Installation** ohne Google-Play-Protect-Block *(ohne Benachrichtigungen, Mediaplayer & synchronisierte System-Wecker)*
+- **`Backdisplay_Full`** — **Voller Funktionsumfang** inkl. Benachrichtigungen, Mediaplayer & System-Wecker *(Installation per Shizuku/ADB oder kurz pausiertem Play-Protect-Scan)*
+
+<sub>Beide Versionen nutzen dieselbe Signatur — Wechsel & Updates gehen jederzeit direkt drüber. · <a href="#schritt-2--welche-apk-version-soll-ich-wählen-standard-vs-full">Ausführlicher Vergleich & Einrichtung</a></sub>
 
 ---
 
@@ -77,16 +77,14 @@
 
 Backdisplay erkennt dein Modell automatisch (`RearGeometry` + `XiaomiDevice`) und passt Kamera-Cutout, Ring-Geometrie, Vorschaulinsen, Uhr-Ränder und HTML-Szenen dynamisch an:
 
-| Gerät | Codename / Modell | Anpassung |
-| :--- | :--- | :--- |
-| **Xiaomi 17 Pro** | `pandora` · `25098PN5A*` | 904×572 px · Rundlinsen-Layout & Vorschau |
-| **Xiaomi 17 Pro Max** | `popsicle` · `2509FPN0B*` | 976×596 px · Pro-Max-Layout & Vorschau |
-| **Xiaomi 18 Pro** | `hongkong` · `2609BPN61*` | Automatische Cutout- & Linsen-Erkennung |
-| **Xiaomi 18 Pro Max** | `madrid` · `2611FPNFA*` | Automatische Pro-Max-Geometrie & 18-Pro-Max-Linsen |
+- **Xiaomi 17 Pro** (`pandora`) — 904×572 px · Rundlinsen-Layout & Vorschau
+- **Xiaomi 17 Pro Max** (`popsicle`) — 976×596 px · Pro-Max-Layout & Vorschau
+- **Xiaomi 18 Pro** (`hongkong`) — Automatische Cutout- & Linsen-Erkennung
+- **Xiaomi 18 Pro Max** (`madrid`) — Automatische Pro-Max-Geometrie & 18-Pro-Max-Linsen
 
 ---
 
-## Funktionsumfang (Stand v1.0.27)
+## Funktionsumfang (Stand v1.0.28)
 
 - **Designs, Liquid Glass & Hintergründe:** 3 Designs (*Glass, Material You, HyperOS*), Echtzeit-Liquid-Glass-Engine (5 Presets + Einzel-Element-Feintuning), Volltonfarbe, Bild-Zuschnitt, Video-Loop (Linear/Yoyo/Ping-Pong), 4 Live-AGSL-Shader (*Silk, Color bends, Metal, Liquid*), Gyroskop-Parallaxe, Glas-Wettereffekte (*Regen, Sturm, Schnee*) sowie eigene `.ttf`/`.otf`-Schriften.
 - **Hauptscreens, 14 HTML-Szenen & Web-/Server-Manager:**
@@ -138,12 +136,16 @@ Android blockiert normalen Apps den direkten Zugriff auf das Zweitdisplay. **Shi
 
 ### Schritt 2 — Welche APK-Version soll ich wählen? (Standard vs. Full)
 
-Google Play Protect blockiert beim Sideloading (z. B. direkt aus Telegram, WhatsApp oder dem Browser) automatisch APKs, die Androids `NotificationListenerService` (`BIND_NOTIFICATION_LISTENER_SERVICE`) im Manifest enthalten. Deshalb gibt es ab **v1.0.27** in jedem Release **zwei fertige APKs** mit identischer Signatur & Paket-ID (du kannst jederzeit direkt drüberinstallieren, alle Einstellungen bleiben erhalten):
+Google Play Protect blockiert beim Sideloading (z. B. direkt aus Telegram, WhatsApp oder dem Browser) automatisch APKs, die Androids `NotificationListenerService` (`BIND_NOTIFICATION_LISTENER_SERVICE`) im Manifest enthalten. Deshalb gibt es ab **v1.0.28** in jedem Release **zwei fertige APKs** mit identischer Signatur & Paket-ID (du kannst jederzeit direkt drüberinstallieren, alle Einstellungen bleiben erhalten):
 
-| Version | Empfohlen für | Enthaltene Funktionen | Einschränkungen / Installation |
-| :--- | :--- | :--- | :--- |
-| **`Backdisplay_Standard_v*.apk`** | **Einfache 1-Klick-Installation ohne Play-Protect-Block** | Liquid Glass, 9 Uhrstile (3×3), 14 HTML-Szenen, Countdown-Manager, Web-/Server-Manager, Wetter (Manuell & Auto), Mi Fitness, **lokaler Timer & Fokus-Timer**, Ladedaten, Systemmonitor, Notiz-Widget, App-Drawer (DPI & Drehung), Kontrollzentrum, Kamera, Screenshots/Aufnahme, 1 Hz LTPO AOD, BackLock, Gesichtsentsperrung, Rear Moments & alle 7 Gesten | **Ohne** gespiegelte Benachrichtigungen, **ohne** Mediaplayer-Steuerung und **ohne** synchronisierte System-Wecker/-Timer *(weil Android dafür zwingend `BIND_NOTIFICATION_LISTENER_SERVICE` im Manifest verlangt)* |
-| **`Backdisplay_Full_v*.apk`** | **Voller Funktionsumfang** | Alles aus *Standard* **plus** Benachrichtigungen auf dem Rückdisplay, Mediaplayer (Vinyl/Cover/Lyrics) und synchronisierte System-Wecker/-Timer | Kann beim direkten Antippen aus Telegram/Browser von **Play Protect** blockiert werden → Installation per **Shizuku-Installer** (*Install with Options*), **ADB** (`adb install`) oder kurz pausiertem Play-Protect-Scan |
+#### Option A: `Backdisplay_Standard_v*.apk` *(ohne Play-Protect-Block)*
+- **Empfohlen für:** Einfache 1-Klick-Installation direkt aus Browser oder Telegram.
+- **Enthalten:** Liquid Glass, 9 Uhrstile (3×3), 14 HTML-Szenen, Countdown-Manager, Web-/Server-Manager, Wetter (Manuell & Auto), Mi Fitness, lokaler Timer & Fokus-Timer, Ladedaten, Systemmonitor, Notiz-Widget, App-Drawer (DPI & Drehung), Kontrollzentrum, Kamera, Screenshots/Aufnahme, 1 Hz LTPO AOD, BackLock, Gesichtsentsperrung, Rear Moments & alle 7 Gesten.
+- **Einschränkung:** **Ohne** gespiegelte Benachrichtigungen, **ohne** Mediaplayer-Steuerung und **ohne** synchronisierte System-Wecker/-Timer *(Android verlangt dafür zwingend `BIND_NOTIFICATION_LISTENER_SERVICE` im Manifest)*.
+
+#### Option B: `Backdisplay_Full_v*.apk` *(voller Funktionsumfang)*
+- **Empfohlen für:** Alle, die zusätzlich Benachrichtigungen, Mediaplayer (Vinyl/Cover/Lyrics) und synchronisierte System-Wecker/-Timer auf dem Rückdisplay nutzen wollen.
+- **Installation:** Falls Google Play Protect beim Antippen blockiert, einfach über **Shizuku-Installer** (*Install with Options*), **ADB** (`adb install`) oder mit kurz pausiertem Play-Protect-Scan installieren.
 
 ### Schritt 3 — Backdisplay installieren & einrichten
 
@@ -165,7 +167,7 @@ Google Play Protect blockiert beim Sideloading (z. B. direkt aus Telegram, Whats
 ## Häufige Fragen (FAQ)
 
 - **Braucht Backdisplay Root?** Nein, alles läuft ohne Root über Shizuku.
-- **Kann ich jederzeit zurück zu Xiaomis Standard-Rückdisplay?** Ja — ein Tipp auf **Ausblenden** stellt Xiaomis `com.xiaomi.subscreencenter` sofort wieder her.
+- **Kann ich jederzeit zurück zu Xiaomis Standard-Rückdisplay?** Ja — ein Tipp auf **Backdisplay deaktivieren** stellt Xiaomis `com.xiaomi.subscreencenter` sofort wieder her.
 - **Bleiben meine Einstellungen bei Updates erhalten?** Ja, alle Releases sind fest signiert und können direkt drüberinstalliert werden.
 - **Braucht das Wetter eine Standort-Freigabe?** Nein — im Modus **Manuell** reicht ein Ortsname über Open-Meteo; **Auto-Standort** ist komplett optional.
 
