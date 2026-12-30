@@ -877,9 +877,18 @@ class MainActivity : ComponentActivity() {
 
     internal fun refreshSetupStringsPub() { buildSetupRows(autoOpen = false) }
 
+    private fun effectiveSetupSteps(status: ShizukuBridge.Status): List<Setup.Step> {
+        val raw = Setup.steps(this, status.granted, status.running)
+        return if (com.newrearui.launcher.BuildConfig.HAS_NOTIFICATION_LISTENER) {
+            raw
+        } else {
+            raw.filterNot { it.kind == Setup.Kind.NOTIFICATIONS }
+        }
+    }
+
     private fun buildSetupRows(autoOpen: Boolean = false) {
         val status = graph.bridge.status()
-        val steps = Setup.steps(this, status.granted, status.running)
+        val steps = effectiveSetupSteps(status)
         uiSetupSteps.value = steps
         refreshControl(steps)
         val done = Setup.allDone(steps)
@@ -890,7 +899,7 @@ class MainActivity : ComponentActivity() {
 
     internal fun onShowHideClicked() {
         val status = graph.bridge.status()
-        val steps = Setup.steps(this, status.granted, status.running)
+        val steps = effectiveSetupSteps(status)
         uiSetupSteps.value = steps
         if (!Setup.allDone(steps)) {
             activeDialog.value = ActiveDialog.SetupChecklist
@@ -955,6 +964,11 @@ class MainActivity : ComponentActivity() {
     }
 
     internal fun askNotificationAccessPub(feature: String, declined: () -> Unit) {
+        if (!com.newrearui.launcher.BuildConfig.HAS_NOTIFICATION_LISTENER) {
+            declined()
+            toast(AppLang.t("Nur in Backdisplay Full verfügbar (Play-Protect-freie Standard-Edition)", "Available in Backdisplay Full only (Play-Protect-free Standard edition)"))
+            return
+        }
         if (Setup.notificationAccess(this)) return
         val viaShizuku = graph.bridge.status().ready
         activeDialog.value = ActiveDialog.PrivacyDisclosure(
@@ -971,6 +985,10 @@ class MainActivity : ComponentActivity() {
     }
 
     internal fun discloseNotificationAccessPub() {
+        if (!com.newrearui.launcher.BuildConfig.HAS_NOTIFICATION_LISTENER) {
+            toast(AppLang.t("Nur in Backdisplay Full verfügbar (Play-Protect-freie Standard-Edition)", "Available in Backdisplay Full only (Play-Protect-free Standard edition)"))
+            return
+        }
         val viaShizuku = graph.bridge.status().ready
         activeDialog.value = ActiveDialog.PrivacyDisclosure(
             access = Privacy.Access.NOTIFICATIONS,
@@ -984,6 +1002,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun autoGrantNotificationAccessViaShizuku(silent: Boolean) {
+        if (!com.newrearui.launcher.BuildConfig.HAS_NOTIFICATION_LISTENER) return
         lifecycleScope.launch(Dispatchers.IO) {
             val ok = graph.bridge.grantNotificationAccess()
             val active = ok || Setup.notificationAccess(this@MainActivity)
@@ -1001,6 +1020,7 @@ class MainActivity : ComponentActivity() {
     }
 
     internal fun grantNotificationAccessSmartPub() {
+        if (!com.newrearui.launcher.BuildConfig.HAS_NOTIFICATION_LISTENER) return
         if (Setup.notificationAccess(this)) {
             uiHasNotificationAccess.value = true
             buildSetupRows(autoOpen = false)
@@ -1495,17 +1515,38 @@ class MainActivity : ComponentActivity() {
             toast(AppLang.t("Zuerst Shizuku starten – dafür werden Shizuku-Rechte benötigt", "Shizuku first — this needs its privilege"))
             return
         }
-        toast(if (installed) "Restoring…" else "Removing…")
+        toast(
+            if (installed) {
+                AppLang.t("Stelle Xiaomis Original-Rückdisplay wieder her…", "Restoring Xiaomi's stock rear display…")
+            } else {
+                AppLang.t("Aktiviere Backdisplay auf dem Rückdisplay…", "Enabling Backdisplay on the rear display…")
+            },
+        )
         lifecycleScope.launch(Dispatchers.IO) {
+            if (installed) {
+                // Close Backdisplay and stop its rear respawn watchdog BEFORE restoring Xiaomi's stock rear app,
+                // so the original Xiaomi rear screen takes over immediately without Backdisplay fighting it.
+                graph.bridge.hide()
+                runCatching {
+                    sendBroadcast(Intent(RearActivity.ACTION_FINISH).setPackage(packageName))
+                }
+            }
             val result = graph.bridge.setXiaomiRearApp(installed)
             withContext(Dispatchers.Main) {
                 when (result) {
                     null -> toast(AppLang.t("Shizuku antwortet nicht – läuft Shizuku?", "Shizuku's service did not answer — is Shizuku running?"))
                     true -> {
-                        toast(if (installed) AppLang.t("Xiaomis Rückdisplay-App wiederhergestellt", "Xiaomi's rear-screen app restored") else AppLang.t("Xiaomis Rückdisplay-App ausgeblendet", "Xiaomi's rear-screen app removed"))
-                        graph.bridge.show(
-                            WeatherPoll.payload(PanelState.EMPTY, loadConfig()),
-                        )
+                        if (installed) {
+                            panelHidden = true
+                            graph.bridge.hide()
+                            toast(AppLang.t("Originales Xiaomi-Rückdisplay wiederhergestellt", "Original Xiaomi rear display restored"))
+                        } else {
+                            panelHidden = false
+                            toast(AppLang.t("Backdisplay aktiviert", "Backdisplay enabled"))
+                            graph.bridge.show(
+                                WeatherPoll.payload(PanelState.EMPTY, loadConfig()),
+                            )
+                        }
                     }
                     false -> toast(AppLang.t("Das hat nicht funktioniert – siehe Protokoll", "That did not work — see the log"))
                 }
