@@ -674,17 +674,17 @@ object WidgetFormatters {
     }
 
     fun formatSpeedTier(watts: Float, plugged: Boolean): String = when {
-        !plugged -> "Battery"
+        !plugged -> com.newrearui.launcher.data.AppLang.t("Akku", "Battery")
         watts >= 45f -> "HyperCharge"
         watts >= 20f -> "Fast PD"
         watts >= 8f -> "Standard"
-        else -> "Slow"
+        else -> com.newrearui.launcher.data.AppLang.t("Langsam", "Slow")
     }
 
     fun formatEta(minutes: Int, plugged: Boolean, percent: Int): String = when {
-        percent >= 100 -> "Full"
-        !plugged -> "Unplugged"
-        minutes <= 0 -> "Estimating"
+        percent >= 100 -> com.newrearui.launcher.data.AppLang.t("Voll", "Full")
+        !plugged -> com.newrearui.launcher.data.AppLang.t("Kein Kabel", "Unplugged")
+        minutes <= 0 -> com.newrearui.launcher.data.AppLang.t("Berechne…", "Estimating")
         minutes >= 60 -> {
             val h = minutes / 60
             val m = minutes % 60
@@ -1651,23 +1651,23 @@ class RearWidgetsRenderer(private val context: Context) {
         val watts = if (mv > 0 && ma > 0) ma.toFloat() * mv / 1_000_000f else 0f
         val statusInt = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
         val statusLabel = when {
-            intent == null -> "Unknown"
-            statusInt == BatteryManager.BATTERY_STATUS_NOT_CHARGING && plugged -> "Not charging"
-            statusInt == BatteryManager.BATTERY_STATUS_FULL -> "Full"
-            pluggedInt == BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Wireless"
+            intent == null -> com.newrearui.launcher.data.AppLang.t("Unbekannt", "Unknown")
+            statusInt == BatteryManager.BATTERY_STATUS_NOT_CHARGING && plugged -> com.newrearui.launcher.data.AppLang.t("Lädt nicht", "Not charging")
+            statusInt == BatteryManager.BATTERY_STATUS_FULL -> com.newrearui.launcher.data.AppLang.t("Voll", "Full")
+            pluggedInt == BatteryManager.BATTERY_PLUGGED_WIRELESS -> com.newrearui.launcher.data.AppLang.t("Kabellos", "Wireless")
             pluggedInt == BatteryManager.BATTERY_PLUGGED_USB -> "USB"
-            pluggedInt == BatteryManager.BATTERY_PLUGGED_AC -> if (watts >= 18f) "Fast AC" else "AC"
-            plugged -> "Charging"
-            else -> "Discharging"
+            pluggedInt == BatteryManager.BATTERY_PLUGGED_AC -> if (watts >= 18f) com.newrearui.launcher.data.AppLang.t("Schnellladen", "Fast AC") else "AC"
+            plugged -> com.newrearui.launcher.data.AppLang.t("Lädt", "Charging")
+            else -> com.newrearui.launcher.data.AppLang.t("Entlädt", "Discharging")
         }
         val healthLabel = when (intent?.getIntExtra(BatteryManager.EXTRA_HEALTH, BatteryManager.BATTERY_HEALTH_UNKNOWN)) {
-            BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Warm"
-            BatteryManager.BATTERY_HEALTH_DEAD -> "Weak"
-            BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Overvolt"
-            BatteryManager.BATTERY_HEALTH_COLD -> "Cold"
-            BatteryManager.BATTERY_HEALTH_GOOD -> "Good"
-            BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> "Failure"
-            else -> "Unknown"
+            BatteryManager.BATTERY_HEALTH_OVERHEAT -> com.newrearui.launcher.data.AppLang.t("Warm", "Warm")
+            BatteryManager.BATTERY_HEALTH_DEAD -> com.newrearui.launcher.data.AppLang.t("Schwach", "Weak")
+            BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> com.newrearui.launcher.data.AppLang.t("Überspannung", "Overvolt")
+            BatteryManager.BATTERY_HEALTH_COLD -> com.newrearui.launcher.data.AppLang.t("Kalt", "Cold")
+            BatteryManager.BATTERY_HEALTH_GOOD -> com.newrearui.launcher.data.AppLang.t("Gut", "Good")
+            BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> com.newrearui.launcher.data.AppLang.t("Fehler", "Failure")
+            else -> com.newrearui.launcher.data.AppLang.t("Unbekannt", "Unknown")
         }
         val capUah = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER) ?: 0
         val capMah = capUah.coerceAtLeast(0) / 1000
@@ -2980,7 +2980,7 @@ class RearWidgetsRenderer(private val context: Context) {
         var curY = t
         if (hasHeader && curY + headerSz <= bodyBottom + 1f) {
             // Left title + signature status pill badge with live glowing dot on the right.
-            val titleText = if (cfg.showTitle) cfg.titleText.ifEmpty { "Power" } else ""
+            val titleText = if (cfg.showTitle) cfg.titleText.ifEmpty { com.newrearui.launcher.data.AppLang.t("Laden", "Power") } else ""
             val statusText = if (cfg.showStatus) snap.statusLabel else ""
             val pillH = (headerSz * 1.28f).coerceAtLeast(16f)
             var pillW = 0f
