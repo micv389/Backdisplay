@@ -3723,15 +3723,25 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                         onCheckedChange = { on -> activity.writeConfig { it.copy(clockSeconds = on) } },
                     )
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                        val selectedClockQuick = quickPosFromOffsets(config.clockOffsetX, config.clockOffsetY, 52f, 58f)
                         ClockPositionGrid(
-                            title = AppLang.t("Uhr-Schnellposition (global)", "Quick clock position (global)"),
-                            selected = selectedClockQuick,
+                            title = AppLang.t("Uhr-Position (global, randgenau)", "Clock position (global, edge-safe)"),
+                            selected = config.clockAnchor,
                             showOff = false,
                             onSelect = { pos ->
-                                val (ox, oy) = quickOffsetsForPos(pos, leftX = -52f, rightX = 52f, topY = -58f, bottomY = 58f)
                                 activity.setGlobalClockPos(pos)
-                                activity.writeConfig { it.copy(clockOffsetX = ox, clockOffsetY = oy) }
+                                activity.writeConfig { cur ->
+                                    if (cur.dateAnchor == PanelConfig.ANCHOR_FOLLOW_CLOCK) {
+                                        cur.copy(
+                                            clockAnchor = pos,
+                                            clockOffsetX = 0f,
+                                            clockOffsetY = 0f,
+                                            dateOffsetX = 0f,
+                                            dateOffsetY = 0f,
+                                        )
+                                    } else {
+                                        cur.copy(clockAnchor = pos, clockOffsetX = 0f, clockOffsetY = 0f)
+                                    }
+                                }
                             },
                         )
                     }
@@ -3871,12 +3881,13 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                     Column {
                         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                             ClockPositionGrid(
-                                title = AppLang.t("Datum-Schnellposition", "Quick date position"),
-                                selected = quickPosFromOffsets(config.dateOffsetX, config.dateOffsetY, 52f, 55f),
+                                title = AppLang.t("Datum-Position", "Date position"),
+                                selected = config.dateAnchor,
                                 showOff = false,
+                                headerPillLabel = AppLang.t("Mit Uhr", "Follow clock"),
+                                headerPillValue = PanelConfig.ANCHOR_FOLLOW_CLOCK,
                                 onSelect = { pos ->
-                                    val (ox, oy) = quickOffsetsForPos(pos, leftX = -52f, rightX = 52f, topY = -85f, bottomY = 50f)
-                                    activity.writeConfig { it.copy(dateOffsetX = ox, dateOffsetY = oy) }
+                                    activity.writeConfig { it.copy(dateAnchor = pos, dateOffsetX = 0f, dateOffsetY = 0f) }
                                 },
                             )
                         }
