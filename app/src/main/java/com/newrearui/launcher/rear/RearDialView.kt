@@ -43,6 +43,7 @@ class RearDialView(context: Context) : View(context) {
 
     var config: PanelConfig = PanelConfig.DEFAULT
         set(value) {
+            if (!value.showNotifications && history.isNotEmpty()) keepNotices(emptySet(), everything = true)
             val old = field
             field = value
             val mainScreenChanged = old.activeMainScreen != value.activeMainScreen
@@ -135,6 +136,48 @@ class RearDialView(context: Context) : View(context) {
     var onMainScreenSelected: ((String) -> Unit)? = null
     /** Optional unified screen switcher opened on long-press of the main rear screen. */
     var onLongPressMainScreen: (() -> Unit)? = null
+    /** Notifies RearActivity whenever the panel leaves or returns to the resting home clock surface (so HTML/Web scenes hide cleanly behind Widgets, Media, QS & Moments). */
+    var onHomeOverlayStateChanged: ((Boolean) -> Unit)? = null
+    private var lastClockHomeSurface = true
+
+    fun hasMediaPage(): Boolean = mediaPageAvailable()
+
+    fun isOnClockHomeSurface(): Boolean =
+        !aod && !locked && !controlCenterUp && !snap.open && !selectorOpen &&
+            pager.restingAt(clockPage) &&
+            drag != Drag.PAGE && drag != Drag.SNAP && drag != Drag.CC && drag != Drag.CC_SWITCH && drag != Drag.BRIGHT
+
+    private fun notifyHomeOverlayState() {
+        val homeNow = isOnClockHomeSurface()
+        if (homeNow != lastClockHomeSurface) {
+            lastClockHomeSurface = homeNow
+            onHomeOverlayStateChanged?.invoke(homeNow)
+        }
+    }
+
+    fun openWidgetsPage(): Boolean {
+        if (aod || locked || !wantsFullscreenWidgetsPage()) return false
+        pager.goTo(fullscreenWidgetsPage(), SystemClock.uptimeMillis())
+        invalidate()
+        notifyHomeOverlayState()
+        return true
+    }
+
+    fun openMediaPage(): Boolean {
+        if (aod || locked || !mediaPageAvailable()) return false
+        pager.goTo(mediaPage, SystemClock.uptimeMillis())
+        invalidate()
+        notifyHomeOverlayState()
+        return true
+    }
+
+    fun openRearMoments(): Boolean {
+        if (aod || locked || !snapOn()) return false
+        snap.openNow(SystemClock.uptimeMillis())
+        invalidate()
+        notifyHomeOverlayState()
+        return true
+    }
     private var selectorOpen = false
     private var selectorSessionId = 0
     private var selectorOpenFrom = 0f
@@ -3149,12 +3192,12 @@ class RearDialView(context: Context) : View(context) {
             legs["aod:bottom-slider-hide"]?.let { frameNowMs - it.startMs < BOTTOM_SLIDER_HIDE_MS.toLong() } == true
 
     internal fun hasCameraAodBadges(): Boolean {
-        if (!config.aodNotices || config.aodNoticePlacement != "cameras") return false
+        if (!config.showNotifications || !config.aodNotices || config.aodNoticePlacement != "cameras") return false
         return history.isNotEmpty()
     }
 
     internal fun hasAodBadges(): Boolean {
-        if (!config.aodNotices) return false
+        if (!config.showNotifications || !config.aodNotices) return false
         return history.isNotEmpty()
     }
 
@@ -3172,7 +3215,7 @@ class RearDialView(context: Context) : View(context) {
     private fun updateAodBadgeEdges(): Triple<Float, Float, Float> {
         val baseLeft = Panel.CUTOUT_RIGHT.toFloat()
         val count = history.distinctBy { it.pkg }.take(AodBadges.MAX).size
-        if (count <= 0 || !config.aodNotices || bottomBadgesHiddenBySlider(frameNowMs)) {
+        if (count <= 0 || !config.showNotifications || !config.aodNotices || bottomBadgesHiddenBySlider(frameNowMs)) {
             return Triple(lastBadgeEdgeLeft, lastBadgeEdgeTop, lastBadgeEdgeBottom)
         }
         val scaleX = if (width > 0) width.toFloat() / Panel.WIDTH else 1f
@@ -4305,6 +4348,7 @@ class RearDialView(context: Context) : View(context) {
      */
     private fun scheduleNext() {
         publishMirror()
+        notifyHomeOverlayState()
         removeCallbacks(widgetSecondTick)
         if (!aod && widgetsRenderer.hasActiveTimerTransitions(frameNowMs)) {
             animating = true
@@ -7909,7 +7953,8 @@ class RearDialView(context: Context) : View(context) {
                 portalEdgeTaken = false
                 portalEdgeX = event.x
                 portalEdgeY = event.y
-                portalEdge = !aod && PortalPull.startsPull(event.x, event.y, Panel.CUTOUT_RIGHT.toFloat())
+                portalEdge = !aod && config.gestureBottomEdge == PanelConfig.GESTURE_APPS &&
+                    PortalPull.startsPull(event.x, event.y, Panel.CUTOUT_RIGHT.toFloat())
             }
             android.view.MotionEvent.ACTION_MOVE -> {
                 val up = portalEdgeY - event.y
@@ -7938,9 +7983,13 @@ class RearDialView(context: Context) : View(context) {
                 noticeEdgeTaken = false
                 noticeEdgeX = event.x
                 noticeEdgeY = event.y
-                noticeEdge = !aod &&
-                    !(!ccOpen && ccGesture) &&
-                    NoticeShade.startsPull(event.x, event.y, Panel.CUTOUT_RIGHT.toFloat(), swapped = config.swapTopPulls)
+                val nLeft = config.effectiveTopLeftGesture == PanelConfig.GESTURE_NOTIFICATIONS
+                val nRight = config.effectiveTopRightGesture == PanelConfig.GESTURE_NOTIFICATIONS
+                noticeEdge = !aod && config.showNotifications &&
+                    !(!ccOpen && ccGesture) && (
+                        (nLeft && NoticeShade.startsPull(event.x, event.y, Panel.CUTOUT_RIGHT.toFloat(), swapped = false)) ||
+                            (nRight && NoticeShade.startsPull(event.x, event.y, Panel.CUTOUT_RIGHT.toFloat(), swapped = true))
+                        )
             }
             android.view.MotionEvent.ACTION_MOVE -> {
                 val dy = event.y - noticeEdgeY
@@ -8079,7 +8128,7 @@ class RearDialView(context: Context) : View(context) {
                         }
                         // Swipe in from the right on the clock screen opens Rear Moments when something
                         // has been added.
-                        sideways && event.x < downX && snapOn() && pager.restingAt(clockPage) -> {
+                        sideways && event.x < downX && config.gestureRightEdge == PanelConfig.GESTURE_MOMENTS && snapOn() && pager.restingAt(clockPage) -> {
                             snap.grab(downX, android.os.SystemClock.uptimeMillis())
                             Drag.SNAP
                         }
@@ -8630,6 +8679,7 @@ class RearDialView(context: Context) : View(context) {
         moreText: String = "",
         key: String = "",
     ) {
+        if (!config.showNotifications) return
         val now = SystemClock.elapsedRealtime()
         val next = Notice(app, pkg, title, text, moreTitle, moreText, key)
 
@@ -12611,8 +12661,12 @@ class RearDialView(context: Context) : View(context) {
                 ccCaughtSettle = false
                 val curProgress = controlCenterProgress(now)
                 val shown = curProgress > 0.01f
-                val startsPull = !shown && !locked && !aod &&
-                    ControlCenter.startsPull(event.x, event.y, CC_LENS_RIGHT, swapped = config.swapTopPulls)
+                val ccLeft = config.effectiveTopLeftGesture == PanelConfig.GESTURE_CONTROL_CENTER
+                val ccRight = config.effectiveTopRightGesture == PanelConfig.GESTURE_CONTROL_CENTER
+                val startsPull = !shown && !locked && !aod && (
+                    (ccLeft && ControlCenter.startsPull(event.x, event.y, CC_LENS_RIGHT, swapped = true)) ||
+                        (ccRight && ControlCenter.startsPull(event.x, event.y, CC_LENS_RIGHT, swapped = false))
+                    )
                 if (startsPull && widgetTapAt(event.x, event.y) != 0) {
                     ccEdgePending = true
                     ccEdgePendingPointerId = event.getPointerId(0)
