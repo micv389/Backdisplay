@@ -751,7 +751,7 @@ private fun MiuixSetupDialog(
                 val done = step.satisfied == true
                 val mark = if (done) "✓  " else ""
                 val actionable = step.open != null || step.kind != Setup.Kind.OPEN
-                val enabled = if (step.kind == Setup.Kind.XIAOMI_APP) true else !done && actionable
+                val enabled = if (step.kind == Setup.Kind.XIAOMI_APP || step.kind == Setup.Kind.AUTOSTART) true else !done && actionable
                 BasicComponent(
                     title = "$mark${step.title}",
                     summary = step.why,
