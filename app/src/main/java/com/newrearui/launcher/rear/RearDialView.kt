@@ -453,6 +453,7 @@ class RearDialView(context: Context) : View(context) {
     }
 
     private val rearDisplayGeometry: RearGeometry by lazy { RearGeometry.of(context) }
+    private val deviceCutoutUnits: Float by lazy { RearGeometry.cutoutUnitsFor(context) }
 
     private fun betweenCamerasLockBox(): PortalSheet.Box {
         val aspect = if (fitY > 0f && lab == null) fitY / fitX else (rearDisplayGeometry.fitY / rearDisplayGeometry.fitX)
@@ -2712,7 +2713,7 @@ class RearDialView(context: Context) : View(context) {
             val datePivotX = x + dateW * 0.5f
             val datePivotY = base + (dateInkBounds.top + dateInkBounds.bottom) * 0.5f
             val dateSafe = ClockAnchorLayout.Box(
-                left = Panel.CUTOUT_RIGHT + 20f,
+                left = deviceCutoutUnits + 20f,
                 top = 20f,
                 right = Panel.WIDTH - 20f,
                 bottom = Panel.HEIGHT - 20f,
@@ -12029,7 +12030,7 @@ class RearDialView(context: Context) : View(context) {
         val liveE = awayIn().let { it * it * (3f - 2f * it) }
         val clockTint = config.glassTintFor(com.newrearui.launcher.data.GlassElementKey.CLOCK).let { it + (1f - it) * liveE }
         val safeArea = ClockNotifAvoidance.Box(
-            left = Panel.CUTOUT_RIGHT.toFloat() + 14f,
+            left = deviceCutoutUnits + 14f,
             top = 16f,
             right = Panel.WIDTH.toFloat() - 14f,
             bottom = Panel.HEIGHT.toFloat() - 16f,
@@ -12078,7 +12079,7 @@ class RearDialView(context: Context) : View(context) {
             }
         }
         val clockSafe = ClockAnchorLayout.Box(
-            left = Panel.CUTOUT_RIGHT + 20f,
+            left = deviceCutoutUnits + 20f,
             top = 20f,
             right = Panel.WIDTH - 20f,
             bottom = Panel.HEIGHT - 20f,
