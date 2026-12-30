@@ -3723,21 +3723,15 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                         onCheckedChange = { on -> activity.writeConfig { it.copy(clockSeconds = on) } },
                     )
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        val selectedClockQuick = quickPosFromOffsets(config.clockOffsetX, config.clockOffsetY, 52f, 58f)
                         ClockPositionGrid(
-                            title = AppLang.t("Uhr-Position (automatisch an Rändern)", "Clock position (edge-aware)"),
-                            selected = config.clockAnchor,
+                            title = AppLang.t("Uhr-Schnellposition (global)", "Quick clock position (global)"),
+                            selected = selectedClockQuick,
                             showOff = false,
                             onSelect = { pos ->
+                                val (ox, oy) = quickOffsetsForPos(pos, leftX = -52f, rightX = 52f, topY = -58f, bottomY = 58f)
                                 activity.setGlobalClockPos(pos)
-                                activity.writeConfig { cur ->
-                                    cur.copy(
-                                        clockAnchor = pos,
-                                        clockOffsetX = 0f,
-                                        clockOffsetY = 0f,
-                                        dateOffsetX = if (cur.dateFollowsClock) 0f else cur.dateOffsetX,
-                                        dateOffsetY = if (cur.dateFollowsClock) 0f else cur.dateOffsetY,
-                                    )
-                                }
+                                activity.writeConfig { it.copy(clockOffsetX = ox, clockOffsetY = oy) }
                             },
                         )
                     }
@@ -3875,38 +3869,16 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                     exit = shrinkVertically() + fadeOut(),
                 ) {
                     Column {
-                        MiuixSwitchRow(
-                            title = AppLang.t("Datum an Uhr koppeln", "Attach date to clock"),
-                            summary = AppLang.t(
-                                "Datum wandert automatisch mit der Uhr mit und richtet sich sauber darüber oder darunter aus",
-                                "Date automatically moves with the clock and aligns cleanly above or below it",
-                            ),
-                            checked = config.dateFollowsClock,
-                            onCheckedChange = { coupled ->
-                                activity.writeConfig { cur ->
-                                    cur.copy(
-                                        dateFollowsClock = coupled,
-                                        dateOffsetX = 0f,
-                                        dateOffsetY = 0f,
-                                    )
-                                }
-                            },
-                        )
-                        AnimatedVisibility(
-                            visible = !config.dateFollowsClock,
-                            enter = expandVertically() + fadeIn(),
-                            exit = shrinkVertically() + fadeOut(),
-                        ) {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                                ClockPositionGrid(
-                                    title = AppLang.t("Datum-Position (unabhängig)", "Date position (independent)"),
-                                    selected = config.dateAnchor,
-                                    showOff = false,
-                                    onSelect = { pos ->
-                                        activity.writeConfig { it.copy(dateAnchor = pos, dateOffsetX = 0f, dateOffsetY = 0f) }
-                                    },
-                                )
-                            }
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                            ClockPositionGrid(
+                                title = AppLang.t("Datum-Schnellposition", "Quick date position"),
+                                selected = quickPosFromOffsets(config.dateOffsetX, config.dateOffsetY, 52f, 55f),
+                                showOff = false,
+                                onSelect = { pos ->
+                                    val (ox, oy) = quickOffsetsForPos(pos, leftX = -52f, rightX = 52f, topY = -85f, bottomY = 50f)
+                                    activity.writeConfig { it.copy(dateOffsetX = ox, dateOffsetY = oy) }
+                                },
+                            )
                         }
                     MiuixElementTransformSliders(
                         activity = activity,
