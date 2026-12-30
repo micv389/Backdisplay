@@ -557,6 +557,9 @@ class RearPanelService : Service() {
                     return
                 }
                 Intent.ACTION_SCREEN_OFF -> {
+                    if (com.newrearui.launcher.ui.Setup.isPanelDisabled(this@RearPanelService) ||
+                        com.newrearui.launcher.ui.Setup.shownByXiaomi(this@RearPanelService)
+                    ) return
                     aodUnlockSleepJob?.cancel()
                     aodUnlockSleepJob = null
                     lockRelightJob?.cancel()
@@ -1250,7 +1253,12 @@ class RearPanelService : Service() {
      * same rule the rest of the app follows.
      */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (com.newrearui.launcher.ui.Setup.isPanelDisabled(this) && intent?.action != ACTION_SHOW_PANEL) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_SHOW_PANEL) {
+            com.newrearui.launcher.ui.Setup.setPanelDisabled(this, false)
             val app = Graph.of(this)
             val payload = WeatherPoll.payload(app.repository.state.value, config())
             // Asked for by a tap, so lit (light defaults to true): unlike the watchdog's.
