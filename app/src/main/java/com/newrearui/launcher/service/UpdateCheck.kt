@@ -55,7 +55,8 @@ object UpdateCheck {
     private const val RELEASE_URL = "release_url"
     private const val DISMISSED_TAG = "dismissed_tag"
     private const val NOTIFIED_TAG = "notified_tag"
-    private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
+    private const val RELEASE_ETAG = "release_etag"
+    private const val CHECK_INTERVAL_MS = 30 * 60 * 1000L
     private const val CHANNEL_ID = "backdisplay_updates"
     private const val NOTIFICATION_ID = 4201
 
@@ -67,13 +68,18 @@ object UpdateCheck {
 
     fun version(@Suppress("UNUSED_PARAMETER") context: Context): String = BuildConfig.VERSION_NAME
 
-    /** Uses a daily cache for automatic checks; a manual check can bypass it with [checkNow]. */
+    /** Uses a 30-minute ETag-backed cache for automatic checks; a manual check bypasses it with [checkNow]. */
     suspend fun maybe(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val checkedAt = prefs.getLong(CHECKED_AT, 0L)
         val elapsed = System.currentTimeMillis() - checkedAt
         if (elapsed < 0L || elapsed >= CHECK_INTERVAL_MS) {
-            save(context, fetch())
+            val (rel, etag) = fetchConditional(prefs.getString(RELEASE_ETAG, null))
+            if (rel != null) {
+                save(context, rel, etag)
+            } else {
+                prefs.edit().putLong(CHECKED_AT, System.currentTimeMillis()).apply()
+            }
         }
         val avail = available(context)
         if (avail != null) {
@@ -84,9 +90,16 @@ object UpdateCheck {
     }
 
     suspend fun checkNow(context: Context): Release? {
-        save(context, fetch())
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val (rel, etag) = fetchConditional(prefs.getString(RELEASE_ETAG, null))
+        if (rel != null) {
+            save(context, rel, etag)
+        } else {
+            prefs.edit().putLong(CHECKED_AT, System.currentTimeMillis()).apply()
+        }
         val avail = available(context)
         if (avail != null) {
+            clearDismissed(context)
             notifyIfNew(context, avail)
         }
         return avail
@@ -193,20 +206,29 @@ object UpdateCheck {
         }
     }
 
-    suspend fun fetch(): Release = withContext(Dispatchers.IO) {
-        val request = Request.Builder()
+    suspend fun fetch(): Release = fetchConditional(null).first
+        ?: throw IOException("GitHub returned an empty release response")
+
+    private suspend fun fetchConditional(etag: String?): Pair<Release?, String?> = withContext(Dispatchers.IO) {
+        val rb = Request.Builder()
             .url(RELEASES_URL)
             .header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
             .header("User-Agent", "Backdisplay/${BuildConfig.VERSION_NAME}")
-            .build()
-        http.newCall(request).execute().use { response ->
+        if (!etag.isNullOrBlank()) {
+            rb.header("If-None-Match", etag)
+        }
+        http.newCall(rb.build()).execute().use { response ->
+            if (response.code == 304) {
+                return@withContext Pair(null, etag)
+            }
             if (!response.isSuccessful) {
                 throw IOException("GitHub update check failed (HTTP ${response.code})")
             }
             val body = response.body?.string()
                 ?: throw IOException("GitHub returned an empty release response")
-            parseRelease(body)
+            val newEtag = response.header("ETag")?.takeIf { it.isNotBlank() }
+            Pair(parseRelease(body), newEtag)
         }
     }
 
@@ -243,14 +265,15 @@ object UpdateCheck {
         )
     }
 
-    private fun save(context: Context, release: Release) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+    private fun save(context: Context, release: Release, etag: String? = null) {
+        val ed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putLong(CHECKED_AT, System.currentTimeMillis())
             .putString(RELEASE_TAG, release.tag)
             .putString(RELEASE_NAME, release.name)
             .putString(RELEASE_NOTES, release.notes)
             .putString(RELEASE_URL, release.url)
-            .apply()
+        if (!etag.isNullOrBlank()) ed.putString(RELEASE_ETAG, etag)
+        ed.apply()
     }
 
     private fun cachedRelease(context: Context): Release? {
