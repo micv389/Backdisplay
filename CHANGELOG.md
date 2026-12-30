@@ -1,5 +1,21 @@
 # Verlauf / Changelog
 
+## v1.0.25 (30.12.2026)
+
+### Deutsch
+- **Einheitliche Standort-Auswahl (Manuell | Auto-Standort) fürs Wetter:** Sowohl direkt unter **Screens → Wetter** als auch unter **System → Wetter & Standort** gibt es jetzt denselben klaren **Manuell | Auto-Standort**-Umschalter.
+  - **Manuell (ohne Standort-Freigabe):** Direktes Ortsnamen-Feld mit Open-Meteo-Suche und sofortiger Live-Aktualisierung von Vorschau & Rückdisplay, ohne jemals nach einer Standort-Berechtigung zu fragen.
+  - **Auto-Standort (optional mit Erlaubnis):** Klare Freigabe-Karte mit *Erlauben / Aktualisieren* und Anzeige des aufgelösten Ortsnamens in der aktiven App-Sprache (Deutsch/Englisch).
+  - **Kein Zwangs-Popup mehr:** Beim Antippen des Hauptscreens **Wetter** springt kein automatischer Standort-Dialog mehr auf — du entscheidest direkt darunter selbst zwischen *Manuell* und *Auto-Standort*.
+- **Deutschsprachige Ortsnamen & Vorschau-Sync:** `WeatherApi` fragt Ortsnamen jetzt passend zur App-Sprache (`de`/`en`) ab; beim Tippen eines manuellen Orts oder beim Wechsel zurück auf *Manuell* aktualisieren sich Vorschau und Rückdisplay sofort.
+
+### English
+- **Unified Weather location toggle (Manual | Auto location):** Added the same **Manual | Auto location** pill selector directly in both **Screens → Weather** and **System → Weather & location**.
+  - **Manual (no location permission):** Inline city input via Open-Meteo with instant live preview & rear display updates — never asks for location permission.
+  - **Auto location (optional permission):** Dedicated status row with *Allow / Refresh* and live resolved city display in the active app language.
+  - **No forced permission prompt:** Selecting the **Weather** main screen no longer auto-triggers the location permission dialog.
+- **Localized place names & instant sync:** `WeatherApi` now uses the active UI language (`de`/`en`) for geocoding & reverse geocoding, and manual city resolution or switching back to Manual immediately refreshes the preview.
+
 ## v1.0.24 (30.12.2026)
 
 ### Deutsch
