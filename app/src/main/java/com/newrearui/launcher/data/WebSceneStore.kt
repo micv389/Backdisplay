@@ -19,8 +19,8 @@ data class WebSceneItem(
     val reloadSec: Int = 0,      // 0 = off
     val safeArea: Boolean = true,
     val builtin: Boolean = false,
-    // Legacy field kept for JSON backwards compatibility; clock positioning is now global in the Clock tab.
-    val clockPos: String = CLOCK_AUTO,
+    val clockPos: String = CLOCK_AUTO, // auto | top_left..bottom_right | off
+    val thumbAsset: String = "",
 ) {
     fun isWebUrl(): Boolean = url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)
 
@@ -47,19 +47,22 @@ data class WebSceneItem(
 data class WebSceneState(
     val activeId: String? = null,
     val customItems: List<WebSceneItem> = emptyList(),
-    /** Global clock position preset shared across ALL HTML scenes, Web/Server dashboards, and Clock tab. */
-    val globalClockPos: String = WebSceneItem.CLOCK_CENTER,
-    // Legacy per-scene map kept only so older JSON files deserialize cleanly.
+    /** Optional per-scene clock position override (works for built-in HTML scenes & custom URLs). */
     val sceneClockPos: Map<String, String> = emptyMap(),
 )
 
 /**
- * Persists custom Web/Server URLs, the active Web/HTML scene selection, and the global
- * clock anchor in a process-safe JSON file shared between MainActivity and RearActivity (:rear).
+ * Persists custom Web/Server URLs and the active Web/HTML scene selection
+ * in a process-safe JSON file shared between MainActivity and RearActivity (:rear).
  * Originating from Rueckdisplay-Mod (MIT License, based on Dustnator/rueckdisplay).
  */
 object WebSceneStore {
     private const val FILE_NAME = "backdisplay_web_scenes.json"
+
+    const val THUMB_CLOCK = "scene_thumbs/p_clock.jpg"
+    const val THUMB_FITNESS = "scene_thumbs/p_fitness.jpg"
+    const val THUMB_WEATHER = "scene_thumbs/p_weather.jpg"
+    const val THUMB_WEB = "scene_thumbs/p_web.jpg"
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -68,21 +71,32 @@ object WebSceneStore {
     }
 
     val BUILTIN_SCENES: List<WebSceneItem> = listOf(
-        WebSceneItem("scene_fuchs", "Fuchs", "file:///android_asset/scenes/s_fuchs.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_galaxie", "Galaxie", "file:///android_asset/scenes/s_galaxie.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_nordlicht", "Nordlicht", "file:///android_asset/scenes/s_nordlicht.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_feuerwerk", "Feuerwerk", "file:///android_asset/scenes/s_feuerwerk.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_quallen", "Quallen", "file:///android_asset/scenes/s_quallen.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_schnee", "Schnee", "file:///android_asset/scenes/s_schnee.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_wal", "Wal", "file:///android_asset/scenes/s_wal.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_gluehwurm", "Glühwürmchen", "file:///android_asset/scenes/s_gluehwurm.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_meteore", "Meteore", "file:///android_asset/scenes/s_meteore.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_neon", "Neon", "file:///android_asset/scenes/s_neon.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_seide", "Seide", "file:///android_asset/scenes/s_seide.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_sterne", "Sterne", "file:///android_asset/scenes/s_sterne.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_countdown", "Countdown", "file:///android_asset/scenes/Countdown.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_lavalampe", "Lavalampe", "file:///android_asset/scenes/Lavalampe.html", safeArea = false, builtin = true),
+        WebSceneItem("scene_fuchs", "Fuchs", "file:///android_asset/scenes/s_fuchs.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_fuchs.jpg"),
+        WebSceneItem("scene_galaxie", "Galaxie", "file:///android_asset/scenes/s_galaxie.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_galaxie.jpg"),
+        WebSceneItem("scene_nordlicht", "Nordlicht", "file:///android_asset/scenes/s_nordlicht.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_nordlicht.jpg"),
+        WebSceneItem("scene_feuerwerk", "Feuerwerk", "file:///android_asset/scenes/s_feuerwerk.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_feuerwerk.jpg"),
+        WebSceneItem("scene_quallen", "Quallen", "file:///android_asset/scenes/s_quallen.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_quallen.jpg"),
+        WebSceneItem("scene_schnee", "Schnee", "file:///android_asset/scenes/s_schnee.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_schnee.jpg"),
+        WebSceneItem("scene_wal", "Wal", "file:///android_asset/scenes/s_wal.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_wal.jpg"),
+        WebSceneItem("scene_gluehwurm", "Glühwürmchen", "file:///android_asset/scenes/s_gluehwurm.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_gluehwurm.jpg"),
+        WebSceneItem("scene_meteore", "Meteore", "file:///android_asset/scenes/s_meteore.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_meteore.jpg"),
+        WebSceneItem("scene_neon", "Neon", "file:///android_asset/scenes/s_neon.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_neon.jpg"),
+        WebSceneItem("scene_seide", "Seide", "file:///android_asset/scenes/s_seide.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_seide.jpg"),
+        WebSceneItem("scene_sterne", "Sterne", "file:///android_asset/scenes/s_sterne.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_sterne.jpg"),
+        WebSceneItem("scene_countdown", "Countdown", "file:///android_asset/scenes/Countdown.html", safeArea = false, builtin = true, clockPos = WebSceneItem.CLOCK_OFF, thumbAsset = "scene_thumbs/p_countdown.jpg"),
+        WebSceneItem("scene_lavalampe", "Lavalampe", "file:///android_asset/scenes/Lavalampe.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_lavalampe.jpg"),
     )
+
+    fun thumbFor(item: WebSceneItem): String =
+        item.thumbAsset.ifBlank {
+            BUILTIN_SCENES.firstOrNull { it.id == item.id }?.thumbAsset ?: THUMB_WEB
+        }
+
+    fun thumbForMainScreen(screenId: String): String = when (screenId) {
+        PanelConfig.MAIN_SCREEN_MI_FITNESS -> THUMB_FITNESS
+        PanelConfig.MAIN_SCREEN_WEATHER -> THUMB_WEATHER
+        else -> THUMB_CLOCK
+    }
 
     private fun storeFile(context: Context): File = File(context.applicationContext.filesDir, FILE_NAME)
 
@@ -117,24 +131,19 @@ object WebSceneStore {
             ?: BUILTIN_SCENES.firstOrNull { it.id == id }
     }
 
-    /** Returns the single global clock position preset for all HTML scenes & Web/Server pages. */
     fun effectiveClockPos(state: WebSceneState, item: WebSceneItem?): String {
         if (item == null) return WebSceneItem.CLOCK_OFF
-        val raw = state.globalClockPos
-        return when {
-            raw.isBlank() || raw == WebSceneItem.CLOCK_AUTO || raw == WebSceneItem.CLOCK_OFF -> WebSceneItem.CLOCK_CENTER
-            else -> raw
-        }
+        return state.sceneClockPos[item.id] ?: item.clockPos
     }
 
-    fun setGlobalClockPos(context: Context, pos: String): WebSceneState {
+    fun setClockPos(context: Context, sceneId: String, pos: String): WebSceneState {
         val cur = load(context)
-        val clean = if (pos.isBlank() || pos == WebSceneItem.CLOCK_AUTO || pos == WebSceneItem.CLOCK_OFF) {
-            WebSceneItem.CLOCK_CENTER
-        } else {
-            pos
+        val nextMap = cur.sceneClockPos.toMutableMap()
+        nextMap[sceneId] = pos
+        val nextCustom = cur.customItems.map {
+            if (it.id == sceneId) it.copy(clockPos = pos) else it
         }
-        return save(context, cur.copy(globalClockPos = clean, sceneClockPos = emptyMap()))
+        return save(context, cur.copy(customItems = nextCustom, sceneClockPos = nextMap))
     }
 
     fun upsertCustom(context: Context, item: WebSceneItem, activate: Boolean = false): WebSceneState {
@@ -147,19 +156,23 @@ object WebSceneStore {
             title = cleanTitle,
             url = cleanUrl,
             builtin = false,
+            thumbAsset = item.thumbAsset.ifBlank { THUMB_WEB },
         )
         val updatedList = cur.customItems.toMutableList()
         val idx = updatedList.indexOfFirst { it.id == cleanId }
         if (idx >= 0) updatedList[idx] = entry else updatedList.add(0, entry)
+        val nextMap = cur.sceneClockPos.toMutableMap()
+        nextMap[cleanId] = entry.clockPos
         val nextActive = if (activate) cleanId else cur.activeId
-        return save(context, cur.copy(activeId = nextActive, customItems = updatedList))
+        return save(context, cur.copy(activeId = nextActive, customItems = updatedList, sceneClockPos = nextMap))
     }
 
     fun deleteCustom(context: Context, id: String): WebSceneState {
         val cur = load(context)
         val nextList = cur.customItems.filterNot { it.id == id }
         val nextActive = if (cur.activeId == id) null else cur.activeId
-        return save(context, cur.copy(activeId = nextActive, customItems = nextList))
+        val nextMap = cur.sceneClockPos - id
+        return save(context, cur.copy(activeId = nextActive, customItems = nextList, sceneClockPos = nextMap))
     }
 
     fun setActive(context: Context, id: String?): WebSceneState {
