@@ -1,5 +1,13 @@
 # Verlauf / Changelog
 
+## v1.0.15 (30.12.2026)
+
+### Deutsch
+- **Eindeutige Buttons auf der Startseite:** Der Hinweis-Button im Update-Banner heißt jetzt **„Später“** und der Hauptschalter darunter klar **„Rückdisplay ausblenden“** bzw. **„Auf Rückdisplay anzeigen“** (kein doppeltes „Ausblenden“ mehr).
+
+### English
+- **Clearer home screen buttons:** Renamed the update banner dismiss button to **"Later"** and the main rear-screen toggle to **"Hide rear display"** / **"Show on rear display"** to avoid duplicate labels.
+
 ## v1.0.14 (30.12.2026)
 
 ### Deutsch
