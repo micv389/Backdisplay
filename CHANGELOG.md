@@ -1,16 +1,20 @@
 # Verlauf / Changelog
 
-## v1.0.14 (30.12.2026)
+## v1.0.15 (30.12.2026)
 
 ### Deutsch
-- **Automatische Update-Push-Benachrichtigung im Hintergrund:** Der Hintergrunddienst prüft jetzt alle 6 Stunden selbstständig auf neue GitHub-Releases und zeigt neue Versionen auch ohne Öffnen der App als Push-Benachrichtigung an.
-- **Eindeutige Buttons & Build-Fix:** Update-Banner nutzt jetzt „Später“ und der Hauptschalter „Rückdisplay ausblenden“ (kein doppeltes „Ausblenden“ mehr); fehlende Imports in `RearActivity.kt` behoben.
-- **Uhr-Einstellungen komplett global:** Die doppelte Positions-Auswahl pro Datei im Screens-Tab sowie im Web-/Server-Editor wurde entfernt. Alle Uhr-Optionen (An/Aus, Stil, Schriftart, Farbe, Größe, 3×3-Schnellposition, Feinversatz, Drehung, Datum & Akku) werden jetzt ausschließlich und zentral im **Uhr**-Tab eingestellt und gelten automatisch für den normalen Uhr-Screen, alle 14 HTML-Szenen und alle Web-/Server-Dashboards.
+- **Bild-Vorschaukarten & verbesserter Rückdisplay-Wechsler:** Hauptscreens, gespeicherte Web-/Server-Dashboards und alle 14 Offline-HTML-Szenen zeigen jetzt echte Vorschaubilder im Screens-Tab sowie im zentriert einrastenden Rückdisplay-Wechsler.
+- **Halten-zum-Wechseln über HTML- & Web-Szenen behoben:** Langes Drücken (~0,4 s) rechts neben den Kameralinsen öffnet den Wechsler jetzt zuverlässig auch über aktiven HTML-Szenen und Server-Dashboards (mit unterdrückter WebView-Textauswahl, größerer Fingertoleranz, Sperrstatus-Abgleich und korrigierten `Handler`/`Looper`-Imports).
+- **Uhr-Einstellungen komplett global:** Doppelte Positions-Auswahl pro Szene im Screens-Tab und Web-/Server-Editor entfernt – alle Uhr-Optionen (Stil, Schrift, Farbe, Größe, 3×3-Schnellposition, Feinversatz, Drehung, Datum & Akku) werden zentral im **Uhr**-Tab eingestellt und gelten global für alle Screens und HTML-/Web-Szenen.
+- **Automatische Update-Push-Benachrichtigungen im Hintergrund:** Der Hintergrunddienst prüft jetzt alle 6 Stunden automatisch auf neue GitHub-Releases und benachrichtigt auch bei geschlossener App.
+- **Eindeutige Buttons auf der Startseite:** Update-Banner nutzt jetzt **„Später“** und der Hauptschalter **„Rückdisplay ausblenden“** / **„Auf Rückdisplay anzeigen“** (kein doppeltes „Ausblenden“ mehr).
 
 ### English
-- **Background update push notifications:** The background service now checks GitHub Releases every 6 hours and sends a push notification even without opening the app.
-- **Clearer button labels & build fix:** Changed the update banner button to "Later" and main toggle to "Hide rear display", and fixed missing imports in `RearActivity.kt`.
-- **Fully global Clock settings:** Removed duplicate per-scene clock position pickers from the Screens tab and Web/Server editor. All clock settings (on/off, style, font, color, size, 3×3 quick position, fine offsets, rotation, date, and battery) now live solely in the **Clock** tab and apply globally across the Clock screen, all 14 HTML scenes, and all Web/Server dashboards.
+- **Visual preview thumbnails & upgraded rear switcher:** Main screens, saved Web/Server dashboards, and all 14 offline HTML scenes now show real preview thumbnails in both the Screens tab and the snapping rear hold-to-switch carousel.
+- **Fixed hold-to-switch over HTML & Web scenes:** Long-pressing (~0.4s) right of the camera lenses now reliably opens the rear switcher over active HTML scenes and web dashboards (suppressing WebView text selection, improving touch tolerance, syncing lock state, and fixing missing `Handler`/`Looper` imports).
+- **Fully global Clock settings:** Removed duplicate per-scene clock pickers from the Screens tab and Web/Server editor — all clock settings live solely in the **Clock** tab and apply globally across every screen and HTML/Web scene.
+- **Background update push notifications:** The background service now checks GitHub Releases every 6 hours and sends push notifications even when the app is closed.
+- **Clearer home screen buttons:** Renamed the update banner dismiss button to **"Later"** and the main toggle to **"Hide rear display"** / **"Show on rear display"**.
 
 ## v1.0.13 (30.12.2026)
 
