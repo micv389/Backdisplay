@@ -17,16 +17,28 @@
 [![Shizuku](https://img.shields.io/badge/Ben%C3%B6tigt-Shizuku%20(Ohne%20Root)-6366f1?style=flat-square)](https://github.com/RikkaApps/Shizuku/releases)
 [![Sprachen](https://img.shields.io/badge/Sprachen-Deutsch%20%7C%20English-0ea5e9?style=flat-square)](README.en.md)
 
-**📥 Download: [Alle Releases & APKs öffnen](https://github.com/micv389/Backdisplay/releases)** — jedes Release enthält **2 Versionen** *(gleiche Signatur, Wechsel jederzeit per Drüberinstallieren)*:  
-**`Backdisplay_Standard`** *(1-Klick-Installation ohne Play-Protect-Block; ohne Benachrichtigungen, Mediaplayer & System-Wecker)* · **`Backdisplay_Full`** *(voller Funktionsumfang; Installation über Shizuku/ADB oder kurz pausiertes Play Protect · [Vergleich & Details](#schritt-2--welche-apk-version-soll-ich-wählen-standard-vs-full))*
+<br>
+
+[![Download](https://img.shields.io/badge/Download-Releases%20%26%20APKs-2563eb?style=for-the-badge&logo=github&logoColor=white)](https://github.com/micv389/Backdisplay/releases)
+
+</div>
+
+| Version | Kurz-Überblick |
+| :--- | :--- |
+| **`Backdisplay_Standard`** | **1-Klick-Installation** ohne Play-Protect-Block · ohne Benachrichtigungen, Mediaplayer & System-Wecker |
+| **`Backdisplay_Full`** | **Voller Funktionsumfang** inkl. Benachrichtigungen, Mediaplayer & System-Wecker · Installation via Shizuku/ADB oder kurz pausiertes Play Protect |
+
+<sub>Beide Versionen nutzen dieselbe Signatur — Wechsel & Updates gehen jederzeit direkt drüber. · <a href="#schritt-2--welche-apk-version-soll-ich-wählen-standard-vs-full">Vollständiger Vergleich & Einrichtung</a></sub>
+
+---
 
 **Backdisplay** kombiniert die komplette System-Power von **TergoUI** (*New Rear UI / Magic Rear*) mit den **14 interaktiven Offline-HTML-Szenen** und dem **Web-/Server-Manager** aus **Rückdisplay-Mod** — vollständig zweisprachig (**Deutsch & Englisch**) und **ohne Root** (über Shizuku).
 
 > Du möchtest lieber eine schlanke Lösung **ganz ohne Shizuku**? Schau dir [**Rueckdisplay-Mod**](https://github.com/micv389/Rueckdisplay-Mod) an.
 
-<img src="assets/rear-showcase.gif" alt="Backdisplay Live-Vorschau auf dem Rückdisplay" width="480">
-
-</div>
+<p align="center">
+  <img src="assets/rear-showcase.gif" alt="Backdisplay Live-Vorschau auf dem Rückdisplay" width="480">
+</p>
 
 ---
 
@@ -168,6 +180,3 @@ Google Play Protect blockiert beim Sideloading (z. B. direkt aus Telegram, Whats
 - **Code-Lizenz:** [MIT](LICENSE)
 - **Schriften:** [SIL Open Font License 1.1](https://scripts.sil.org/OFL) — **Outfit** ([`OFL-Outfit.txt`](app/src/main/assets/licenses/OFL-Outfit.txt)) & **Departure Mono** von Helena Zhang ([`OFL-DepartureMono.txt`](app/src/main/assets/licenses/OFL-DepartureMono.txt))
 - **KI-Modelle, Icons & Bibliotheken:** ONNX Runtime (MIT), SFace & MiniFASNet (Apache-2.0), Material Symbols (Apache-2.0), Shizuku, MiuiX Compose, Kyant Backdrop, HiddenApiBypass, OkHttp, AndroidX/Media3/CameraX & ML Kit · alle Details siehe [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt)
-
-
-> Aktueller Release-Stand: **v1.0.27** – Backdisplay v1.0.27 (30.12.2026)
