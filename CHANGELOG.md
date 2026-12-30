@@ -1,5 +1,23 @@
 # Verlauf / Changelog
 
+## v1.0.30 (30.12.2026)
+
+### Deutsch
+- **Kritischer Fix für „Backdisplay deaktivieren“ (bleibt jetzt wirklich dauerhaft aus!):**
+  - Ursache behoben: `RearUserService` lief ebenfalls unter dem Prozess-Suffix `:rear` und hat sich in `v1.0.28`/`v1.0.29` per `pkill` selbst beendet, worauf `ShizukuBridge.onServiceDisconnected()` den Shizuku-Dienst sofort frisch neu gestartet hat (inkl. aktivem App-Drawer-Wisch und Watchdog).
+  - `RearUserService.hide()` entfernt jetzt nur noch den eigenen `RearActivity`-Task und beendet gezielt ausschließlich den App-UI-Prozess (niemals die eigene Shizuku-PID/UID). Danach trennt und beendet `ShizukuBridge.disconnectUserService()` den Shizuku-Dienst sauber (`unbindUserService(..., remove = true)`), sodass kein `getevent`/Touch-Watcher, App-Drawer oder Watchdog mehr aktiv bleibt.
+  - Zusätzliche Sperren in `ShizukuBridge` (`onServiceConnected`, `onServiceDisconnected`, `wake`, `bindWhenReachable`), `RearPanelService` (`onCreate`, `safeSupervise`), `MainActivity.onResume()` und `NotificationRelay` garantieren, dass Backdisplay aus bleibt, bis du wieder **Backdisplay aktivieren** tippst.
+- **Erweiterte Konflikt-Erkennung (bekannte Mods + Heuristik + Live-Check auf Display 1):**
+  - Prüft neben der erweiterten Liste bekannter Rückdisplay-Mods (*TergoUI*, *New Rear UI*, *Magic Rear*, *Rückdisplay-Mod*) zusätzlich installierte Nutzer-Launcher-Apps per Stichwort-Heuristik (ohne `QUERY_ALL_PACKAGES`) **und** prüft nach dem Deaktivieren live per Shizuku (`rearTopPackage` auf Display 1), ob irgendeine fremde App das Rückdisplay sofort wieder übernimmt.
+
+### English
+- **Critical fix for "Disable Backdisplay" (now stays completely off until re-enabled):**
+  - Fixed the root cause where `RearUserService` (which also uses the `:rear` process suffix) killed itself via `pkill` during `hide()`, causing `ShizukuBridge.onServiceDisconnected()` to immediately respawn a fresh shell service with active touch watchers and App Drawer gestures.
+  - `RearUserService.hide()` now only removes `RearActivity` tasks and targets strictly the non-shell `:rear` app PID; afterwards `ShizukuBridge.disconnectUserService()` cleanly tears down the Shizuku UserService (`unbindUserService(..., remove = true)`).
+  - Added disabled-state guards across `ShizukuBridge`, `RearPanelService.onCreate()`, `MainActivity.onResume()`, and `NotificationRelay` so nothing restarts until you tap **Enable Backdisplay**.
+- **Upgraded conflict detection (known mods + launcher heuristics + live Display-1 check):**
+  - Combines an expanded known-mod list, a permission-free keyword scan of installed user launcher apps, and a live Shizuku Display-1 top-package check (`rearTopPackage`) right after disabling to catch even unknown competing apps.
+
 ## v1.0.29 (30.12.2026)
 
 ### Deutsch
