@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
     internal val uiSetupSteps = mutableStateOf<List<Setup.Step>>(emptyList())
     internal val uiShowLabel = mutableStateOf("Show on the back")
     internal val uiRivalApps = mutableStateOf<List<com.newrearui.launcher.rear.RearConflictDetector.RivalApp>>(emptyList())
+    private var lastForeignRearPkg: String? = null
     internal val uiHasNotificationAccess = mutableStateOf(false)
     internal val uiFaceEnrolled = mutableStateOf(false)
     internal val uiFaceCameraAllowed = mutableStateOf(false)
@@ -232,7 +233,7 @@ class MainActivity : ComponentActivity() {
         val resumeCfg = ConfigStore(this).load()
         loadPortalPreview(resumeCfg.portalApps, resumeCfg.portalOnlySelected, again = true)
 
-        if (graph.bridge.status().granted) {
+        if (graph.bridge.status().granted && !Setup.isPanelDisabled(this) && !Setup.shownByXiaomi(this)) {
             graph.bridge.bind()
             if (!Setup.notificationAccess(this)) {
                 autoGrantNotificationAccessViaShizuku(silent = true)
@@ -865,8 +866,8 @@ class MainActivity : ComponentActivity() {
         uiShizukuState.value = graph.bridge.status()
     }
 
-    internal fun refreshRivalApps() {
-        uiRivalApps.value = com.newrearui.launcher.rear.RearConflictDetector.detect(this)
+    internal fun refreshRivalApps(activeDisplayPkg: String? = lastForeignRearPkg) {
+        uiRivalApps.value = com.newrearui.launcher.rear.RearConflictDetector.detect(this, activeDisplayPkg)
     }
 
     internal fun openAppDetails(packageName: String) {
@@ -1551,16 +1552,31 @@ class MainActivity : ComponentActivity() {
             RearPanelService.stop(this)
         }
         lifecycleScope.launch(Dispatchers.IO) {
+            var activeForeignPkg: String? = null
             val result: Boolean? = if (installed) {
                 graph.bridge.hide()
                 runCatching {
                     sendBroadcast(Intent(RearActivity.ACTION_FINISH).setPackage(packageName))
                 }
-                if (Setup.xiaomiRearAppInstalled(this@MainActivity) != null) {
+                val restored = if (Setup.xiaomiRearAppInstalled(this@MainActivity) != null) {
                     graph.bridge.setXiaomiRearApp(true)
                 } else {
                     true
                 }
+                // Brief pause so Display 1 settles, then inspect whether any foreign app grabbed Display 1
+                runCatching { Thread.sleep(1_200L) }
+                val topPkg = graph.bridge.rearTopPackage()
+                if (!topPkg.isNullOrBlank() &&
+                    topPkg != packageName &&
+                    topPkg != com.newrearui.launcher.Panel.XIAOMI_REAR_APP &&
+                    topPkg != "com.android.systemui"
+                ) {
+                    activeForeignPkg = topPkg
+                }
+                // Cleanly unbind & terminate Shizuku's RearUserService so zero touch/getevent
+                // watchers, App-Drawer swipes, or keep-alive loops remain active while disabled.
+                graph.bridge.disconnectUserService()
+                restored
             } else {
                 graph.bridge.setXiaomiRearApp(false)
             }
@@ -1570,20 +1586,30 @@ class MainActivity : ComponentActivity() {
                     true -> {
                         if (installed) {
                             panelHidden = true
-                            val rivals = com.newrearui.launcher.rear.RearConflictDetector.detect(this@MainActivity)
+                            lastForeignRearPkg = activeForeignPkg
+                            val rivals = com.newrearui.launcher.rear.RearConflictDetector.detect(this@MainActivity, activeForeignPkg)
                             uiRivalApps.value = rivals
-                            if (rivals.isNotEmpty()) {
+                            val activeOnRear = rivals.firstOrNull { it.onRearDisplay }
+                            if (activeOnRear != null) {
+                                toast(
+                                    AppLang.t(
+                                        "Andere App hat das Rückdisplay übernommen: ${activeOnRear.label}",
+                                        "Another app claimed the rear display: ${activeOnRear.label}",
+                                    ),
+                                )
+                            } else if (rivals.isNotEmpty()) {
                                 val names = rivals.joinToString(", ") { it.label }
                                 toast(
                                     AppLang.t(
-                                        "Hinweis: $names ist installiert und könnte das Rückdisplay wieder übernehmen",
-                                        "Note: $names is installed and may re-claim the rear display",
+                                        "Hinweis: $names ist installiert und könnte das Rückdisplay übernehmen",
+                                        "Note: $names is installed and may claim the rear display",
                                     ),
                                 )
                             } else {
-                                toast(AppLang.t("Backdisplay deaktiviert – Original-Rückdisplay aktiv", "Backdisplay disabled — stock rear display active"))
+                                toast(AppLang.t("Backdisplay vollständig deaktiviert – Original-Rückdisplay aktiv", "Backdisplay completely disabled — stock rear display active"))
                             }
                         } else {
+                            lastForeignRearPkg = null
                             Setup.setPanelDisabled(this@MainActivity, false)
                             panelHidden = false
                             RearPanelService.start(this@MainActivity)
