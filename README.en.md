@@ -13,7 +13,7 @@
 [![License](https://img.shields.io/github/license/micv389/Backdisplay?style=flat-square&color=10b981)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-14%2B%20%7C%20HyperOS-ff6900?style=flat-square&logo=android&logoColor=white)](https://github.com/micv389/Backdisplay/releases)
 [![Shizuku](https://img.shields.io/badge/Powered%20by-Shizuku%20(No%20Root)-6366f1?style=flat-square)](https://shizuku.rikka.app/)
-[![Languages](https://img.shields.io/badge/Languages-Deutsch%20%7C%20English-0ea5e9?style=flat-square)](#whats-new--combined-in-backdisplay-v1018)
+[![Languages](https://img.shields.io/badge/Languages-Deutsch%20%7C%20English-0ea5e9?style=flat-square)](#whats-new--combined-in-backdisplay-v1019)
 
 Turn the rear screen on your **Xiaomi 17 Pro**, **Xiaomi 17 Pro Max**, **Xiaomi 18 Pro**, or **Xiaomi 18 Pro Max** into a genuinely powerful secondary display!
 
@@ -67,7 +67,7 @@ Turn the rear screen on your **Xiaomi 17 Pro**, **Xiaomi 17 Pro Max**, **Xiaomi 
 
 ## Table of Contents
 
-- [What's New & Combined in Backdisplay (v1.0.18)](#whats-new--combined-in-backdisplay-v1018)
+- [What's New & Combined in Backdisplay (v1.0.19)](#whats-new--combined-in-backdisplay-v1019)
 - [Supported Devices](#supported-devices)
 - [All Features in Detail](#all-features-in-detail)
   - [1. Themes, Liquid Glass Engine & Wallpapers](#1-themes-liquid-glass-engine--wallpapers)
@@ -87,7 +87,7 @@ Turn the rear screen on your **Xiaomi 17 Pro**, **Xiaomi 17 Pro Max**, **Xiaomi 
 
 ---
 
-## What's New & Combined in Backdisplay (v1.0.18)
+## What's New & Combined in Backdisplay (v1.0.19)
 
 - **Integrated Rueckdisplay-Mod HTML Scenes & Web/Server Manager:** 14 built-in interactive offline HTML scenes (*Fox, Galaxy, Aurora, Fireworks, Jellyfish, Snow, Whale, Fireflies, Meteors, Neon, Silk, Stars, Countdown, Lava Lamp*) plus a full **Web/Server Manager** for local LAN dashboards (Home Assistant, ZimaOS, Grafana) and web pages with **Auto-Zoom / CSS zoom (60–120%)**, **Optimization modes** (*Soft / Focus / Off*), **Auto-Reload**, and **Camera Safe Area**.
 - **Visual Preview Thumbnails & Universal Hold-to-Switch:** Main screens, saved Web/Server dashboards, and all 14 offline HTML scenes feature real preview thumbnails in both the Screens tab and the snapping rear hold-to-switch carousel.
@@ -96,7 +96,7 @@ Turn the rear screen on your **Xiaomi 17 Pro**, **Xiaomi 17 Pro Max**, **Xiaomi 
 - **External JSON Language Files (`de.json` / `en.json`) & First-Launch Picker:** Pick **Deutsch (default)** or **English** on first launch before the privacy notice and setup checklist; switch live anytime under **System → Language**. Setup checklist, dialogs, clock profiles, backup/restore, search, toasts, and settings are fully localized.
 - **Cleaner Home Screen & New "System" Settings Section:** Dramatically reduced scrolling on the main *General* tab. Infrequently changed settings (Updates, Language, Security, Notifications, Weather, Gestures & Control Center, Backup/Export, Setup, Developer & Credits) live neatly inside the new **System** tab and top-right **System** shortcut (with update indicator dot).
 - **Built-in Update Checker & Seamless Updates:** Automatic and manual GitHub Releases check with dismissible top banner, push notification, in-app changelog, and a fixed signing key so future releases install right over existing builds without losing settings.
-- **Clean Branding & Version Footer:** Consistent **Backdisplay** naming and version footer (`Backdisplay · micv389 · v1.0.18`).
+- **Clean Branding & Version Footer:** Consistent **Backdisplay** naming and version footer (`Backdisplay · micv389 · v1.0.19`).
 
 ---
 
