@@ -182,3 +182,6 @@ Google Play Protect blockiert beim Sideloading (z. B. direkt aus Telegram, Whats
 - **Code-Lizenz:** [MIT](LICENSE)
 - **Schriften:** [SIL Open Font License 1.1](https://scripts.sil.org/OFL) — **Outfit** ([`OFL-Outfit.txt`](app/src/main/assets/licenses/OFL-Outfit.txt)) & **Departure Mono** von Helena Zhang ([`OFL-DepartureMono.txt`](app/src/main/assets/licenses/OFL-DepartureMono.txt))
 - **KI-Modelle, Icons & Bibliotheken:** ONNX Runtime (MIT), SFace & MiniFASNet (Apache-2.0), Material Symbols (Apache-2.0), Shizuku, MiuiX Compose, Kyant Backdrop, HiddenApiBypass, OkHttp, AndroidX/Media3/CameraX & ML Kit · alle Details siehe [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt)
+
+
+> Aktueller Release-Stand: **v1.0.28** – Backdisplay v1.0.28 (30.12.2026)
