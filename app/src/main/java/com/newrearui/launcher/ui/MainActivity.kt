@@ -146,8 +146,10 @@ class MainActivity : ComponentActivity() {
             MiuixSettingsApp(activity = this)
         }
 
-        // Starts the poll loop once across the app.
-        RearPanelService.start(this)
+        // Starts the poll loop only when Backdisplay is active.
+        if (!Setup.isPanelDisabled(this) && !Setup.shownByXiaomi(this)) {
+            RearPanelService.start(this)
+        }
 
         bindPreview()
         refreshStatus()
@@ -867,12 +869,9 @@ class MainActivity : ComponentActivity() {
             uiShowLabel.value = "Setup"
             return
         }
-        val hidden = when (Setup.xiaomiRearAppInstalled(this)) {
-            true -> true
-            false -> false
-            null -> panelHidden
-        }
-        uiShowLabel.value = if (hidden) "Show on the back" else "Hide"
+        val disabled = Setup.isPanelDisabled(this) || Setup.xiaomiRearAppInstalled(this) == true
+        panelHidden = disabled
+        uiShowLabel.value = if (disabled) "Show on the back" else "Hide"
     }
 
     internal fun refreshSetupStringsPub() { buildSetupRows(autoOpen = false) }
@@ -905,18 +904,23 @@ class MainActivity : ComponentActivity() {
             activeDialog.value = ActiveDialog.SetupChecklist
             return
         }
-        when (Setup.xiaomiRearAppInstalled(this)) {
-            true -> activeDialog.value = ActiveDialog.ConfirmRemoveXiaomiApp
-            false -> setXiaomiRearAppPub(installed = true)
-            null -> if (panelHidden) {
-                panelHidden = false
-                graph.bridge.show(WeatherPoll.payload(PanelState.EMPTY, loadConfig()))
-                refreshControl(steps)
-            } else {
-                panelHidden = true
-                graph.bridge.hide()
-                refreshControl(steps)
-            }
+        val xiaomiInstalled = Setup.xiaomiRearAppInstalled(this)
+        val disabled = Setup.isPanelDisabled(this) || xiaomiInstalled == true
+        if (!disabled) {
+            // Deactivate Backdisplay completely and restore Xiaomi's original rear display
+            setXiaomiRearAppPub(installed = true)
+        } else if (xiaomiInstalled == true) {
+            activeDialog.value = ActiveDialog.ConfirmRemoveXiaomiApp
+        } else {
+            // Xiaomi's app is already suspended/absent: re-enable Backdisplay immediately
+            Setup.setPanelDisabled(this, false)
+            panelHidden = false
+            RearPanelService.start(this)
+            val cfg = loadConfig()
+            graph.bridge.setFrontSwipe(cfg.frontSwipe)
+            graph.bridge.show(WeatherPoll.payload(PanelState.EMPTY, cfg))
+            toast(AppLang.t("Backdisplay aktiviert", "Backdisplay enabled"))
+            refreshControl(steps)
         }
     }
 
@@ -1517,38 +1521,58 @@ class MainActivity : ComponentActivity() {
         }
         toast(
             if (installed) {
-                AppLang.t("Stelle Xiaomis Original-Rückdisplay wieder her…", "Restoring Xiaomi's stock rear display…")
+                AppLang.t("Deaktiviere Backdisplay & stelle Original-Rückdisplay her…", "Disabling Backdisplay & restoring stock rear display…")
             } else {
                 AppLang.t("Aktiviere Backdisplay auf dem Rückdisplay…", "Enabling Backdisplay on the rear display…")
             },
         )
+        if (installed) {
+            // Persist disabled state & stop the foreground service BEFORE shell teardown
+            // so neither Watchdog nor screenReceiver can re-spawn the panel.
+            Setup.setPanelDisabled(this, true)
+            panelHidden = true
+            RearPanelService.stop(this)
+        }
         lifecycleScope.launch(Dispatchers.IO) {
-            if (installed) {
-                // Close Backdisplay and stop its rear respawn watchdog BEFORE restoring Xiaomi's stock rear app,
-                // so the original Xiaomi rear screen takes over immediately without Backdisplay fighting it.
+            val result: Boolean? = if (installed) {
                 graph.bridge.hide()
                 runCatching {
                     sendBroadcast(Intent(RearActivity.ACTION_FINISH).setPackage(packageName))
                 }
+                if (Setup.xiaomiRearAppInstalled(this@MainActivity) != null) {
+                    graph.bridge.setXiaomiRearApp(true)
+                } else {
+                    true
+                }
+            } else {
+                graph.bridge.setXiaomiRearApp(false)
             }
-            val result = graph.bridge.setXiaomiRearApp(installed)
             withContext(Dispatchers.Main) {
                 when (result) {
                     null -> toast(AppLang.t("Shizuku antwortet nicht – läuft Shizuku?", "Shizuku's service did not answer — is Shizuku running?"))
                     true -> {
                         if (installed) {
                             panelHidden = true
-                            graph.bridge.hide()
-                            toast(AppLang.t("Originales Xiaomi-Rückdisplay wiederhergestellt", "Original Xiaomi rear display restored"))
+                            toast(AppLang.t("Backdisplay deaktiviert – Original-Rückdisplay aktiv", "Backdisplay disabled — stock rear display active"))
                         } else {
+                            Setup.setPanelDisabled(this@MainActivity, false)
                             panelHidden = false
+                            RearPanelService.start(this@MainActivity)
+                            val cfg = loadConfig()
+                            graph.bridge.setFrontSwipe(cfg.frontSwipe)
                             toast(AppLang.t("Backdisplay aktiviert", "Backdisplay enabled"))
                             graph.bridge.show(
-                                WeatherPoll.payload(PanelState.EMPTY, loadConfig()),
+                                WeatherPoll.payload(PanelState.EMPTY, cfg),
                             )
                         }
                     }
-                    false -> toast(AppLang.t("Das hat nicht funktioniert – siehe Protokoll", "That did not work — see the log"))
+                    false -> {
+                        if (installed) {
+                            toast(AppLang.t("Backdisplay gestoppt – bitte Original-Zifferblatt kurz in den Xiaomi-Einstellungen antippen", "Backdisplay stopped — tap a watchface in Xiaomi Rear Display settings if needed"))
+                        } else {
+                            toast(AppLang.t("Das hat nicht funktioniert – siehe Protokoll", "That did not work — see the log"))
+                        }
+                    }
                 }
                 buildSetupRows(autoOpen = false)
             }
