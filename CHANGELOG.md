@@ -1,5 +1,21 @@
 # Verlauf / Changelog
 
+## v1.0.28 (30.12.2026)
+
+### Deutsch
+- **Echter „Backdisplay aktivieren / deaktivieren“-Schalter (komplettes Abschalten + Original-Rückdisplay sofort zurück):**
+  - Der Hauptbutton heißt jetzt eindeutig **Backdisplay deaktivieren** / **Backdisplay aktivieren** und speichert den Zustand dauerhaft (`Setup.isPanelDisabled`), sodass auch nach App-Wechsel oder Neustart (`BootReceiver` / `RearPanelService`) nichts heimlich wieder startet.
+  - Beim Deaktivieren wird zuerst der Vordergrunddienst (`RearPanelService`) gestoppt; `RearUserService.hide()` beendet zusätzlich *Magic Snap* (`frontSwipe` / 3-Finger-Wisch), AOD-Hold, alle Shell-Overlays, entfernt den `RearActivity`-Task über `am stack remove` vom Rückdisplay und beendet den isolierten `:rear`-Prozess sauber (`finishAndRemoveTask()` + `pkill`).
+  - `restoreXiaomiRearApp()` erkennt auch ein vorher nur suspendiertes `com.xiaomi.subscreencenter` (HyperOS 4) zuverlässig als wiederhergestellt und weckt Xiaomis Original-Rückdisplay direkt wieder auf Display 1 auf.
+- **Mobile-freundliche README (`README.md` / `README.en.md`):** Breite Tabellen oben im Download-Bereich, bei der Editions-Übersicht und der Geräteliste durch sauber umbrechende Listen ersetzt, damit auf dem Handy nichts mehr abgeschnitten wird.
+
+### English
+- **True "Enable / Disable Backdisplay" toggle (complete shutdown + immediate stock Xiaomi rear display restore):**
+  - Renamed the primary toggle to **Disable Backdisplay** / **Enable Backdisplay** backed by a persistent state (`Setup.isPanelDisabled`), preventing `RearPanelService` and `BootReceiver` from restarting while disabled.
+  - Disabling now stops `RearPanelService` first, shuts down *Magic Snap* (`frontSwipe` 3-finger watch), AOD holds, and shell overlays in `RearUserService.hide()`, removes the `RearActivity` task from display 1 (`am stack remove` + `finishAndRemoveTask()`), and terminates any lingering `:rear` process.
+  - `restoreXiaomiRearApp()` now reliably recognizes unsuspended `com.xiaomi.subscreencenter` packages on HyperOS 4 and nudges/wakes Xiaomi's stock rear display back onto display 1 immediately.
+- **Mobile-friendly README (`README.md` / `README.en.md`):** Replaced wide Markdown tables in the download header, edition comparison, and device list with responsive lists so nothing overflows on smartphone screens.
+
 ## v1.0.27 (30.12.2026)
 
 ### Deutsch
