@@ -2466,7 +2466,7 @@ private fun LazyListScope.screensTabItems(
         val bubbleShape = remember { RoundedCornerShape(16.dp) }
         MiuixSectionCard(title = AppLang.t("Aktiver Hauptscreen", "Active Main Screen")) {
             Text(
-                text = AppLang.t("Auf der Uhr 0,4 s gedrückt halten und dann links/rechts wischen, um zwischen Screens zu wechseln.", "Hold on the clock screen for 0.4s, then swipe left or right to switch screens."),
+                text = AppLang.t("Auf dem Rückdisplay 0,4 s gedrückt halten, um direkt zwischen Hauptscreens, HTML-Szenen und Webseiten zu wechseln.", "Hold on the rear display for 0.4s to switch between main screens, HTML scenes, and websites."),
                 fontSize = 13.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -2511,6 +2511,19 @@ private fun LazyListScope.screensTabItems(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        SceneThumbThumbnail(
+                            assetPath = com.newrearui.launcher.data.WebSceneStore.thumbForMainScreen(id),
+                            contentDescription = AppLang.tr(title),
+                            modifier = Modifier
+                                .width(78.dp)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .border(
+                                    width = if (active) 1.5.dp else 0.75.dp,
+                                    color = if (active) accentBlue else Color.White.copy(alpha = 0.14f),
+                                    shape = RoundedCornerShape(11.dp),
+                                ),
+                        )
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
