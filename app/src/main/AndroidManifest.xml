@@ -31,6 +31,10 @@
         <package android:name="de.micv.rueckdisplay" />
         <package android:name="com.magicrear.launcher" />
         <package android:name="com.xiaomi.magicrear" />
+        <package android:name="com.magic.rear" />
+        <package android:name="com.magicrear.app" />
+        <package android:name="com.tgwgroup.rearscreen" />
+        <package android:name="com.rearscreen.launcher" />
         <!-- App Portal: the apps a person can pin, and their icons on the back. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
