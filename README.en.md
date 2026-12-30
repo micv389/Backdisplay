@@ -70,7 +70,7 @@ Backdisplay automatically detects your model (`RearGeometry` + `XiaomiDevice`) a
 
 ---
 
-## Features (v1.0.25)
+## Features (v1.0.27)
 
 - **Themes, Liquid Glass & Backdrops:** 3 themes (*Glass, Material You, HyperOS*), real-time Liquid Glass engine (5 presets + per-element overrides), solid colors, photo cropper, video loops (Linear/Yoyo/Ping-Pong), 4 live AGSL shaders (*Silk, Color bends, Metal, Liquid*), gyroscope parallax, glass weather effects (*Rain, Storm, Snow*), and custom `.ttf`/`.otf` font import.
 - **Main Screens, 14 HTML Scenes & Web/Server Manager:**
@@ -120,15 +120,27 @@ Android restricts regular apps from directly controlling the secondary display. 
 4. Open **Shizuku** → under *Start via Wireless debugging* tap **Pairing** → open *Wireless debugging* in Android Settings → **Pair device with pairing code** and enter the 6-digit code in Shizuku's notification.
 5. Return to **Shizuku** and tap **Start** — once *"Shizuku is running"* appears, you are ready. *(After a reboot, simply restart Shizuku via Wireless debugging.)*
 
-### Step 2 — Install & Set Up Backdisplay
+### Step 2 — Choose Your APK Edition (Standard vs. Full)
 
-1. Download and install the latest signed **`Backdisplay_v*.apk`** from [**GitHub Releases**](https://github.com/micv389/Backdisplay/releases) *(updates install directly over existing versions without losing settings)*.
+Google Play Protect's sideloading fraud protection automatically blocks APKs installed directly from Telegram, WhatsApp, or browsers if their manifest declares `BIND_NOTIFICATION_LISTENER_SERVICE`. Starting with **v1.0.27**, every release ships **two signed APKs** sharing the exact same package ID & signing key (so you can switch between them or update in place without losing any settings):
+
+| Edition | Best for | Included Features | Limitations / Install Note |
+| :--- | :--- | :--- | :--- |
+| **`Backdisplay_Standard_v*.apk`** | **1-click install with no Play Protect block** | Liquid Glass, 9 clock faces (3×3), 14 HTML scenes, Countdown Manager, Web/Server Manager, Weather (Manual & Auto), Mi Fitness, **local Timer & Focus Timer**, Charging stats, System Monitor, Note widget, App Drawer (DPI & rotation), Control Center, Camera, Screenshot/Recording, 1Hz LTPO AOD, BackLock, Face Unlock, Rear Moments & all 7 gestures | **No** mirrored notifications, **no** Media Player controls, and **no** synced system alarms/timers *(Android strictly requires `BIND_NOTIFICATION_LISTENER_SERVICE` in the manifest for these)* |
+| **`Backdisplay_Full_v*.apk`** | **Complete feature set** | Everything in *Standard* **plus** rear Notifications, Media Player (Vinyl/Cover/Lyrics), and synced system Alarms/Timers | May be blocked by **Play Protect** when tapped inside Telegram/browsers → install via a **Shizuku installer** (*Install with Options*), **ADB** (`adb install`), or with Play Protect scan briefly paused |
+
+### Step 3 — Install & Set Up Backdisplay
+
+1. Download **`Backdisplay_Standard_v*.apk`** *(no Play Protect block)* or **`Backdisplay_Full_v*.apk`** *(with Notifications & Media Player)* from [**GitHub Releases**](https://github.com/micv389/Backdisplay/releases) *(both share the same signing key, so switching & updating preserves all settings)*.
 2. Choose **Deutsch** or **English** on first launch.
 3. Follow the built-in **Setup Checklist**:
    - Grant **Shizuku** permission to Backdisplay
    - Set **Battery** to *No restrictions*
    - Enable HyperOS **Autostart** and lock Backdisplay in *Recents*
 4. Tap **Show on rear display** — tap **Hide** anytime to cleanly restore Xiaomi's stock rear screen.
+
+> **Google Play Protect note ("App blocked to protect your device"):**  
+> Play Protect sideloading fraud protection automatically blocks APKs installed from browsers or Telegram if they declare **Notification Access** (`BIND_NOTIFICATION_LISTENER_SERVICE` — needed for mirrored notifications, media controls, and timer/alarm sync). Install via **ADB** (`adb install Backdisplay_v*.apk`) or a **Shizuku installer** (e.g. *Install with Options*), or briefly pause **Play Store → Profile → Play Protect → Gear → Scan apps with Play Protect**, install the APK, and turn it right back on.
 
 > **Restricted settings tip:** With Shizuku active, Backdisplay grants Notification Access automatically. If Android still greys it out: **Settings → Apps → Backdisplay → ⋮ (top right) → Allow restricted settings**.
 
