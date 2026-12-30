@@ -82,6 +82,10 @@ class WebSceneOverlayView(
 
     fun hasActiveScene(): Boolean = currentItem != null
 
+    fun invalidateClock() {
+        clockHud.invalidate()
+    }
+
     fun applyConfig(config: PanelConfig) {
         currentConfig = config
         clockHud.invalidate()
@@ -357,6 +361,31 @@ class WebSceneOverlayView(
         private val hyperOsClockFaces = HyperOsClockFaces()
         private val nowCal = Calendar.getInstance()
         private val nowDate = Date()
+        private var cachedLoc: Locale? = null
+        private var fmtH12: SimpleDateFormat? = null
+        private var fmtH24: SimpleDateFormat? = null
+        private var fmtMin: SimpleDateFormat? = null
+        private var fmtSec: SimpleDateFormat? = null
+        private var fmt12: SimpleDateFormat? = null
+        private var fmt12Sec: SimpleDateFormat? = null
+        private var fmt24: SimpleDateFormat? = null
+        private var fmt24Sec: SimpleDateFormat? = null
+        private val fmtAmPm = SimpleDateFormat("a", Locale.US)
+        private var fmtDate: SimpleDateFormat? = null
+
+        private fun ensureFormatters(loc: Locale, german: Boolean) {
+            if (cachedLoc == loc && fmtDate != null) return
+            cachedLoc = loc
+            fmtH12 = SimpleDateFormat("h", loc)
+            fmtH24 = SimpleDateFormat("HH", loc)
+            fmtMin = SimpleDateFormat("mm", loc)
+            fmtSec = SimpleDateFormat("ss", loc)
+            fmt12 = SimpleDateFormat("h:mm", loc)
+            fmt12Sec = SimpleDateFormat("h:mm:ss", loc)
+            fmt24 = SimpleDateFormat("HH:mm", loc)
+            fmt24Sec = SimpleDateFormat("HH:mm:ss", loc)
+            fmtDate = SimpleDateFormat(if (german) "EEE, d. MMM" else "EEE, MMM d", loc)
+        }
 
         init {
             isClickable = false
@@ -426,7 +455,9 @@ class WebSceneOverlayView(
 
             val face = PanelType.face(resources, cfg.theme, cfg.font)
             nowDate.time = System.currentTimeMillis()
-            val loc = if (AppLang.isGerman()) Locale.GERMANY else Locale.US
+            val isGerman = AppLang.isGerman()
+            val loc = if (isGerman) Locale.GERMANY else Locale.US
+            ensureFormatters(loc, isGerman)
             val is12h = cfg.twelveHour(DateFormat.is24HourFormat(context))
 
             // ── 1. Clock (supports ALL 9 HyperOS clock faces + Digital) ──────
@@ -506,10 +537,8 @@ class WebSceneOverlayView(
                         canvas.rotate(cfg.clockRotation, cx, cy)
                     }
                     if (cfg.clockVertical) {
-                        val hFmt = SimpleDateFormat(if (is12h) "h" else "HH", loc)
-                        val mFmt = SimpleDateFormat("mm", loc)
-                        val hh = hFmt.format(nowDate)
-                        val mm = mFmt.format(nowDate)
+                        val hh = (if (is12h) fmtH12 else fmtH24)!!.format(nowDate)
+                        val mm = fmtMin!!.format(nowDate)
                         val cornerFactor = if (horizMode != 0 || vertMode != 0) 0.84f else 1f
                         val textSz = 112f * s * face.scale * scale * cornerFactor
                         timePaint.textSize = textSz
@@ -519,22 +548,21 @@ class WebSceneOverlayView(
                         canvas.drawText(hh, cx, y1, timePaint)
                         canvas.drawText(mm, cx, y2, timePaint)
                         if (cfg.clockSeconds) {
-                            val sFmt = SimpleDateFormat("ss", loc)
                             timePaint.textSize = textSz * 0.44f
-                            canvas.drawText(sFmt.format(nowDate), cx, y2 + textSz * 0.50f, timePaint)
+                            canvas.drawText(fmtSec!!.format(nowDate), cx, y2 + textSz * 0.50f, timePaint)
                             clockBottomY = y2 + textSz * 0.62f
                         } else {
                             clockBottomY = y2 + textSz * 0.14f
                         }
                         clockTopY = y1 - textSz * 0.82f
                     } else {
-                        val pattern = when {
-                            is12h && cfg.clockSeconds -> "h:mm:ss"
-                            is12h -> "h:mm"
-                            cfg.clockSeconds -> "HH:mm:ss"
-                            else -> "HH:mm"
-                        }
-                        val timeText = SimpleDateFormat(pattern, loc).format(nowDate)
+                        val timeFmt = when {
+                            is12h && cfg.clockSeconds -> fmt12Sec
+                            is12h -> fmt12
+                            cfg.clockSeconds -> fmt24Sec
+                            else -> fmt24
+                        }!!
+                        val timeText = timeFmt.format(nowDate)
                         val cornerFactor = if (horizMode != 0) 0.78f else 1f
                         val baseSz = (if (cfg.clockSeconds) 96f else 128f) * cornerFactor
                         var textSz = baseSz * s * face.scale * scale
@@ -547,7 +575,7 @@ class WebSceneOverlayView(
                         }
                         val fm = timePaint.fontMetrics
                         val baseline = cy - (fm.ascent + fm.descent) * 0.5f
-                        val drawText = if (is12h) "$timeText ${SimpleDateFormat("a", Locale.US).format(nowDate)}" else timeText
+                        val drawText = if (is12h) "$timeText ${fmtAmPm.format(nowDate)}" else timeText
                         if (is12h) {
                             val fullMeasured = timePaint.measureText(drawText)
                             if (fullMeasured > maxW && fullMeasured > 1f) {
@@ -572,8 +600,7 @@ class WebSceneOverlayView(
                 val dScale = cfg.dateScale.coerceIn(0.65f, 2.0f)
                 val dateSz = 30f * s * face.scale * dScale
                 subPaint.textSize = dateSz
-                val dateFmt = SimpleDateFormat(if (AppLang.isGerman()) "EEE, d. MMM" else "EEE, MMM d", loc)
-                val dateText = dateFmt.format(nowDate)
+                val dateText = fmtDate!!.format(nowDate)
                 val defaultDateY = when (vertMode) {
                     1 -> clockTopY - 20f * s
                     else -> clockBottomY + dateSz * 1.15f
