@@ -499,6 +499,13 @@ class RearActivity : Activity() {
     private var webLongPressEaten = false
     private var webDownRawX = 0f
     private var webDownRawY = 0f
+    private var webDownTime = 0L
+    private var webDownEventTime = 0L
+    private var webTouchMode = 0 // 0=none, 1=deciding, 2=webview, 3=forward_dial, 4=camera_swipe, 5=custom_done
+    private var customEdgeArmed = false
+    private var customEdgeConsumed = false
+    private var customEdgeDownX = 0f
+    private var customEdgeDownY = 0f
     private val webLongPressTask = Runnable {
         if (!webLongPressArmed || inAod || covered || calibrating || dial.isLocked ||
             !::sceneSwitcher.isInitialized || sceneSwitcher.isOpen
@@ -779,6 +786,7 @@ class RearActivity : Activity() {
             )
         }
         dial.onLongPressMainScreen = { openRearSceneSwitcher() }
+        dial.onHomeOverlayStateChanged = { syncWebOverlayState() }
         // Same shape, same reason: the session lives in the main process, so a press
         // here is a message rather than an action. The panel does NOT optimistically
         // flip its own play/pause glyph on the way out — the player answers with a real
@@ -974,11 +982,14 @@ class RearActivity : Activity() {
         }
         setContentView(panelContainer)
         cameraSwipe = CameraSwipe(
-            home = dial,
+            home = panelContainer,
             host = window.decorView,
             allowed = {
-                panelResumed && !covered && !calibrating && !inAod && !pocketed &&
-                    !aodSleepRequested && !sleepStage.dimming && dial.canSwipeToCamera()
+                val leftIsCam = dial.config.gestureLeftEdge == com.newrearui.launcher.data.PanelConfig.GESTURE_CAMERA
+                val onWeb = ::webOverlay.isInitialized && webOverlay.visibility == android.view.View.VISIBLE
+                leftIsCam && panelResumed && !covered && !calibrating && !inAod && !pocketed &&
+                    !aodSleepRequested && !sleepStage.dimming && !dial.isLocked &&
+                    (onWeb || dial.canSwipeToCamera())
             },
             launch = {
                 cameraSwipe?.withBackground { frame ->
@@ -1320,36 +1331,17 @@ class RearActivity : Activity() {
             sceneSwitcher.touched()
             return super.dispatchTouchEvent(ev)
         }
-        // When an HTML/Web scene is actively shown on the unlocked awake rear screen,
-        // preserve raw display coordinates for the WebView while supporting 420ms hold-to-switch & double-tap sleep.
-        if (::webOverlay.isInitialized && webOverlay.visibility == android.view.View.VISIBLE && !inAod && !calibrating && !dial.isLocked) {
-            val panelW = panelContainer.width.takeIf { it > 0 } ?: Panel.WIDTH
-            val cutoutPx = (Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()) * panelW
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    webLongPressHandler.removeCallbacks(webLongPressTask)
-                    webDownRawX = ev.x
-                    webDownRawY = ev.y
-                    webLongPressArmed = ev.x >= cutoutPx * 0.80f
-                    if (webLongPressArmed) webLongPressHandler.postDelayed(webLongPressTask, 420L)
-                }
-                MotionEvent.ACTION_POINTER_DOWN -> {
-                    webLongPressArmed = false
-                    webLongPressHandler.removeCallbacks(webLongPressTask)
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    if (webLongPressArmed && kotlin.math.hypot((ev.x - webDownRawX).toDouble(), (ev.y - webDownRawY).toDouble()) > 52.0) {
-                        webLongPressArmed = false
-                        webLongPressHandler.removeCallbacks(webLongPressTask)
-                    }
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    webLongPressArmed = false
-                    webLongPressHandler.removeCallbacks(webLongPressTask)
-                }
-            }
-            if (systemDoubleTapTakenOver) doubleTaps.onTouchEvent(ev)
-            return super.dispatchTouchEvent(ev)
+        // When an HTML/Web scene is actively shown on the unlocked awake rear screen (or a drag from it is active),
+        // route taps to WebView while supporting ALL Backdisplay gestures:
+        // middle up = Widgets, middle down = Media, edges = Camera / QS / Notifications / Moments / App Drawer / Custom,
+        // 420ms hold = Screen Switcher, double-tap = Sleep/AOD.
+        val webVisibleNow = ::webOverlay.isInitialized && webOverlay.visibility == android.view.View.VISIBLE
+        if ((webVisibleNow || webTouchMode != 0) && !inAod && !calibrating && !dial.isLocked) {
+            return handleWebOverlayTouch(ev)
+        }
+        // Custom remapped edge gestures on regular dial screens (when an edge is mapped away from its built-in default).
+        if (!inAod && !calibrating && !dial.isLocked && dial.isOnClockHomeSurface() && handleCustomDialEdgeTouch(ev)) {
+            return true
         }
         dial.toPanel(ev) // real pixels into panel units — the Pro Max's display is larger
         if (aodActiveOrPeek && inAod && dial.isLocked && !aodSleepRequested) {
@@ -2784,6 +2776,9 @@ class RearActivity : Activity() {
         webLongPressHandler.removeCallbacks(webLongPressTask)
         webLongPressArmed = false
         webLongPressEaten = false
+        webTouchMode = 0
+        customEdgeArmed = false
+        customEdgeConsumed = false
         if (::sceneSwitcher.isInitialized) sceneSwitcher.release()
         if (::webOverlay.isInitialized) webOverlay.setDisplayActive(false)
         window.decorView.removeCallbacks(evictIfStranded)
@@ -2843,9 +2838,365 @@ class RearActivity : Activity() {
 
     private fun syncWebOverlayState() {
         if (!::webOverlay.isInitialized) return
-        val hide = calibrating || inAod || covered || dial.isLocked
+        val onHome = if (::dial.isInitialized) dial.isOnClockHomeSurface() else true
+        val hide = calibrating || inAod || covered || dial.isLocked || !onHome
         webOverlay.setSystemHidden(hide)
         webOverlay.setDisplayActive(panelResumed && dial.displayAwake && !hide)
+    }
+
+    private fun cancelWebViewTouch(ev: MotionEvent) {
+        val cancelEv = MotionEvent.obtain(ev.downTime, ev.eventTime, MotionEvent.ACTION_CANCEL, ev.x, ev.y, 0)
+        runCatching { super.dispatchTouchEvent(cancelEv) }
+        cancelEv.recycle()
+    }
+
+    private fun forwardStartAndMoveToDial(ev: MotionEvent) {
+        webOverlay.setSystemHidden(true)
+        val downEv = MotionEvent.obtain(webDownTime, webDownEventTime, MotionEvent.ACTION_DOWN, webDownRawX, webDownRawY, 0)
+        dial.toPanel(downEv)
+        dial.dispatchTouchEvent(downEv)
+        downEv.recycle()
+        val moveEv = MotionEvent.obtain(ev)
+        dial.toPanel(moveEv)
+        dial.dispatchTouchEvent(moveEv)
+        moveEv.recycle()
+    }
+
+    private fun triggerRearGestureAction(action: String): Boolean {
+        val cfg = dial.config
+        return when (action) {
+            com.newrearui.launcher.data.PanelConfig.GESTURE_CAMERA -> {
+                sendBroadcast(Intent(ACTION_OPEN_CAMERA).setPackage(packageName))
+                true
+            }
+            com.newrearui.launcher.data.PanelConfig.GESTURE_CONTROL_CENTER -> {
+                if (::webOverlay.isInitialized) webOverlay.setSystemHidden(true)
+                dial.openControlCenter()
+                true
+            }
+            com.newrearui.launcher.data.PanelConfig.GESTURE_NOTIFICATIONS -> {
+                if (cfg.showNotifications) {
+                    sendBroadcast(
+                        Intent(ACTION_OPEN_NOTICES_SLIDE)
+                            .setPackage(packageName)
+                            .putExtra(EXTRA_SLIDE_DIR, -1f),
+                    )
+                    true
+                } else false
+            }
+            com.newrearui.launcher.data.PanelConfig.GESTURE_WIDGETS -> {
+                val ok = dial.openWidgetsPage()
+                if (ok) syncWebOverlayState()
+                ok
+            }
+            com.newrearui.launcher.data.PanelConfig.GESTURE_MEDIA -> {
+                val ok = dial.openMediaPage()
+                if (ok) syncWebOverlayState()
+                ok
+            }
+            com.newrearui.launcher.data.PanelConfig.GESTURE_SWITCHER -> {
+                openRearSceneSwitcher()
+                true
+            }
+            com.newrearui.launcher.data.PanelConfig.GESTURE_MOMENTS -> {
+                val ok = dial.openRearMoments()
+                if (ok) syncWebOverlayState()
+                ok
+            }
+            com.newrearui.launcher.data.PanelConfig.GESTURE_SLEEP -> {
+                if (aodOn) enterAod() else beginDim()
+                true
+            }
+            else -> false
+        }
+    }
+
+    /**
+     * Unified touch handler while an HTML scene or Web dashboard is visible on the rear display.
+     * Supports taps & hold-to-switch on WebView, plus middle vertical swipes (Widgets / Media)
+     * and all 5 configurable edge swipes (Camera / Control Center / Notifications / Moments / App Drawer / Custom).
+     */
+    private fun handleWebOverlayTouch(ev: MotionEvent): Boolean {
+        val cfg = dial.config
+        val panelW = panelContainer.width.takeIf { it > 0 }?.toFloat() ?: Panel.WIDTH.toFloat()
+        val panelH = panelContainer.height.takeIf { it > 0 }?.toFloat() ?: Panel.HEIGHT.toFloat()
+        val cutoutPx = (Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()) * panelW
+        val topBandPx = (ControlCenter.EDGE / Panel.HEIGHT.toFloat()) * panelH
+        val bottomBandPx = (PortalPull.EDGE / Panel.HEIGHT.toFloat()) * panelH
+
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                webLongPressHandler.removeCallbacks(webLongPressTask)
+                webDownRawX = ev.x
+                webDownRawY = ev.y
+                webDownTime = ev.downTime
+                webDownEventTime = ev.eventTime
+                webTouchMode = 1 // deciding
+                webLongPressArmed = ev.x >= cutoutPx * 0.80f
+                if (webLongPressArmed) webLongPressHandler.postDelayed(webLongPressTask, 420L)
+                if (cfg.gestureLeftEdge == com.newrearui.launcher.data.PanelConfig.GESTURE_CAMERA) {
+                    val camEv = MotionEvent.obtain(ev)
+                    dial.toPanel(camEv)
+                    cameraSwipe?.touch(camEv)
+                    camEv.recycle()
+                }
+                if (systemDoubleTapTakenOver) doubleTaps.onTouchEvent(ev)
+                return super.dispatchTouchEvent(ev)
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                webLongPressArmed = false
+                webLongPressHandler.removeCallbacks(webLongPressTask)
+                if (webTouchMode == 1) webTouchMode = 2
+                return if (webTouchMode == 3) {
+                    val copy = MotionEvent.obtain(ev); dial.toPanel(copy)
+                    val r = dial.dispatchTouchEvent(copy); copy.recycle(); r
+                } else super.dispatchTouchEvent(ev)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                when (webTouchMode) {
+                    3 -> { // forwarding live drag to dial (Widgets / Media / QS / Moments)
+                        val copy = MotionEvent.obtain(ev)
+                        dial.toPanel(copy)
+                        val r = dial.dispatchTouchEvent(copy)
+                        copy.recycle()
+                        return r
+                    }
+                    4 -> { // live CameraSwipe
+                        val camEv = MotionEvent.obtain(ev)
+                        dial.toPanel(camEv)
+                        cameraSwipe?.touch(camEv)
+                        camEv.recycle()
+                        return true
+                    }
+                    5 -> return true // custom edge already fired
+                    2 -> return super.dispatchTouchEvent(ev) // WebView owns scroll/drag
+                }
+
+                // Mode 1: deciding
+                if (cfg.gestureLeftEdge == com.newrearui.launcher.data.PanelConfig.GESTURE_CAMERA) {
+                    val camEv = MotionEvent.obtain(ev)
+                    dial.toPanel(camEv)
+                    val tookCam = cameraSwipe?.touch(camEv) == true
+                    camEv.recycle()
+                    if (tookCam) {
+                        webLongPressArmed = false
+                        webLongPressHandler.removeCallbacks(webLongPressTask)
+                        cancelWebViewTouch(ev)
+                        webTouchMode = 4
+                        return true
+                    }
+                }
+
+                val dx = ev.x - webDownRawX
+                val dy = ev.y - webDownRawY
+                val absDx = kotlin.math.abs(dx)
+                val absDy = kotlin.math.abs(dy)
+                if (webLongPressArmed && kotlin.math.hypot(dx.toDouble(), dy.toDouble()) > 52.0) {
+                    webLongPressArmed = false
+                    webLongPressHandler.removeCallbacks(webLongPressTask)
+                }
+                if (maxOf(absDx, absDy) < 26f) {
+                    return super.dispatchTouchEvent(ev)
+                }
+
+                webLongPressArmed = false
+                webLongPressHandler.removeCallbacks(webLongPressTask)
+
+                // 1. Top edge pull down (Left half / Right half)
+                if (webDownRawY <= topBandPx && dy > 0f && absDy >= absDx * 0.80f && webDownRawX >= cutoutPx) {
+                    val midX = cutoutPx + (panelW - cutoutPx) * 0.5f
+                    val act = if (webDownRawX < midX) cfg.effectiveTopLeftGesture else cfg.effectiveTopRightGesture
+                    cancelWebViewTouch(ev)
+                    return when (act) {
+                        com.newrearui.launcher.data.PanelConfig.GESTURE_CONTROL_CENTER -> {
+                            webTouchMode = 3
+                            forwardStartAndMoveToDial(ev)
+                            true
+                        }
+                        com.newrearui.launcher.data.PanelConfig.GESTURE_NOTIFICATIONS -> {
+                            // Handled natively by RearUserService (ShellNotices)
+                            webTouchMode = 5
+                            true
+                        }
+                        else -> {
+                            triggerRearGestureAction(act)
+                            webTouchMode = 5
+                            true
+                        }
+                    }
+                }
+
+                // 2. Bottom edge pull up
+                if (webDownRawY >= panelH - bottomBandPx && dy < 0f && absDy >= absDx * 0.80f && webDownRawX >= cutoutPx) {
+                    val act = cfg.gestureBottomEdge
+                    cancelWebViewTouch(ev)
+                    if (act != com.newrearui.launcher.data.PanelConfig.GESTURE_APPS) {
+                        triggerRearGestureAction(act)
+                    }
+                    webTouchMode = 5
+                    return true
+                }
+
+                // 3. Left edge swipe right (non-camera custom action; camera is handled via CameraSwipe above)
+                if (webDownRawX < panelW * 0.50f && dx > 0f && absDx > absDy * 1.05f &&
+                    cfg.gestureLeftEdge != com.newrearui.launcher.data.PanelConfig.GESTURE_CAMERA
+                ) {
+                    cancelWebViewTouch(ev)
+                    triggerRearGestureAction(cfg.gestureLeftEdge)
+                    webTouchMode = 5
+                    return true
+                }
+
+                // 4. Right edge swipe left
+                if (webDownRawX >= panelW * 0.78f && dx < 0f && absDx > absDy * 1.05f) {
+                    val act = cfg.gestureRightEdge
+                    cancelWebViewTouch(ev)
+                    if (act == com.newrearui.launcher.data.PanelConfig.GESTURE_MOMENTS) {
+                        webTouchMode = 3
+                        forwardStartAndMoveToDial(ev)
+                    } else {
+                        triggerRearGestureAction(act)
+                        webTouchMode = 5
+                    }
+                    return true
+                }
+
+                // 5. Middle vertical swipe UP = Widgets, DOWN = Media Player (works on all HTML scenes + non-scrolling dashboards!)
+                if (webDownRawX >= cutoutPx && absDy > absDx * 1.05f) {
+                    val webCanScroll = webOverlay.isCurrentWebUrl() && webOverlay.canWebScrollVertically(if (dy < 0f) 1 else -1)
+                    val wantsWidgets = dy < 0f && dial.wantsFullscreenWidgetsPage()
+                    val wantsMedia = dy > 0f && dial.hasMediaPage()
+                    if (!webCanScroll && (wantsWidgets || wantsMedia)) {
+                        cancelWebViewTouch(ev)
+                        webTouchMode = 3
+                        forwardStartAndMoveToDial(ev)
+                        return true
+                    }
+                }
+
+                webTouchMode = 2
+                return super.dispatchTouchEvent(ev)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                webLongPressArmed = false
+                webLongPressHandler.removeCallbacks(webLongPressTask)
+                val mode = webTouchMode
+                webTouchMode = 0
+                if (mode == 3) {
+                    val copy = MotionEvent.obtain(ev)
+                    dial.toPanel(copy)
+                    val r = dial.dispatchTouchEvent(copy)
+                    copy.recycle()
+                    syncWebOverlayState()
+                    return r
+                }
+                if (mode == 4) {
+                    val camEv = MotionEvent.obtain(ev)
+                    dial.toPanel(camEv)
+                    cameraSwipe?.touch(camEv)
+                    camEv.recycle()
+                    return true
+                }
+                if (mode == 5) {
+                    return true
+                }
+                if (cfg.gestureLeftEdge == com.newrearui.launcher.data.PanelConfig.GESTURE_CAMERA) {
+                    val camEv = MotionEvent.obtain(ev)
+                    dial.toPanel(camEv)
+                    cameraSwipe?.touch(camEv)
+                    camEv.recycle()
+                }
+                if (systemDoubleTapTakenOver) doubleTaps.onTouchEvent(ev)
+                return super.dispatchTouchEvent(ev)
+            }
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    /**
+     * Handles custom remapped edge actions on regular dial screens when the user assigned a
+     * non-default action (e.g. Top-Left -> Camera, Right -> Widgets, Left -> Switcher, Bottom -> Sleep).
+     * Leaves all built-in default edge gestures completely untouched.
+     */
+    private fun handleCustomDialEdgeTouch(ev: MotionEvent): Boolean {
+        val cfg = dial.config
+        val tl = cfg.effectiveTopLeftGesture
+        val tr = cfg.effectiveTopRightGesture
+        val hasCustom =
+            cfg.gestureLeftEdge != com.newrearui.launcher.data.PanelConfig.GESTURE_CAMERA ||
+            cfg.gestureRightEdge != com.newrearui.launcher.data.PanelConfig.GESTURE_MOMENTS ||
+            cfg.gestureBottomEdge != com.newrearui.launcher.data.PanelConfig.GESTURE_APPS ||
+            (tl != com.newrearui.launcher.data.PanelConfig.GESTURE_NOTIFICATIONS &&
+                tl != com.newrearui.launcher.data.PanelConfig.GESTURE_CONTROL_CENTER) ||
+            (tr != com.newrearui.launcher.data.PanelConfig.GESTURE_CONTROL_CENTER &&
+                tr != com.newrearui.launcher.data.PanelConfig.GESTURE_NOTIFICATIONS)
+        if (!hasCustom) return false
+
+        val panelW = panelContainer.width.takeIf { it > 0 }?.toFloat() ?: Panel.WIDTH.toFloat()
+        val panelH = panelContainer.height.takeIf { it > 0 }?.toFloat() ?: Panel.HEIGHT.toFloat()
+        val cutoutPx = (Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()) * panelW
+        val topBandPx = (ControlCenter.EDGE / Panel.HEIGHT.toFloat()) * panelH
+        val bottomBandPx = (PortalPull.EDGE / Panel.HEIGHT.toFloat()) * panelH
+
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                customEdgeConsumed = false
+                customEdgeDownX = ev.x
+                customEdgeDownY = ev.y
+                customEdgeArmed = true
+                return false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (customEdgeConsumed) return true
+                if (!customEdgeArmed) return false
+                val dx = ev.x - customEdgeDownX
+                val dy = ev.y - customEdgeDownY
+                val absDx = kotlin.math.abs(dx)
+                val absDy = kotlin.math.abs(dy)
+                if (maxOf(absDx, absDy) < 30f) return false
+
+                var matchedAction: String? = null
+                if (customEdgeDownY <= topBandPx && dy > 0f && absDy >= absDx * 0.80f && customEdgeDownX >= cutoutPx) {
+                    val midX = cutoutPx + (panelW - cutoutPx) * 0.5f
+                    val act = if (customEdgeDownX < midX) tl else tr
+                    if (act != com.newrearui.launcher.data.PanelConfig.GESTURE_CONTROL_CENTER &&
+                        act != com.newrearui.launcher.data.PanelConfig.GESTURE_NOTIFICATIONS
+                    ) {
+                        matchedAction = act
+                    }
+                } else if (customEdgeDownY >= panelH - bottomBandPx && dy < 0f && absDy >= absDx * 0.80f && customEdgeDownX >= cutoutPx) {
+                    if (cfg.gestureBottomEdge != com.newrearui.launcher.data.PanelConfig.GESTURE_APPS) {
+                        matchedAction = cfg.gestureBottomEdge
+                    }
+                } else if (customEdgeDownX < panelW * 0.50f && dx > 0f && absDx > absDy * 1.1f) {
+                    if (cfg.gestureLeftEdge != com.newrearui.launcher.data.PanelConfig.GESTURE_CAMERA) {
+                        matchedAction = cfg.gestureLeftEdge
+                    }
+                } else if (customEdgeDownX >= panelW * 0.78f && dx < 0f && absDx > absDy * 1.1f) {
+                    if (cfg.gestureRightEdge != com.newrearui.launcher.data.PanelConfig.GESTURE_MOMENTS) {
+                        matchedAction = cfg.gestureRightEdge
+                    }
+                }
+                customEdgeArmed = false
+                if (matchedAction != null) {
+                    customEdgeConsumed = true
+                    val cancel = MotionEvent.obtain(ev.downTime, ev.eventTime, MotionEvent.ACTION_CANCEL, ev.x, ev.y, 0)
+                    dial.toPanel(cancel)
+                    dial.dispatchTouchEvent(cancel)
+                    cancel.recycle()
+                    triggerRearGestureAction(matchedAction)
+                    return true
+                }
+                return false
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val eaten = customEdgeConsumed
+                customEdgeArmed = false
+                customEdgeConsumed = false
+                return eaten
+            }
+        }
+        return false
     }
 
     private fun refreshWebScene() {
