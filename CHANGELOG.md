@@ -1,5 +1,13 @@
 # Verlauf / Changelog
 
+## v1.0.21 (30.12.2026)
+
+### Deutsch
+- **Dynamische Display- & Cutout-Geometrie überall vereinheitlicht:** `RearGeometry.cutoutFraction()` und `RearGeometry.cutoutUnitsFor()` liefern jetzt zentral die echte Kamera-Cutout-Breite für alle 4 unterstützten Modelle (**Xiaomi 17 Pro, 17 Pro Max, 18 Pro, 18 Pro Max**). Damit nutzen jetzt auch `RearDialView` (Uhr-, Datum- und AOD-Sicherheitsränder), `RearSceneSwitcherOverlay` (Karten-Wechsler), `RearActivity` (Rand- & Mittel-Wischzonen) und `WebSceneOverlayView` (HTML-Szenen & Web-Dashboards) exakt denselben gerätespezifischen linken Rand – auf den breiteren Pro-Max-Displays steht dadurch links der volle nutzbare Platz bis an die Linsen zur Verfügung.
+
+### English
+- **Unified dynamic display & cutout geometry everywhere:** Added centralized `RearGeometry.cutoutFraction()` and `RearGeometry.cutoutUnitsFor()` across all 4 supported models (**Xiaomi 17 Pro, 17 Pro Max, 18 Pro, 18 Pro Max**). `RearDialView` (clock, date, and AOD safe areas), `RearSceneSwitcherOverlay` (card switcher), `RearActivity` (edge & middle gesture zones), and `WebSceneOverlayView` (HTML scenes & web dashboards) now all share the exact same hardware-matched left margin, unlocking the full usable width right up to the camera lenses on Pro Max displays.
+
 ## v1.0.20 (30.12.2026)
 
 ### Deutsch
