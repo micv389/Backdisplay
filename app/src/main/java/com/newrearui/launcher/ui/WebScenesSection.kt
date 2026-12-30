@@ -470,6 +470,8 @@ internal fun ClockPositionGrid(
     title: String,
     selected: String?,
     showOff: Boolean,
+    headerPillLabel: String? = null,
+    headerPillValue: String? = null,
     onSelect: (String) -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
@@ -513,25 +515,27 @@ internal fun ClockPositionGrid(
                 color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            if (showOff) {
-                val isOff = normalized == WebSceneItem.CLOCK_OFF
+            val pillText = headerPillLabel ?: if (showOff) AppLang.t("Aus", "Off") else null
+            val pillVal = headerPillValue ?: if (showOff) WebSceneItem.CLOCK_OFF else null
+            if (pillText != null && pillVal != null) {
+                val isPillActive = normalized == pillVal
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(if (isOff) accentBlue else idleBg)
+                        .background(if (isPillActive) accentBlue else idleBg)
                         .border(
                             1.dp,
-                            if (isOff) accentBlue else if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f),
+                            if (isPillActive) accentBlue else if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f),
                             CircleShape,
                         )
-                        .clickable { onSelect(WebSceneItem.CLOCK_OFF) }
+                        .clickable { onSelect(pillVal) }
                         .padding(horizontal = 12.dp, vertical = 5.dp),
                 ) {
                     Text(
-                        text = AppLang.t("Aus", "Off"),
+                        text = pillText,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isOff) Color.White else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        color = if (isPillActive) Color.White else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
             }
