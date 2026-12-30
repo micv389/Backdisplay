@@ -223,6 +223,18 @@ class RearPanelService : Service() {
         }
     }
 
+    private val langReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            com.newrearui.launcher.data.AppLang.reload(
+                this@RearPanelService,
+                intent?.getStringExtra(com.newrearui.launcher.data.AppLang.EXTRA_LANG),
+            )
+            runCatching {
+                getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification())
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         com.newrearui.launcher.data.AppLang.init(this)
@@ -272,6 +284,8 @@ class RearPanelService : Service() {
         // Whether the panel is in always-on, for the notifications' banner (BackNotices.panelAod).
         ContextCompat.registerReceiver(this, mirrorReceiver,
             IntentFilter(com.newrearui.launcher.rear.RearActivity.ACTION_MIRROR), ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, langReceiver,
+            IntentFilter(com.newrearui.launcher.data.AppLang.ACTION_LANG_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         loader.refresh()
         displays = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
         // As the back is NOW: a back lit when this service starts is not a back waking up at
@@ -1199,6 +1213,7 @@ class RearPanelService : Service() {
         stopConfigWatch = null
         runCatching { unregisterReceiver(portalAppsReceiver) }
         runCatching { unregisterReceiver(mirrorReceiver) }
+        runCatching { unregisterReceiver(langReceiver) }
         portalApps?.stop()
         displays.unregisterDisplayListener(displayListener)
         pocket?.stop()
