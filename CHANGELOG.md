@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v1.0.23 (30.12.2026)
+
+### Deutsch
+- **Eigene Countdown-Verwaltung direkt unter der Countdown-Szene:** Sobald im Tab **Screens** die Szene **Countdown** aktiv ist, klappt darunter automatisch die neue Karte **„Countdown-Termine“** auf.
+  - **Hinzufügen & Bearbeiten:** Eigener Dialog mit Name, nativem Datums- & Uhrzeit-Picker (inkl. Schnell-Uhrzeiten), **Jährlich wiederholen**-Schalter (ideal für Geburtstage & Feiertage) und 8 Akzentfarben.
+  - **Sortieren & Löschen:** Termine lassen sich direkt per **↑ / ↓** untereinander verschieben, per **×** entfernen oder per **Standard** zurücksetzen.
+  - **Sofort live:** Jede Änderung aktualisiert die Vorschau oben und das Rückdisplay sofort ohne Neustart.
+
+### English
+- **Built-in Countdown manager right below the Countdown scene:** Whenever **Countdown** is active in the **Screens** tab, a new **Countdown Events** section expands directly underneath.
+  - **Add & edit events:** Editor dialog with title, native date & time pickers (plus quick time presets), **Repeat yearly** toggle (for birthdays & holidays), and 8 accent colors.
+  - **Reorder & delete:** Move events up/down via **↑ / ↓**, delete via **×**, or restore defaults anytime.
+  - **Instant live sync:** Updates both the front preview and rear display immediately without restarting.
+
 ## v1.0.22 (30.12.2026)
 
 ### Deutsch
