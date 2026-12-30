@@ -164,6 +164,33 @@ object ClockAnchorLayout {
         return clampTranslation(scaledDateBox, safeArea, baseDx + fineDx, baseDy + fineDy)
     }
 
+    /**
+     * Reserves vertical space inside [safeArea] for the Date when Date is anchored
+     * to follow the Clock, preventing tall clock styles from overlapping the date.
+     */
+    fun reserveDateSpace(
+        safeArea: Box,
+        clockAnchor: String,
+        reserveH: Float,
+    ): Box {
+        if (reserveH <= 0f) return safeArea
+        return if (vertMode(clockAnchor) == 1) {
+            Box(safeArea.left, (safeArea.top + reserveH).coerceAtMost(safeArea.bottom - 80f), safeArea.right, safeArea.bottom)
+        } else {
+            Box(safeArea.left, safeArea.top, safeArea.right, (safeArea.bottom - reserveH).coerceAtLeast(safeArea.top + 80f))
+        }
+    }
+
+    /**
+     * Returns a shrink multiplier (<= 1f) if [scaledBox] exceeds [safeArea] so tall
+     * clock styles smoothly scale down to fit cleanly with the following Date.
+     */
+    fun fitScale(scaledBox: Box, safeArea: Box, minFactor: Float = 0.62f): Float {
+        val fitW = if (scaledBox.width > safeArea.width && scaledBox.width > 1f) safeArea.width / scaledBox.width else 1f
+        val fitH = if (scaledBox.height > safeArea.height && scaledBox.height > 1f) safeArea.height / scaledBox.height else 1f
+        return minOf(1f, fitW, fitH).coerceAtLeast(minFactor)
+    }
+
     fun clampTranslation(
         scaledBox: Box,
         safeArea: Box,
