@@ -42,6 +42,19 @@ object Setup {
         context.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)
             ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://shizuku.rikka.app/"))
     private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+    private const val PREF_CONTROL = "panel_control"
+    private const val KEY_PANEL_DISABLED = "panel_disabled"
+
+    fun isPanelDisabled(context: Context): Boolean =
+        context.getSharedPreferences(PREF_CONTROL, Context.MODE_PRIVATE)
+            .getBoolean(KEY_PANEL_DISABLED, false)
+
+    fun setPanelDisabled(context: Context, disabled: Boolean) {
+        context.getSharedPreferences(PREF_CONTROL, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_PANEL_DISABLED, disabled)
+            .commit()
+    }
 
     fun xiaomiRearAppInstalled(context: Context): Boolean? {
         val pm = context.packageManager
@@ -190,7 +203,7 @@ object Setup {
         steps.filter { it.satisfied != null && !it.optional && (it.open != null || !it.isDeviceCheck) }.all { it.satisfied == true }
 
     fun panelAllowed(context: Context, status: ShizukuBridge.Status): Boolean =
-        allDone(steps(context, status.granted, status.running)) && !shownByXiaomi(context)
+        !isPanelDisabled(context) && allDone(steps(context, status.granted, status.running)) && !shownByXiaomi(context)
 
     fun shownByXiaomi(context: Context): Boolean = xiaomiRearAppInstalled(context) == true
 }
