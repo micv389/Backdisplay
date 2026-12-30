@@ -353,7 +353,7 @@ fun MiuixSettingsApp(activity: MainActivity) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = "Backdisplay · micv389 · v${BuildConfig.VERSION_NAME}",
+                                    text = "Backdisplay (${BuildConfig.EDITION_LABEL}) · micv389 · v${BuildConfig.VERSION_NAME}",
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.72f),
@@ -2069,8 +2069,21 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
     }
 
     item(key = "general_notifications") {
-        val hasAccess = activity.uiHasNotificationAccess.value
+        val hasAccess = BuildConfig.HAS_NOTIFICATION_LISTENER && activity.uiHasNotificationAccess.value
         MiuixSectionCard(title = AppLang.t("Benachrichtigungen", "Notifications")) {
+            if (!BuildConfig.HAS_NOTIFICATION_LISTENER) {
+                MiuixArrowRow(
+                    title = AppLang.t("Standard-Edition (kein Play-Protect-Block)", "Standard Edition (Play-Protect-safe)"),
+                    summary = AppLang.t(
+                        "Benachrichtigungen, Mediaplayer & synchronisierte System-Wecker benötigen Backdisplay Full. Tippen für GitHub Releases.",
+                        "Notifications, media player & synced system alarms require Backdisplay Full. Tap to open GitHub Releases.",
+                    ),
+                ) {
+                    runCatching {
+                        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/micv389/Backdisplay/releases")))
+                    }
+                }
+            } else {
             MiuixSwitchRow(
                 title = AppLang.t("Benachrichtigungen auf Rückdisplay", "Notifications on rear display"),
                 summary = AppLang.t(
@@ -2214,6 +2227,7 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                 },
             )
                 }
+            }
             }
         }
     }
@@ -3975,6 +3989,19 @@ private fun LazyListScope.mediaTabItems(activity: MainActivity) {
 
     item(key = "media_page") {
         MiuixSectionCard(title = AppLang.t("Wiedergabe & Steuerung", "Playback & controls")) {
+            if (!BuildConfig.HAS_NOTIFICATION_LISTENER) {
+                MiuixArrowRow(
+                    title = AppLang.t("Nur in Backdisplay Full verfügbar", "Available in Backdisplay Full only"),
+                    summary = AppLang.t(
+                        "Android verlangt für die Mediensteuerung den Benachrichtigungszugriff (aus der Standard-APK entfernt, damit Play Protect nicht blockiert). Tippen für Releases.",
+                        "Android requires Notification Access for media controls (omitted in Standard APK to avoid Play Protect blocks). Tap for Releases.",
+                    ),
+                ) {
+                    runCatching {
+                        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/micv389/Backdisplay/releases")))
+                    }
+                }
+            } else {
             MiuixSwitchRow(
                 title = AppLang.t("Mediensteuerung", "Media controls"),
                 summary = AppLang.t("Zeigt Albumcover, Wiedergabe- und Lautstärkeringe auf der Medienseite", "Show album art, playback and volume rings on the media page"),
@@ -4062,10 +4089,11 @@ private fun LazyListScope.mediaTabItems(activity: MainActivity) {
                     }
                 }
             }
+            }
         }
     }
 
-    if (config.showMedia) {
+    if (BuildConfig.HAS_NOTIFICATION_LISTENER && config.showMedia) {
         item(key = "media_colors") {
             MiuixSectionCard(title = AppLang.t("Farben", "Colors")) {
                 MiuixColorRow("Playback ring", config.mediaPlaybackTint) {
