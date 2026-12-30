@@ -275,5 +275,7 @@ Backdisplay erkennt dein Gerät automatisch (über Systemeigenschaften, Modellco
   - **TergoUI — For Xiaomi's Rear Screen** *(ehemals New Rear UI / Magic Rear)* von [DanielZhely](https://github.com/DanielZhely/new-rear-ui)
   - **Rückdisplay / Rückdisplay-Mod** *(HTML-Szenen & Web-/Server-Manager)* von [Dustnator/rueckdisplay](https://github.com/Dustnator/rueckdisplay) & [micv389/Rueckdisplay-Mod](https://github.com/micv389/Rueckdisplay-Mod)
 - **Releases & Verlauf:** [GitHub Releases](https://github.com/micv389/Backdisplay/releases)
-- **Lizenz:** [MIT](LICENSE) · siehe auch [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt)
+- **Code-Lizenz:** [MIT](LICENSE)
+- **Schriften:** [SIL Open Font License 1.1](https://scripts.sil.org/OFL) — **Outfit** ([`OFL-Outfit.txt`](app/src/main/assets/licenses/OFL-Outfit.txt)) & **Departure Mono** von Helena Zhang ([`OFL-DepartureMono.txt`](app/src/main/assets/licenses/OFL-DepartureMono.txt))
+- **KI-Modelle, Icons & Bibliotheken:** ONNX Runtime (MIT), SFace & MiniFASNet (Apache-2.0), Material Symbols (Apache-2.0), Shizuku, MiuiX Compose, Kyant Backdrop, HiddenApiBypass, OkHttp, AndroidX/Media3/CameraX & ML Kit · alle Details siehe [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt)
 
