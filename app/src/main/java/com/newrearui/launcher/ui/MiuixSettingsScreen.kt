@@ -1450,7 +1450,7 @@ private fun LazyListScope.generalTabItems(
         val rawLabel = activity.uiShowLabel.value
         val displayLabel = when (rawLabel) {
             "Hide" -> AppLang.t("Rückdisplay ausblenden", "Hide rear display")
-            "Show on the back" -> AppLang.t("Auf Rückdisplay anzeigen", "Show on rear display")
+            "Show on the back" -> AppLang.t("Auf Rückdisplay anzeigen", "Show on the back")
             "Setup" -> AppLang.t("Einrichtung", "Setup")
             else -> rawLabel
         }
