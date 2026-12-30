@@ -273,8 +273,8 @@ class MainActivity : ComponentActivity() {
         refreshPreview()
     }
 
-    internal fun setWebSceneClockPos(sceneId: String, pos: String) {
-        uiWebSceneState.value = WebSceneStore.setClockPos(this, sceneId, pos)
+    internal fun setGlobalClockPos(pos: String) {
+        uiWebSceneState.value = WebSceneStore.setGlobalClockPos(this, pos)
         refreshPreview()
     }
 
