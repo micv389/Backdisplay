@@ -308,15 +308,27 @@ class RearUserService : IRearService.Stub {
             }
         }
         val myPid = android.os.Process.myPid()
-        exec(
-            "for d in /proc/[0-9]*; do " +
-                "p=${'$'}{d#/proc/}; [ "${'$'}p" = "$myPid" ] && continue; " +
-                "u=${'$'}(awk '/^Uid:/{print ${'$'}2}' "${'$'}d/status" 2>/dev/null); " +
-                "[ "${'$'}u" = "0" ] || [ "${'$'}u" = "2000" ] && continue; " +
-                "c=${'$'}(tr '\0' ' ' < "${'$'}d/cmdline" 2>/dev/null); " +
-                "case "${'$'}c" in '${PKG}:rear'*) kill -9 "${'$'}p" 2>/dev/null ;; esac; " +
-                "done",
-        )
+        val rearProcName = "$PKG:rear"
+        runCatching {
+            java.io.File("/proc").listFiles()?.forEach { dir ->
+                val pid = dir.name.toIntOrNull() ?: return@forEach
+                if (pid == myPid) return@forEach
+                val cmdBytes = runCatching { java.io.File(dir, "cmdline").readBytes() }.getOrNull() ?: return@forEach
+                val cmd = cmdBytes.takeWhile { it != 0.toByte() }.toByteArray().toString(Charsets.UTF_8)
+                if (cmd != rearProcName && !cmd.startsWith("$rearProcName ")) return@forEach
+                val statusText = runCatching { java.io.File(dir, "status").readText() }.getOrNull().orEmpty()
+                val uid = statusText.lineSequence()
+                    .firstOrNull { it.startsWith("Uid:") }
+                    ?.substringAfter("Uid:")
+                    ?.trim()
+                    ?.takeWhile { it.isDigit() }
+                    ?.toIntOrNull()
+                    ?: return@forEach
+                if (uid == 0 || uid == 2000) return@forEach
+                Log.i(TAG, "hide: killing :rear UI process $pid (uid=$uid, cmd=$cmd)")
+                exec("kill -9 $pid 2>/dev/null || true")
+            }
+        }
     }
 
     /**
