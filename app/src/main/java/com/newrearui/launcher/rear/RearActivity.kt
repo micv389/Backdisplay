@@ -494,23 +494,28 @@ class RearActivity : Activity() {
     private lateinit var panelContainer: FrameLayout
     private lateinit var webOverlay: WebSceneOverlayView
     private lateinit var sceneSwitcher: RearSceneSwitcherOverlay
+    private val webLongPressHandler = Handler(Looper.getMainLooper())
     private var webLongPressArmed = false
+    private var webLongPressEaten = false
     private var webDownRawX = 0f
     private var webDownRawY = 0f
     private val webLongPressTask = Runnable {
-        if (!webLongPressArmed || inAod || covered || calibrating || dial.isLocked || !::sceneSwitcher.isInitialized) {
+        if (!webLongPressArmed || inAod || covered || calibrating || dial.isLocked ||
+            !::sceneSwitcher.isInitialized || sceneSwitcher.isOpen
+        ) {
             webLongPressArmed = false
             return@Runnable
         }
         webLongPressArmed = false
-        panelContainer.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-        // Cancel ongoing WebView touch cleanly so no stray click fires.
-        val cancelEv = MotionEvent.obtain(
-            SystemClock.uptimeMillis(), SystemClock.uptimeMillis(),
-            MotionEvent.ACTION_CANCEL, 0f, 0f, 0,
-        )
-        runCatching { webOverlay.dispatchTouchEvent(cancelEv) }
+        webLongPressEaten = true
+        val now = SystemClock.uptimeMillis()
+        val cancelEv = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, webDownRawX, webDownRawY, 0)
+        runCatching { super.dispatchTouchEvent(cancelEv) }
         cancelEv.recycle()
+        panelContainer.performHapticFeedback(
+            android.view.HapticFeedbackConstants.LONG_PRESS,
+            android.view.HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING,
+        )
         openRearSceneSwitcher()
     }
     private var cameraSwipe: CameraSwipe? = null
@@ -895,6 +900,7 @@ class RearActivity : Activity() {
             }
             // A swipe ends the double tap's guard on later wakes; a spent lock's hand-back does not.
             sleepStage.unlocked(bySwipe = !unlockingBySpent)
+            syncWebOverlayState()
             if (inAod && !unlockingBySpent) exitAod()
             // Swiped while the spent lock was letting the display go (the hand-back clears
             // awaitingDoze before it unlocks, so this is a finger): somebody is looking at
@@ -1040,7 +1046,7 @@ class RearActivity : Activity() {
         if (wantCalibrate != calibrating) {
             calibrating = wantCalibrate
             setContentView(if (calibrating) calibrationView else panelContainer)
-            if (::webOverlay.isInitialized) webOverlay.setSystemHidden(calibrating || inAod || covered)
+            syncWebOverlayState()
         }
         if (!calibrating) {
             val decoded = StatePayload.decode(payload)
@@ -1159,6 +1165,7 @@ class RearActivity : Activity() {
             dial.sleepSliderAlpha = 1f
         }
         dial.lock()
+            syncWebOverlayState()
     }
 
     /**
@@ -1223,6 +1230,7 @@ class RearActivity : Activity() {
                         exitAod()
                     } else {
                         dial.lock()
+            syncWebOverlayState()
                         setAodSliderShown(true)
                         updateAodRefreshRate()
                         aodDoubleTapConsumed = true
@@ -1286,34 +1294,50 @@ class RearActivity : Activity() {
             ) holdScreen(true)
             armSleep()
         }
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            webLongPressEaten = false
+        }
+        // Swallow the remaining MOVE/UP events of a hold gesture that just opened the switcher
+        // so lifting the finger never accidentally taps or dismisses it.
+        if (webLongPressEaten) {
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                webLongPressEaten = false
+            }
+            return true
+        }
         // Handle touches for the unified RearSceneSwitcherOverlay in real display pixels first.
         if (::sceneSwitcher.isInitialized && sceneSwitcher.isOpen) {
-            window.decorView.removeCallbacks(webLongPressTask)
+            webLongPressHandler.removeCallbacks(webLongPressTask)
             webLongPressArmed = false
-            return sceneSwitcher.dispatchTouchEvent(ev)
+            sceneSwitcher.touched()
+            return super.dispatchTouchEvent(ev)
         }
         // When an HTML/Web scene is actively shown on the unlocked awake rear screen,
-        // preserve raw display coordinates for the WebView while supporting 450ms hold-to-switch & double-tap sleep.
+        // preserve raw display coordinates for the WebView while supporting 420ms hold-to-switch & double-tap sleep.
         if (::webOverlay.isInitialized && webOverlay.visibility == android.view.View.VISIBLE && !inAod && !calibrating && !dial.isLocked) {
             val panelW = panelContainer.width.takeIf { it > 0 } ?: Panel.WIDTH
             val cutoutPx = (Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()) * panelW
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    window.decorView.removeCallbacks(webLongPressTask)
+                    webLongPressHandler.removeCallbacks(webLongPressTask)
                     webDownRawX = ev.x
                     webDownRawY = ev.y
-                    webLongPressArmed = ev.x >= cutoutPx
-                    if (webLongPressArmed) window.decorView.postDelayed(webLongPressTask, 450L)
+                    webLongPressArmed = ev.x >= cutoutPx * 0.80f
+                    if (webLongPressArmed) webLongPressHandler.postDelayed(webLongPressTask, 420L)
+                }
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    webLongPressArmed = false
+                    webLongPressHandler.removeCallbacks(webLongPressTask)
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (webLongPressArmed && kotlin.math.hypot((ev.x - webDownRawX).toDouble(), (ev.y - webDownRawY).toDouble()) > 26.0) {
+                    if (webLongPressArmed && kotlin.math.hypot((ev.x - webDownRawX).toDouble(), (ev.y - webDownRawY).toDouble()) > 52.0) {
                         webLongPressArmed = false
-                        window.decorView.removeCallbacks(webLongPressTask)
+                        webLongPressHandler.removeCallbacks(webLongPressTask)
                     }
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     webLongPressArmed = false
-                    window.decorView.removeCallbacks(webLongPressTask)
+                    webLongPressHandler.removeCallbacks(webLongPressTask)
                 }
             }
             if (systemDoubleTapTakenOver) doubleTaps.onTouchEvent(ev)
@@ -1420,6 +1444,7 @@ class RearActivity : Activity() {
                                 exitAod()
                             } else {
                                 dial.lock()
+            syncWebOverlayState()
                                 setAodSliderShown(true)
                                 updateAodRefreshRate()
                                 Log.i(TAG, "always-on: double tap revealed the wake slider")
@@ -1671,7 +1696,7 @@ class RearActivity : Activity() {
             announceHold()
         }
         dial.displayAwake = takesUpdates(display?.state) && !on
-        if (::webOverlay.isInitialized) { webOverlay.setSystemHidden(calibrating || inAod || on); webOverlay.setDisplayActive(dial.displayAwake) }
+        if (::webOverlay.isInitialized) { val hide = calibrating || inAod || on || dial.isLocked; webOverlay.setSystemHidden(hide); webOverlay.setDisplayActive(panelResumed && dial.displayAwake && !hide) }
         armSleep()
     }
 
@@ -1755,6 +1780,7 @@ class RearActivity : Activity() {
             dial.sleepBackdropFade = 1f
             dial.wakeBlackout = true
             dial.lock()
+            syncWebOverlayState()
         }
         veil?.let { v ->
             dimAnimator?.cancel()
@@ -1959,7 +1985,7 @@ class RearActivity : Activity() {
         window.decorView.removeCallbacks(endPeek)
         cancelSleepTimers()
         inAod = false
-        if (::webOverlay.isInitialized) webOverlay.setSystemHidden(calibrating || covered)
+        syncWebOverlayState()
         aodSleepRequested = false
         aodSleepWentDark = false
         setAodSliderShown(false)
@@ -2475,6 +2501,7 @@ class RearActivity : Activity() {
                 dial.wakeBlackout = true
                 dial.sleepSliderAlpha = 1f
                 dial.lock()
+            syncWebOverlayState()
             }
         }
         if (!awaitingDoze) holdScreen(true)
@@ -2716,7 +2743,7 @@ class RearActivity : Activity() {
         // Asked rather than assumed. The listener only fires on CHANGES, so a panel that
         // resumed into an already-suspended display would never be told.
         dial.displayAwake = takesUpdates(display?.state) && !covered
-        if (::webOverlay.isInitialized) { webOverlay.setSystemHidden(calibrating || inAod || covered); webOverlay.setDisplayActive(dial.displayAwake) }
+        syncWebOverlayState()
         if (!dial.displayAwake) Log.i(TAG, "resumed onto a display in state ${display?.state} — the panel stops drawing until it changes")
         syncPowerPolicy(forceArm = false)
         if (dial.displayAwake && aodOn && !inAod && !pocketed &&
@@ -2746,8 +2773,9 @@ class RearActivity : Activity() {
         cameraSwipe?.pause()
         super.onPause()
         panelResumed = false
-        window.decorView.removeCallbacks(webLongPressTask)
+        webLongPressHandler.removeCallbacks(webLongPressTask)
         webLongPressArmed = false
+        webLongPressEaten = false
         if (::sceneSwitcher.isInitialized) sceneSwitcher.close()
         if (::webOverlay.isInitialized) webOverlay.setDisplayActive(false)
         window.decorView.removeCallbacks(evictIfStranded)
@@ -2794,6 +2822,8 @@ class RearActivity : Activity() {
                 as android.hardware.display.DisplayManager)
                 .unregisterDisplayListener(displayListener)
         }
+        webLongPressHandler.removeCallbacks(webLongPressTask)
+        if (::sceneSwitcher.isInitialized) sceneSwitcher.close()
         if (::webOverlay.isInitialized) webOverlay.destroyWeb()
         super.onDestroy()
     }
@@ -2803,6 +2833,13 @@ class RearActivity : Activity() {
         sceneSwitcher.open(dial.config.activeMainScreen)
     }
 
+    private fun syncWebOverlayState() {
+        if (!::webOverlay.isInitialized) return
+        val hide = calibrating || inAod || covered || dial.isLocked
+        webOverlay.setSystemHidden(hide)
+        webOverlay.setDisplayActive(panelResumed && dial.displayAwake && !hide)
+    }
+
     private fun refreshWebScene() {
         if (!::webOverlay.isInitialized) return
         val state = WebSceneStore.load(this)
@@ -2810,7 +2847,6 @@ class RearActivity : Activity() {
         webOverlay.applyConfig(dial.config)
         webOverlay.setBatteryPercent(batteryPercent)
         webOverlay.applyScene(active, WebSceneStore.effectiveClockPos(state, active))
-        webOverlay.setSystemHidden(calibrating || inAod || covered)
-        webOverlay.setDisplayActive(panelResumed && dial.displayAwake)
+        syncWebOverlayState()
     }
 }
