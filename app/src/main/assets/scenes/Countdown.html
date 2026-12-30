@@ -150,7 +150,7 @@
   </div>
   <div class="center">
     <div class="ev-title" id="evTitle">Silvester</div>
-    <div class="grid">
+    <div class="grid" id="grid">
       <div class="box"><div class="num" id="d">00</div><div class="lbl" id="lblD">Tage</div></div>
       <div class="box"><div class="num" id="h">00</div><div class="lbl" id="lblH">Std</div></div>
       <div class="box"><div class="num" id="m">00</div><div class="lbl" id="lblM">Min</div></div>
@@ -162,11 +162,47 @@
 <script>
 let uiLang = (navigator.language || 'de').toLowerCase().startsWith('en') ? 'en' : 'de';
 let cur = 0;
+let customEvents = null; // null = fallback defaults, [] = user cleared all
+
+function parseTargetDate(item, now) {
+  const iso = String(item.dateIso || '').trim();
+  const hm = String(item.timeHm || '00:00').trim();
+  const dm = iso.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const tm = hm.match(/^(\d{1,2}):(\d{1,2})$/);
+  const y = dm ? parseInt(dm[1], 10) : now.getFullYear() + 1;
+  const mo = dm ? parseInt(dm[2], 10) : 1;
+  const day = dm ? parseInt(dm[3], 10) : 1;
+  const hr = tm ? parseInt(tm[1], 10) : 0;
+  const mn = tm ? parseInt(tm[2], 10) : 0;
+  if (item.repeatYearly) {
+    let dt = new Date(now.getFullYear(), mo - 1, day, hr, mn, 0);
+    if (dt <= now) dt = new Date(now.getFullYear() + 1, mo - 1, day, hr, mn, 0);
+    return dt;
+  }
+  return new Date(y, mo - 1, day, hr, mn, 0);
+}
 
 function getEvents(now) {
+  const isEn = uiLang === 'en';
+  if (Array.isArray(customEvents)) {
+    return customEvents.map(item => {
+      const target = parseTargetDate(item, now);
+      let name = String(item.title || 'Countdown').trim() || 'Countdown';
+      if (item.id === 'cd_silvester' && (name === 'Silvester' || name === 'New Year')) {
+        name = (isEn ? 'New Year ' : 'Silvester ') + target.getFullYear();
+      } else if (item.id === 'cd_sommer' && name === 'Sommeranfang' && isEn) {
+        name = 'Summer Solstice';
+      } else if (item.id === 'cd_weihnachten' && name === 'Weihnachten' && isEn) {
+        name = 'Christmas';
+      } else {
+        name = name.replace(/\{year\}/gi, String(target.getFullYear()));
+      }
+      const col = /^#[0-9a-fA-F]{6}$/.test(String(item.colorHex || '')) ? item.colorHex : '#38bdf8';
+      return { name, date: target, col };
+    });
+  }
   const y = now.getFullYear();
   const nextY = y + 1;
-  const isEn = uiLang === 'en';
   const summerDate = new Date(y, 5, 21, 0, 0, 0);
   if (summerDate <= now) summerDate.setFullYear(nextY);
   const xmasDate = new Date(y, 11, 24, 18, 0, 0);
@@ -185,7 +221,6 @@ function applyLabels() {
   document.getElementById('lblH').textContent = isEn ? 'Hrs' : 'Std';
   document.getElementById('lblM').textContent = 'Min';
   document.getElementById('lblS').textContent = isEn ? 'Sec' : 'Sek';
-  document.getElementById('footHint').textContent = isEn ? 'Tap for next countdown' : 'Tippen für nächsten Countdown';
 }
 
 window.__bdApplyEnv = function(env) {
@@ -194,11 +229,23 @@ window.__bdApplyEnv = function(env) {
   if (env.lang === 'de' || env.lang === 'en') {
     uiLang = env.lang;
     applyLabels();
-    update();
   }
+  if (Array.isArray(env.events)) {
+    const prevFirstId = Array.isArray(customEvents) && customEvents[0] ? customEvents[0].id : null;
+    const nextFirstId = env.events[0] ? env.events[0].id : null;
+    customEvents = env.events;
+    if (prevFirstId && nextFirstId && prevFirstId !== nextFirstId) {
+      cur = 0;
+    } else if (cur >= customEvents.length) {
+      cur = 0;
+    }
+  }
+  update();
 };
 
 function pad(n) { return String(Math.max(0, Math.floor(n))).padStart(2, '0'); }
+
+let activeAccent = '#38bdf8';
 
 function update() {
   const now = new Date();
@@ -212,17 +259,38 @@ function update() {
   } catch (e) {}
 
   const events = getEvents(now);
-  const ev = events[cur % events.length];
   const titleEl = document.getElementById('evTitle');
+  const badgeEl = document.getElementById('idxBadge');
+  const footEl = document.getElementById('footHint');
+
+  if (!events.length) {
+    activeAccent = '#38bdf8';
+    titleEl.textContent = isEn ? 'No countdowns' : 'Keine Termine';
+    titleEl.style.color = '#94a3b8';
+    badgeEl.textContent = '0 / 0';
+    badgeEl.style.borderColor = '#64748b80';
+    badgeEl.style.background = '#64748b26';
+    badgeEl.style.color = '#cbd5e1';
+    document.getElementById('d').textContent = '0';
+    document.getElementById('h').textContent = '00';
+    document.getElementById('m').textContent = '00';
+    document.getElementById('s').textContent = '00';
+    footEl.textContent = isEn ? 'Add a countdown in the app' : 'Termin in der App hinzufügen';
+    return;
+  }
+
+  const idx = cur % events.length;
+  const ev = events[idx];
+  activeAccent = ev.col;
   titleEl.textContent = ev.name;
   titleEl.style.color = ev.col;
-  const badgeEl = document.getElementById('idxBadge');
-  badgeEl.textContent = (cur % events.length + 1) + ' / ' + events.length;
+  badgeEl.textContent = (idx + 1) + ' / ' + events.length;
   badgeEl.style.borderColor = ev.col + '80';
   badgeEl.style.background = ev.col + '26';
   badgeEl.style.color = ev.col;
 
-  const diff = Math.max(0, ev.date.getTime() - now.getTime()) / 1000;
+  const rawDiff = (ev.date.getTime() - now.getTime()) / 1000;
+  const diff = Math.max(0, rawDiff);
   const d = Math.floor(diff / 86400);
   const h = Math.floor((diff % 86400) / 3600);
   const m = Math.floor((diff % 3600) / 60);
@@ -231,9 +299,30 @@ function update() {
   document.getElementById('h').textContent = pad(h);
   document.getElementById('m').textContent = pad(m);
   document.getElementById('s').textContent = pad(s);
+
+  if (rawDiff <= 0) {
+    footEl.textContent = isEn ? 'Target reached!' : 'Ziel erreicht!';
+  } else if (events.length > 1) {
+    footEl.textContent = isEn ? 'Tap for next countdown' : 'Tippen für nächsten Countdown';
+  } else {
+    try {
+      footEl.textContent = ev.date.toLocaleDateString(
+        isEn ? 'en-US' : 'de-DE',
+        { day: '2-digit', month: '2-digit', year: 'numeric' }
+      ) + ' · ' + pad(ev.date.getHours()) + ':' + pad(ev.date.getMinutes());
+    } catch (e) {
+      footEl.textContent = '';
+    }
+  }
 }
 
-document.addEventListener('click', () => { cur = (cur + 1) % 3; update(); });
+document.addEventListener('click', () => {
+  const events = getEvents(new Date());
+  if (events.length > 1) {
+    cur = (cur + 1) % events.length;
+    update();
+  }
+});
 applyLabels();
 update();
 setInterval(update, 500);
@@ -263,11 +352,9 @@ addEventListener('resize', resize);
 function anim() {
   x.fillStyle = '#020617';
   x.fillRect(0, 0, W, H);
-  const events = getEvents(new Date());
-  const ev = events[cur % events.length];
   const gx = W * 0.68, gy = H * 0.44, gr = Math.max(W, H) * 0.58;
   const g = x.createRadialGradient(gx, gy, 4, gx, gy, gr);
-  g.addColorStop(0, ev.col + '38');
+  g.addColorStop(0, activeAccent + '38');
   g.addColorStop(1, 'transparent');
   x.fillStyle = g;
   x.fillRect(0, 0, W, H);
