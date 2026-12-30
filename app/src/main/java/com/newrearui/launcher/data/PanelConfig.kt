@@ -1329,6 +1329,14 @@ data class PanelConfig(
     val lockedNoticeText: Boolean = false,
     /** Swap the top-edge pull sides: false = top-left Notifications / top-right Control Center; true = reversed. */
     val swapTopPulls: Boolean = false,
+    /** Master switch for mirroring app notifications on the rear display (media, timers & alarms stay active). */
+    val showNotifications: Boolean = true,
+    /** Configurable edge-swipe actions on the rear display. */
+    val gestureLeftEdge: String = GESTURE_CAMERA,
+    val gestureRightEdge: String = GESTURE_MOMENTS,
+    val gestureTopLeft: String = GESTURE_NOTIFICATIONS,
+    val gestureTopRight: String = GESTURE_CONTROL_CENTER,
+    val gestureBottomEdge: String = GESTURE_APPS,
     /** Selected Material You rear palette preset id ("dynamic" or preset id). */
     val materialYouPreset: String = MaterialYouPalette.DYNAMIC,
     /** Resolved Material You tonal palette synced across processes. */
@@ -1513,6 +1521,18 @@ data class PanelConfig(
     }
 
     /** Return a bounds-clamped copy safe against stale or manually edited JSON configs. */
+    /** Resolves top-left edge action while staying compatible with legacy [swapTopPulls]. */
+    val effectiveTopLeftGesture: String
+        get() = if (swapTopPulls && gestureTopLeft == GESTURE_NOTIFICATIONS && gestureTopRight == GESTURE_CONTROL_CENTER) {
+            GESTURE_CONTROL_CENTER
+        } else gestureTopLeft
+
+    /** Resolves top-right edge action while staying compatible with legacy [swapTopPulls]. */
+    val effectiveTopRightGesture: String
+        get() = if (swapTopPulls && gestureTopLeft == GESTURE_NOTIFICATIONS && gestureTopRight == GESTURE_CONTROL_CENTER) {
+            GESTURE_NOTIFICATIONS
+        } else gestureTopRight
+
     fun sanitized(): PanelConfig {
         val cleanScreens = enabledMainScreens
             .filter { it in DEFAULT_MAIN_SCREENS }
@@ -1658,6 +1678,11 @@ data class PanelConfig(
                 repetition = metal.repetition.coerceFiniteIn(0.5f, 12f, 1.5f),
                 distortion = metal.distortion.coerceFiniteIn(0f, 1f, 0.1f),
             ),
+            gestureLeftEdge = gestureLeftEdge.takeIf { it in GESTURE_ACTIONS } ?: GESTURE_CAMERA,
+            gestureRightEdge = gestureRightEdge.takeIf { it in GESTURE_ACTIONS } ?: GESTURE_MOMENTS,
+            gestureTopLeft = gestureTopLeft.takeIf { it in GESTURE_ACTIONS } ?: GESTURE_NOTIFICATIONS,
+            gestureTopRight = gestureTopRight.takeIf { it in GESTURE_ACTIONS } ?: GESTURE_CONTROL_CENTER,
+            gestureBottomEdge = gestureBottomEdge.takeIf { it in GESTURE_ACTIONS } ?: GESTURE_APPS,
             widgets = widgets.sanitized(),
             glassStyle = glassStyle?.let { g ->
                 g.copy(
@@ -1735,6 +1760,22 @@ data class PanelConfig(
         const val FACE_SPLIT = "split"
         const val FACE_CORNER = "corner"
         const val FACE_DUAL = "dual"
+
+        const val GESTURE_NONE = "none"
+        const val GESTURE_CAMERA = "camera"
+        const val GESTURE_CONTROL_CENTER = "control_center"
+        const val GESTURE_NOTIFICATIONS = "notifications"
+        const val GESTURE_WIDGETS = "widgets"
+        const val GESTURE_MEDIA = "media"
+        const val GESTURE_APPS = "apps"
+        const val GESTURE_SWITCHER = "switcher"
+        const val GESTURE_MOMENTS = "moments"
+        const val GESTURE_SLEEP = "sleep"
+        val GESTURE_ACTIONS = setOf(
+            GESTURE_NONE, GESTURE_CAMERA, GESTURE_CONTROL_CENTER, GESTURE_NOTIFICATIONS,
+            GESTURE_WIDGETS, GESTURE_MEDIA, GESTURE_APPS, GESTURE_SWITCHER,
+            GESTURE_MOMENTS, GESTURE_SLEEP,
+        )
         val CLOCK_FACES = listOf(
             FACE_DIGITAL,
             FACE_MAGAZINE,
