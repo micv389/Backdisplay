@@ -84,7 +84,7 @@ Backdisplay erkennt dein Modell automatisch (`RearGeometry` + `XiaomiDevice`) un
 
 ---
 
-## Funktionsumfang (Stand v1.0.29)
+## Funktionsumfang (Stand v1.0.30)
 
 - **Designs, Liquid Glass & Hintergründe:** 3 Designs (*Glass, Material You, HyperOS*), Echtzeit-Liquid-Glass-Engine (5 Presets + Einzel-Element-Feintuning), Volltonfarbe, Bild-Zuschnitt, Video-Loop (Linear/Yoyo/Ping-Pong), 4 Live-AGSL-Shader (*Silk, Color bends, Metal, Liquid*), Gyroskop-Parallaxe, Glas-Wettereffekte (*Regen, Sturm, Schnee*) sowie eigene `.ttf`/`.otf`-Schriften.
 - **Hauptscreens, 14 HTML-Szenen & Web-/Server-Manager:**
@@ -136,7 +136,7 @@ Android blockiert normalen Apps den direkten Zugriff auf das Zweitdisplay. **Shi
 
 ### Schritt 2 — Welche APK-Version soll ich wählen? (Standard vs. Full)
 
-Google Play Protect blockiert beim Sideloading (z. B. direkt aus Telegram, WhatsApp oder dem Browser) automatisch APKs, die Androids `NotificationListenerService` (`BIND_NOTIFICATION_LISTENER_SERVICE`) im Manifest enthalten. Deshalb gibt es ab **v1.0.29** in jedem Release **zwei fertige APKs** mit identischer Signatur & Paket-ID (du kannst jederzeit direkt drüberinstallieren, alle Einstellungen bleiben erhalten):
+Google Play Protect blockiert beim Sideloading (z. B. direkt aus Telegram, WhatsApp oder dem Browser) automatisch APKs, die Androids `NotificationListenerService` (`BIND_NOTIFICATION_LISTENER_SERVICE`) im Manifest enthalten. Deshalb gibt es ab **v1.0.30** in jedem Release **zwei fertige APKs** mit identischer Signatur & Paket-ID (du kannst jederzeit direkt drüberinstallieren, alle Einstellungen bleiben erhalten):
 
 #### Option A: `Backdisplay_Standard_v*.apk` *(ohne Play-Protect-Block)*
 - **Empfohlen für:** Einfache 1-Klick-Installation direkt aus Browser oder Telegram.
@@ -182,6 +182,3 @@ Google Play Protect blockiert beim Sideloading (z. B. direkt aus Telegram, Whats
 - **Code-Lizenz:** [MIT](LICENSE)
 - **Schriften:** [SIL Open Font License 1.1](https://scripts.sil.org/OFL) — **Outfit** ([`OFL-Outfit.txt`](app/src/main/assets/licenses/OFL-Outfit.txt)) & **Departure Mono** von Helena Zhang ([`OFL-DepartureMono.txt`](app/src/main/assets/licenses/OFL-DepartureMono.txt))
 - **KI-Modelle, Icons & Bibliotheken:** ONNX Runtime (MIT), SFace & MiniFASNet (Apache-2.0), Material Symbols (Apache-2.0), Shizuku, MiuiX Compose, Kyant Backdrop, HiddenApiBypass, OkHttp, AndroidX/Media3/CameraX & ML Kit · alle Details siehe [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt)
-
-
-> Aktueller Release-Stand: **v1.0.29** – Backdisplay v1.0.29 (30.12.2026)
