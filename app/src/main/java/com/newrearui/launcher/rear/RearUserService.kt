@@ -1604,7 +1604,17 @@ class RearUserService : IRearService.Stub {
                 rearTimeoutMs = nextTimeoutMs
                 syncGuestHold()
             }
-            synchronized(sheetLock) { gestures?.swapTopPulls = swapTopPulls }
+            val topLeftAct = config.effectiveTopLeftGesture
+            val topRightAct = config.effectiveTopRightGesture
+            bottomAppDrawerOnPanel = config.gestureBottomEdge == com.newrearui.launcher.data.PanelConfig.GESTURE_APPS
+            synchronized(sheetLock) {
+                gestures?.swapTopPulls = swapTopPulls
+                gestures?.noticesAllowed = config.showNotifications
+                gestures?.noticesOnLeft = (topLeftAct == com.newrearui.launcher.data.PanelConfig.GESTURE_NOTIFICATIONS)
+                gestures?.noticesOnRight = (topRightAct == com.newrearui.launcher.data.PanelConfig.GESTURE_NOTIFICATIONS)
+                gestures?.ccOnLeft = (topLeftAct == com.newrearui.launcher.data.PanelConfig.GESTURE_CONTROL_CENTER)
+                gestures?.ccOnRight = (topRightAct == com.newrearui.launcher.data.PanelConfig.GESTURE_CONTROL_CENTER)
+            }
             controlCenter.swapTopPulls = swapTopPulls
             notices.swapTopPulls = swapTopPulls
             shellSheet?.frameColor(config.portalFrameColor)
@@ -1646,8 +1656,9 @@ class RearUserService : IRearService.Stub {
             controlCenter.theme(config.theme, config.glassStyle, config.background, config.materialYouColors, config.primaryQuickTile, glassEnabled = config.glassOnControlCenter, seeThrough = config.glassSeeThrough, elements = config.glassElements)
             notices.privacy(config)
             notices.theme(config.theme, config.glassStyle, config.notificationTint, config.notificationGround, config.materialYouColors, glassEnabled = config.glassOnNotifications, seeThrough = config.glassSeeThrough, elements = config.glassElements, bodyText = config.notificationBodyTint)
-            noticesOn = true
-            noticesPop = config.noticesOverApps
+            noticesOn = config.showNotifications
+            noticesPop = config.showNotifications && config.noticesOverApps
+            if (!noticesOn && notices.isUp) notices.closeNow("notifications disabled", bannerLeaves = true)
             notices.bannerHoldMs = BannerTime.holdMs(config.noticeBannerSeconds)
             shellSheet?.theme(config.theme, config.glassStyle, config.materialYouColors, seeThrough = config.glassSeeThrough, glassEnabled = config.glassOnPortal, elements = config.glassElements)
             shellSheet?.textColor(config.portalTextColor)
@@ -4188,6 +4199,7 @@ class RearUserService : IRearService.Stub {
             runCatching { events?.onPanelControlCenterDrag(y - touchDownY, false) }
             return
         }
+        if (guest?.onTop != true && !bottomAppDrawerOnPanel) return
         if (!pullOpens()) { Log.i(TAG, "portal sheet: the panel is guarded (lock slider / always-on / control centre) — no sheet over it"); return }
         // Over a guest: its control centre or notifications down take the pull, not the sheet.
         if (controlCenter.isUp || notices.isUp) return
@@ -4559,7 +4571,7 @@ class RearUserService : IRearService.Stub {
     }
 
     override fun openNoticesBySlide(dir: Float) {
-        if ((panelAod && guest?.onTop != true) || dozing || pocketed || sheetUp || beginPending || cameraUp()) return
+        if (!noticesOn || (panelAod && guest?.onTop != true) || dozing || pocketed || sheetUp || beginPending || cameraUp()) return
         notices.openBySlide(dir)
     }
 
@@ -6475,6 +6487,7 @@ class RearUserService : IRearService.Stub {
         }
     }
     @Volatile private var noticesOn = true
+    @Volatile private var bottomAppDrawerOnPanel = true
     @Volatile private var noticesPop = true
 
     /**
@@ -6483,6 +6496,7 @@ class RearUserService : IRearService.Stub {
      * centre owns the screen or the panel is dozing/pocketed. Under [sheetLock].
      */
     private fun noticesOpens(): Boolean {
+        if (!noticesOn) return false
         val ok = PortalAction.noticesOpen(
             panelAod = panelAod,
             dozing = dozing,
