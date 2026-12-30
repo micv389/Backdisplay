@@ -84,7 +84,7 @@ Backdisplay automatically detects your model (`RearGeometry` + `XiaomiDevice`) a
 
 ---
 
-## Features (v1.0.28)
+## Features (v1.0.29)
 
 - **Themes, Liquid Glass & Backdrops:** 3 themes (*Glass, Material You, HyperOS*), real-time Liquid Glass engine (5 presets + per-element overrides), solid colors, photo cropper, video loops (Linear/Yoyo/Ping-Pong), 4 live AGSL shaders (*Silk, Color bends, Metal, Liquid*), gyroscope parallax, glass weather effects (*Rain, Storm, Snow*), and custom `.ttf`/`.otf` font import.
 - **Main Screens, 14 HTML Scenes & Web/Server Manager:**
@@ -136,7 +136,7 @@ Android restricts regular apps from directly controlling the secondary display. 
 
 ### Step 2 — Choose Your APK Edition (Standard vs. Full)
 
-Google Play Protect's sideloading fraud protection automatically blocks APKs installed directly from Telegram, WhatsApp, or browsers if their manifest declares `BIND_NOTIFICATION_LISTENER_SERVICE`. Starting with **v1.0.28**, every release ships **two signed APKs** sharing the exact same package ID & signing key (so you can switch between them or update in place without losing any settings):
+Google Play Protect's sideloading fraud protection automatically blocks APKs installed directly from Telegram, WhatsApp, or browsers if their manifest declares `BIND_NOTIFICATION_LISTENER_SERVICE`. Starting with **v1.0.29**, every release ships **two signed APKs** sharing the exact same package ID & signing key (so you can switch between them or update in place without losing any settings):
 
 #### Option A: `Backdisplay_Standard_v*.apk` *(no Play Protect block)*
 - **Best for:** Instant 1-click installation directly from a browser or Telegram.
