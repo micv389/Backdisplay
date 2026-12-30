@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v1.0.13 (30.12.2026)
+
+### Deutsch
+- **Alle 9 Uhrstile jetzt auch über HTML- & Web-Szenen:** *Digital, Magazine, Minimal Dial (analog), Bold Stack, Condensed, Eastern, Split, Corner* und *Dual* funktionieren jetzt live sowohl in der oberen Vorschau als auch auf dem Rückdisplay über jeder aktiven HTML-Szene und Server-URL.
+- **Größerer Verschiebebereich bis an die Ränder:** Die Grenzen für Horizontal- und Vertikal-Versatz von Uhr, Datum und Akku wurden deutlich erweitert (`±340 dp` / `±260 dp`), sodass sich alle Elemente frei bis an jede Displaykante schieben lassen.
+- **Externe Sprachdateien (`de.json` / `en.json`) & Komplett-Übersetzung:** Alle Einstellungen, Regler, Widgets, Glas-Optionen, Apps-Tab, Dialoge und Gesichtsentsperrung sind jetzt vollständig auf Deutsch übersetzt und über die JSON-Sprachdateien unter `app/src/main/assets/lang/` direkt in GitHub pflegbar.
+
+### English
+- **All 9 clock styles over HTML & Web scenes:** *Digital, Magazine, Minimal Dial (analog), Bold Stack, Condensed, Eastern, Split, Corner,* and *Dual* now render live over every active HTML scene and web dashboard in both the preview and rear display.
+- **Wider edge-to-edge offset range:** Expanded horizontal and vertical offset limits for Clock, Date, and Battery (`±340 dp` / `±260 dp`) so elements can be positioned right up to every edge.
+- **External JSON language files (`de.json` / `en.json`) & full translation pass:** Completed German localization across all tabs, sliders, widgets, glass overrides, dialogs, and face setup, backed by GitHub-editable language files in `app/src/main/assets/lang/`.
+
 ## v1.0.12 (30.12.2026)
 
 ### Deutsch
