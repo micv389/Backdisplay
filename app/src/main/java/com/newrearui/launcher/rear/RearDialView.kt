@@ -7077,6 +7077,14 @@ class RearDialView(context: Context) : View(context) {
         invalidate()
     }
 
+    /** Cancels an active charging animation immediately (e.g. when switching preview surfaces). */
+    fun clearCharging() {
+        if (chargeAt != 0L) {
+            chargeAt = 0L
+            invalidate()
+        }
+    }
+
     /**
      * The charging cell: a glass on the right that fills with liquid.
      *
@@ -7341,7 +7349,11 @@ class RearDialView(context: Context) : View(context) {
         extras.clearShadowLayer()
 
         // Wattage / Charging pill below the percentage (always shown when wattage is available).
-        val subLabel = if (chargeWatts > 0) "${chargeWatts}W · Fast Charging" else "Charging"
+        val subLabel = if (chargeWatts > 0) {
+            com.newrearui.launcher.data.AppLang.t("${chargeWatts}W · Schnellladen", "${chargeWatts}W · Fast Charging")
+        } else {
+            com.newrearui.launcher.data.AppLang.t("Lädt", "Charging")
+        }
         extras.textSize = typed(24f)
         val subW = extras.measureText(subLabel)
         val pillW = subW + 44f
@@ -11030,13 +11042,15 @@ class RearDialView(context: Context) : View(context) {
             (wantsFullscreenWidgetsPage() && requestedPage == fullscreenWidgetsPage()) ||
                 (mediaPageAvailable() && requestedPage == mediaPage)
             )
-        if (stayingPageAod) pager.jumpTo(requestedPage)
+        if (m.aod) {
+            pager.jumpTo(requestedPage)
+        }
         val leavingAod = aod && !m.aod
         if (aod != m.aod) aod = m.aod
         if (m.locked) aodSliderShown = true
         if (m.locked && !locked) lock() else if (!m.locked && locked) unlock()
         if (!m.locked && lockAt == 0L) aodSliderShown = false
-        if (stayingPageAod) {
+        if (m.aod) {
             aodReturnPage = requestedPage
             pager.jumpTo(requestedPage)
         } else if (leavingAod) pager.goTo(requestedPage, SystemClock.uptimeMillis(), AOD_FADE_MS.toFloat())
@@ -12091,13 +12105,19 @@ class RearDialView(context: Context) : View(context) {
                 ClockAnchorLayout.Box(cx - halfW, digTop, cx + halfW, digBot)
             }
         }
-        val clockSafe = ClockAnchorLayout.Box(
+        val baseClockSafe = ClockAnchorLayout.Box(
             left = deviceCutoutUnits + 20f,
             top = 20f,
             right = Panel.WIDTH - 20f,
             bottom = Panel.HEIGHT - 20f,
         )
-        val scaledClockBox = ClockAnchorLayout.scaleRotateBox(
+        val dateFollowsClock = config.infoDateOn &&
+            config.dateAnchor == PanelConfig.ANCHOR_FOLLOW_CLOCK &&
+            config.clockFace != PanelConfig.FACE_SPLIT &&
+            config.clockFace != PanelConfig.FACE_CORNER
+        val dateReserveH = if (dateFollowsClock) (typed(CLOCK_DATE_SIZE) * config.dateScale.coerceIn(0.65f, 2.0f) + 22f) else 0f
+        val clockSafe = ClockAnchorLayout.reserveDateSpace(baseClockSafe, config.clockAnchor, dateReserveH)
+        var scaledClockBox = ClockAnchorLayout.scaleRotateBox(
             left = tightClockBox.left,
             top = tightClockBox.top,
             right = tightClockBox.right,
@@ -12107,6 +12127,20 @@ class RearDialView(context: Context) : View(context) {
             scale = clockUserScale,
             rotDeg = clockUserRotDeg,
         )
+        val fitFactor = ClockAnchorLayout.fitScale(scaledClockBox, clockSafe, minFactor = 0.65f)
+        if (fitFactor < 0.995f) {
+            clockUserScale *= fitFactor
+            scaledClockBox = ClockAnchorLayout.scaleRotateBox(
+                left = tightClockBox.left,
+                top = tightClockBox.top,
+                right = tightClockBox.right,
+                bottom = tightClockBox.bottom,
+                pivotX = clockUserPivotX,
+                pivotY = clockUserPivotY,
+                scale = clockUserScale,
+                rotDeg = clockUserRotDeg,
+            )
+        }
         val clockPlacement = ClockAnchorLayout.resolveAnchor(
             scaledBox = scaledClockBox,
             safeArea = clockSafe,
