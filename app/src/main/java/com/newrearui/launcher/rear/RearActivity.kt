@@ -503,6 +503,7 @@ class RearActivity : Activity() {
     private var webDownTime = 0L
     private var webDownEventTime = 0L
     private var webTouchMode = 0 // 0=none, 1=deciding, 2=webview, 3=forward_dial, 4=camera_swipe, 5=custom_done
+    private var batteryStateInitialized = false
     private var customEdgeArmed = false
     private var customEdgeConsumed = false
     private var customEdgeDownX = 0f
@@ -577,10 +578,16 @@ class RearActivity : Activity() {
                 // Firing the charging cell by hand. The real trigger is the charger
                 // going in, which is awkward to arrange on demand and impossible to
                 // arrange at a chosen battery level — see tools/charge.sh.
-                ACTION_CHARGE -> dial.showCharging(
-                    intent.getIntExtra(EXTRA_CHARGE_PERCENT, -1)
-                        .let { if (it in 0..100) it else -1 },
-                )
+                ACTION_CHARGE -> {
+                    val explicit = intent.getIntExtra(EXTRA_CHARGE_PERCENT, -1)
+                        .let { if (it in 0..100) it else -1 }
+                    if (explicit >= 0) {
+                        dial.showCharging(percent = explicit, force = true)
+                    } else {
+                        dial.showCharging(force = false)
+                    }
+                    syncWebOverlayState()
+                }
                 // Also the guard said again: the app process asking may be a new one, which
                 // starts unguarded (ShizukuBridge) and would otherwise never hear it — a
                 // pocket-locked panel would then open the shell's sheet. Said at once from the
@@ -942,6 +949,7 @@ class RearActivity : Activity() {
             holdScreen(true)
             armSleep()
         }
+        dial.onChargingStateChanged = { _ -> syncWebOverlayState() }
         // Somebody is looking at it. Same effect, different reason — see onInteraction. And
         // a touch after the idle let go takes the hold back (TouchHold): re-arming alone left
         // the display to go dark ten seconds after the touch, on HyperOS's own timeout.
@@ -2151,8 +2159,17 @@ class RearActivity : Activity() {
             if (::webOverlay.isInitialized) webOverlay.setBatteryPercent(batteryPercent)
         }
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        batteryCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+        val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+        val wasCharging = batteryCharging
+        val nowCharging = plugged ||
+            status == BatteryManager.BATTERY_STATUS_CHARGING ||
             status == BatteryManager.BATTERY_STATUS_FULL
+        batteryCharging = nowCharging
+        if (batteryStateInitialized && !wasCharging && nowCharging && ::dial.isInitialized) {
+            dial.showCharging(force = false)
+            syncWebOverlayState()
+        }
+        batteryStateInitialized = true
     }
 
     private fun isDndActive(): Boolean {
@@ -2840,7 +2857,8 @@ class RearActivity : Activity() {
     private fun syncWebOverlayState() {
         if (!::webOverlay.isInitialized) return
         val onHome = if (::dial.isInitialized) dial.isOnClockHomeSurface() else true
-        val hide = calibrating || inAod || covered || dial.isLocked || !onHome
+        val chargingNow = if (::dial.isInitialized) dial.isChargingShowing() else false
+        val hide = calibrating || inAod || covered || dial.isLocked || !onHome || chargingNow
         webOverlay.setSystemHidden(hide)
         webOverlay.setDisplayActive(panelResumed && dial.displayAwake && !hide)
     }
