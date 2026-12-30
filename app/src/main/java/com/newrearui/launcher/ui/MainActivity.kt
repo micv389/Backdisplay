@@ -455,7 +455,7 @@ class MainActivity : ComponentActivity() {
         preview.weather = WeatherPoll.readingFor(config)
         val webState = uiWebSceneState.value
         val activeWeb = WebSceneStore.activeItem(webState)
-        preview.setWebScene(activeWeb)
+        preview.setWebScene(activeWeb, WebSceneStore.effectiveClockPos(webState, activeWeb))
         applyTabToPreview(preview, currentTab)
         loadPortalPreview(config.portalApps, config.portalOnlySelected)
     }
