@@ -29,12 +29,12 @@ android {
         // versionCode must increase for every update Android will accept, and a tag name
         // does not give a number to derive one from. CI_PIPELINE_IID is monotonic per
         // project, which is exactly the guarantee needed and nothing more.
-        versionCode = (System.getenv("VERSION_CODE") ?: "25").toInt()
+        versionCode = (System.getenv("VERSION_CODE") ?: "27").toInt()
         versionName = System.getenv("VERSION_NAME")
             ?: System.getenv("CI_COMMIT_TAG")
                 ?.removePrefix("v")
                 ?.takeUnless { it.equals("beta14", ignoreCase = true) }
-            ?: "1.0.25"
+            ?: "1.0.27"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["appLabel"] = "Backdisplay"
@@ -66,6 +66,20 @@ android {
             storePassword = storePw
             keyAlias = alias
             keyPassword = keyPw
+        }
+    }
+
+    flavorDimensions += "edition"
+    productFlavors {
+        create("full") {
+            dimension = "edition"
+            buildConfigField("boolean", "HAS_NOTIFICATION_LISTENER", "true")
+            buildConfigField("String", "EDITION_LABEL", "\"Full\"")
+        }
+        create("standard") {
+            dimension = "edition"
+            buildConfigField("boolean", "HAS_NOTIFICATION_LISTENER", "false")
+            buildConfigField("String", "EDITION_LABEL", "\"Standard\"")
         }
     }
 
