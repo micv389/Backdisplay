@@ -3,10 +3,14 @@
 ## v1.0.14 (30.12.2026)
 
 ### Deutsch
-- **Uhr-Einstellungen komplett global:** Die doppelte Positions-Auswahl pro Datei im Screens-Tab sowie im Web-/Server-Editor wurde entfernt. Alle Uhr-Optionen (An/Aus, Stil, Schriftart, Farbe, Größe, 3×3-Schnellposition, Feinversatz, Drehung, Datum & Akku) werden jetzt ausschließlich und zentral im **Uhr**-Tab eingestellt und gelten automatisch für den normalen Uhr-Screen, alle 14 HTML-Szenen und alle Web-/Server-Dashboards.
+- **Halten-zum-Wechseln auch über allen HTML- & Web-Szenen behoben:** Ein langer Druck (~0,4 s) rechts neben den Kameralinsen öffnet jetzt zuverlässig auch über aktiven HTML-Szenen und Server-Dashboards den Rückdisplay-Wechsler (inkl. Sperrstatus-Abgleich, größerer Fingertoleranz, unterdrückter WebView-Textauswahl und sauberem Abfangen beim Loslassen).
+- **Rückdisplay-Wechsler mit echten Vorschaubildern:** Der Screen-Wechsler auf der Rückseite zeigt jetzt zentrierte, einrastende Bildkarten mit echter Vorschau für Uhr, Mi Fitness, Wetter, eigene Server-URLs und alle 14 HTML-Szenen.
+- **Bild-Vorschaukarten in der App (Screens-Tab):** Hauptscreens, gespeicherte Web-/Server-Dashboards und alle 14 Offline-HTML-Szenen zeigen jetzt direkt Vorschaubilder im Stil von Rückdisplay-Mod.
 
 ### English
-- **Fully global Clock settings:** Removed duplicate per-scene clock position pickers from the Screens tab and Web/Server editor. All clock settings (on/off, style, font, color, size, 3×3 quick position, fine offsets, rotation, date, and battery) now live solely in the **Clock** tab and apply globally across the Clock screen, all 14 HTML scenes, and all Web/Server dashboards.
+- **Fixed hold-to-switch over all HTML & Web scenes:** Long-pressing (~0.4s) right of the camera lenses now reliably opens the rear screen switcher over active HTML scenes and web dashboards too (fixing lock-state sync, finger jitter tolerance, WebView long-click suppression, and finger-lift consumption).
+- **Rear switcher with live visual preview cards:** The rear hold-to-switch carousel now displays centered snapping preview cards with real thumbnails for Clock, Mi Fitness, Weather, saved Web/Server URLs, and all 14 HTML scenes.
+- **Visual preview cards in the app (Screens tab):** Main screens, saved Web/Server items, and all 14 offline HTML scenes now display preview thumbnails directly on their selection tiles.
 
 ## v1.0.13 (30.12.2026)
 
