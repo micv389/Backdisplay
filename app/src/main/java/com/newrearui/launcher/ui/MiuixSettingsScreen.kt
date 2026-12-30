@@ -1448,18 +1448,39 @@ private fun LazyListScope.generalTabItems(
 
     item(key = "general_control") {
         val rawLabel = activity.uiShowLabel.value
+        val rivals = activity.uiRivalApps.value
         val displayLabel = when (rawLabel) {
             "Hide" -> AppLang.t("Backdisplay deaktivieren", "Disable Backdisplay")
             "Show on the back" -> AppLang.t("Backdisplay aktivieren", "Enable Backdisplay")
             "Setup" -> AppLang.t("Einrichtung", "Setup")
             else -> rawLabel
         }
-        MiuixButton(
-            text = displayLabel,
-            primary = rawLabel != "Hide",
-            onClick = { activity.onShowHideClicked() },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (rivals.isNotEmpty()) {
+                val names = rivals.joinToString(", ") { r ->
+                    if (r.running) "${r.label} (${AppLang.t("aktiv", "running")})" else r.label
+                }
+                MiuixSectionCard(
+                    title = AppLang.t("Hinweis: Andere Rückdisplay-App erkannt", "Notice: Rival rear-display app detected"),
+                ) {
+                    MiuixArrowRow(
+                        title = names,
+                        summary = AppLang.t(
+                            "Kann nach dem Deaktivieren wieder das Rückdisplay übernehmen. Tippen für App-Info / Beenden.",
+                            "May re-claim the rear display after disabling. Tap to open App Info / Force stop.",
+                        ),
+                    ) {
+                        activity.openAppDetails(rivals.first().packageName)
+                    }
+                }
+            }
+            MiuixButton(
+                text = displayLabel,
+                primary = rawLabel != "Hide",
+                onClick = { activity.onShowHideClicked() },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 
     item(key = "general_look") {
