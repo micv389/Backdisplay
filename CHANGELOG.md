@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v1.0.18 (30.12.2026)
+
+### Deutsch
+- **Alle Gesten jetzt überall – auch über HTML-Szenen & Web-Dashboards:** Mittig nach oben wischen öffnet jetzt auch über allen 14 HTML-Szenen und nicht-scrollenden Web-Dashboards flüssig die **Widgets**, mittig nach unten wischen den **Musikplayer**, von links nach rechts die **Kamera** (mit geblurter Live-Vorschau der aktiven Szene), von oben **Kontrollzentrum / Benachrichtigungen**, von unten den **App-Drawer** und 0,4 s halten den **Screen-Wechsler**. Beim Zurückwischen erscheint die HTML-Szene sofort wieder.
+- **Hauptschalter für Benachrichtigungen auf dem Rückdisplay:** Neuer Schalter ganz oben unter **System → Benachrichtigungen**, um Benachrichtigungen (Banner, Leiste & AOD-Symbole) komplett abzuschalten – Mediensteuerung, synchronisierte Timer und Wecker bleiben dabei weiter aktiv.
+- **Frei konfigurierbare Rand-Wischgesten:** Unter **System → Gesten & Kontrollzentrum** lassen sich jetzt alle 5 Ränder (**Links, Rechts, Oben links, Oben rechts, Unten**) frei belegen (*Kamera, Kontrollzentrum, Benachrichtigungen, Widgets, Musikplayer, App-Drawer, Screen-Wechsler, Rear Moments, Display aus/AOD* oder *Aus*).
+
+### English
+- **All gestures working everywhere — including over HTML scenes & web dashboards:** Swiping up in the center now smoothly pulls up **Widgets** over all 14 HTML scenes and non-scrolling web dashboards, swiping down opens the **Media player**, swiping from the left opens the **Camera** (with live blurred scene backdrop), top edges open **Control Center / Notifications**, bottom opens **App Drawer**, and holding 0.4s opens the **Screen Switcher**. Swiping back returns immediately to the active HTML scene.
+- **Master toggle for rear display notifications:** New switch at the top of **System → Notifications** to disable banners, shade, and AOD badges completely while keeping media controls, synced timers, and alarms active.
+- **Customizable edge swipe gestures:** Configure all 5 edges (**Left, Right, Top-left, Top-right, Bottom**) under **System → Gestures & Control Center** (*Camera, Control Center, Notifications, Widgets, Media, App Drawer, Screen Switcher, Rear Moments, Sleep/AOD,* or *Off*).
+
 ## v1.0.17 (30.12.2026)
 
 ### Deutsch
