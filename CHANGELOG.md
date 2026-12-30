@@ -1,5 +1,21 @@
 # Verlauf / Changelog
 
+## v1.0.20 (30.12.2026)
+
+### Deutsch
+- **Einheitliche, randgenaue Uhr- & Datum-Positionierung (Uhr-Screen = HTML-Szenen):** Neue gemeinsame Layout-Engine (`ClockAnchorLayout`) für den Hauptscreen **Uhr** und **alle 14 HTML-Szenen / Web-Dashboards**.
+  - **Kein Abschneiden mehr an den Rändern:** Jede der 9 Schnellpositionen (*Oben links* bis *Unten rechts*) richtet sich jetzt an der tatsächlich gemessenen Größe von Uhrzeit und Datum aus (unabhängig von Stil, Schriftart, Sekunden oder Größe) und begrenzt auch die Fein-Schieberegler sauber am sicheren Rand.
+  - **Datum folgt der Uhr automatisch („Mit Uhr“):** Standardmäßig wandert das Datum sauber bündig über bzw. unter die Uhr mit – ganz ohne Überlappen oder Nachjustieren. Über das 3×3-Raster bei *Datum* lässt es sich weiterhin jederzeit in eine eigene Ecke legen und per **„Mit Uhr“** wieder ankoppeln.
+  - **Identisches Format & Koordinatensystem überall:** Hauptscreen **Uhr** und alle HTML-Szenen nutzen jetzt dasselbe kompakte Datumsformat (`Mi., 30. Dez.` / `Wed, Dec 30`) und dasselbe `904 × 572`-Koordinatensystem – ein Wechsel zwischen *Uhr*, *Neon*, *Quallen* oder *Galaxie* verschiebt nichts mehr.
+- **Klarer Button „Szene beenden“:** Im Screens-Tab neben `+ Web / Server` eindeutig benannt (statt „Ausblenden“).
+
+### English
+- **Unified, edge-safe Clock & Date positioning (Clock screen = HTML scenes):** Introduced shared `ClockAnchorLayout` across both the main **Clock** screen and **all 14 HTML scenes / web dashboards**.
+  - **Zero edge clipping:** All 9 quick-position presets (*Top left* through *Bottom right*) align flush against the safe margins using the actual measured size of the clock and date (across all styles, fonts, seconds, and scales), and fine offset sliders clamp cleanly at every edge.
+  - **Date follows Clock automatically ("Follow clock"):** By default, the date aligns cleanly above or below the clock with matching left/center/right alignment and zero overlap, while still allowing independent corner placement or one-tap re-attachment via **"Follow clock"**.
+  - **Identical format & coordinate system everywhere:** Both the Clock screen and HTML scenes now share the same crisp date format (`Mi., 30. Dez.` / `Wed, Dec 30`) and `904 × 572` panel coordinates.
+- **Clear "Stop scene" button:** Renamed the button next to `+ Web / Server` from ambiguous "Disable" to **"Stop scene"**.
+
 ## v1.0.19 (30.12.2026)
 
 ### Deutsch
