@@ -1097,7 +1097,7 @@ private fun LazyListScope.updateBannerItem(activity: MainActivity) {
                         modifier = Modifier.weight(1f),
                     )
                     MiuixButton(
-                        text = AppLang.t("Ausblenden", "Dismiss"),
+                        text = AppLang.t("Später", "Later"),
                         primary = false,
                         onClick = { activity.dismissUpdateBanner(release.tag) },
                         modifier = Modifier.weight(1f),
@@ -1449,8 +1449,8 @@ private fun LazyListScope.generalTabItems(
     item(key = "general_control") {
         val rawLabel = activity.uiShowLabel.value
         val displayLabel = when (rawLabel) {
-            "Hide" -> AppLang.t("Rückdisplay ausblenden", "Hide")
-            "Show on the back" -> AppLang.t("Auf Rückdisplay anzeigen", "Show on the back")
+            "Hide" -> AppLang.t("Rückdisplay ausblenden", "Hide rear display")
+            "Show on the back" -> AppLang.t("Auf Rückdisplay anzeigen", "Show on rear display")
             "Setup" -> AppLang.t("Einrichtung", "Setup")
             else -> rawLabel
         }
