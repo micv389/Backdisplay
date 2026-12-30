@@ -7,7 +7,19 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.util.Calendar
+import java.util.Locale
 import java.util.UUID
+
+@Serializable
+data class CountdownEventItem(
+    val id: String,
+    val title: String,
+    val dateIso: String,          // YYYY-MM-DD
+    val timeHm: String = "00:00", // HH:mm
+    val colorHex: String = "#38bdf8",
+    val repeatYearly: Boolean = false,
+)
 
 @Serializable
 data class WebSceneItem(
@@ -52,15 +64,21 @@ data class WebSceneState(
     val globalClockPos: String = WebSceneItem.CLOCK_CENTER,
     // Legacy per-scene map kept only so older JSON files deserialize cleanly.
     val sceneClockPos: Map<String, String> = emptyMap(),
+    /** User-managed Countdown events for the built-in Countdown HTML scene. */
+    val countdownEvents: List<CountdownEventItem> = emptyList(),
+    val countdownCustomized: Boolean = false,
 )
 
 /**
- * Persists custom Web/Server URLs, the active Web/HTML scene selection, and the global
- * clock anchor in a process-safe JSON file shared between MainActivity and RearActivity (:rear).
+ * Persists custom Web/Server URLs, the active Web/HTML scene selection, custom Countdown
+ * events, and the global clock anchor in a process-safe JSON file shared between
+ * MainActivity and RearActivity (:rear).
  * Originating from Rueckdisplay-Mod (MIT License, based on Dustnator/rueckdisplay).
  */
 object WebSceneStore {
     private const val FILE_NAME = "backdisplay_web_scenes.json"
+
+    const val SCENE_COUNTDOWN_ID = "scene_countdown"
 
     const val THUMB_CLOCK = "scene_thumbs/p_clock.jpg"
     const val THUMB_FITNESS = "scene_thumbs/p_fitness.jpg"
@@ -72,6 +90,23 @@ object WebSceneStore {
         encodeDefaults = true
         prettyPrint = true
     }
+
+    private val compactJson = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        prettyPrint = false
+    }
+
+    val COUNTDOWN_COLORS: List<String> = listOf(
+        "#38bdf8", // Cyan
+        "#fbbf24", // Amber
+        "#34d399", // Emerald
+        "#a78bfa", // Violet
+        "#fb7185", // Rose
+        "#fb923c", // Orange
+        "#60a5fa", // Blue
+        "#f8fafc", // White
+    )
 
     val BUILTIN_SCENES: List<WebSceneItem> = listOf(
         WebSceneItem("scene_fuchs", "Fuchs", "file:///android_asset/scenes/s_fuchs.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_fuchs.jpg"),
@@ -86,9 +121,100 @@ object WebSceneStore {
         WebSceneItem("scene_neon", "Neon", "file:///android_asset/scenes/s_neon.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_neon.jpg"),
         WebSceneItem("scene_seide", "Seide", "file:///android_asset/scenes/s_seide.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_seide.jpg"),
         WebSceneItem("scene_sterne", "Sterne", "file:///android_asset/scenes/s_sterne.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_sterne.jpg"),
-        WebSceneItem("scene_countdown", "Countdown", "file:///android_asset/scenes/Countdown.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_countdown.jpg"),
+        WebSceneItem(SCENE_COUNTDOWN_ID, "Countdown", "file:///android_asset/scenes/Countdown.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_countdown.jpg"),
         WebSceneItem("scene_lavalampe", "Lavalampe", "file:///android_asset/scenes/Lavalampe.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_lavalampe.jpg"),
     )
+
+    fun defaultCountdowns(): List<CountdownEventItem> {
+        val y = Calendar.getInstance().get(Calendar.YEAR)
+        val ny = y + 1
+        return listOf(
+            CountdownEventItem("cd_silvester", "Silvester", String.format(Locale.US, "%04d-01-01", ny), "00:00", "#38bdf8", repeatYearly = true),
+            CountdownEventItem("cd_sommer", "Sommeranfang", String.format(Locale.US, "%04d-06-21", ny), "00:00", "#fbbf24", repeatYearly = true),
+            CountdownEventItem("cd_weihnachten", "Weihnachten", String.format(Locale.US, "%04d-12-24", y), "18:00", "#34d399", repeatYearly = true),
+        )
+    }
+
+    fun effectiveCountdowns(state: WebSceneState): List<CountdownEventItem> =
+        if (state.countdownCustomized) state.countdownEvents else defaultCountdowns()
+
+    fun countdownsJson(state: WebSceneState): String =
+        runCatching { compactJson.encodeToString(effectiveCountdowns(state)) }.getOrDefault("[]")
+
+    fun upsertCountdown(context: Context, item: CountdownEventItem): WebSceneState {
+        val cur = load(context)
+        val list = effectiveCountdowns(cur).toMutableList()
+        val cleanId = item.id.ifBlank { "cd_" + UUID.randomUUID().toString().take(8) }
+        val cleanTitle = item.title.trim().ifBlank { "Countdown" }
+        val cleanDate = normalizeDateIso(item.dateIso)
+        val cleanTime = normalizeTimeHm(item.timeHm)
+        val cleanColor = normalizeColorHex(item.colorHex)
+        val entry = item.copy(
+            id = cleanId,
+            title = cleanTitle,
+            dateIso = cleanDate,
+            timeHm = cleanTime,
+            colorHex = cleanColor,
+        )
+        val idx = list.indexOfFirst { it.id == cleanId }
+        if (idx >= 0) list[idx] = entry else list.add(entry)
+        return save(context, cur.copy(countdownEvents = list, countdownCustomized = true))
+    }
+
+    fun deleteCountdown(context: Context, id: String): WebSceneState {
+        val cur = load(context)
+        val next = effectiveCountdowns(cur).filterNot { it.id == id }
+        return save(context, cur.copy(countdownEvents = next, countdownCustomized = true))
+    }
+
+    fun moveCountdown(context: Context, index: Int, delta: Int): WebSceneState {
+        val cur = load(context)
+        val list = effectiveCountdowns(cur).toMutableList()
+        val target = index + delta
+        if (index !in list.indices || target !in list.indices) return cur
+        val moved = list.removeAt(index)
+        list.add(target, moved)
+        return save(context, cur.copy(countdownEvents = list, countdownCustomized = true))
+    }
+
+    fun resetCountdowns(context: Context): WebSceneState {
+        val cur = load(context)
+        return save(context, cur.copy(countdownEvents = emptyList(), countdownCustomized = false))
+    }
+
+    fun normalizeDateIso(raw: String): String {
+        val m = Regex("""^(\d{4})-(\d{1,2})-(\d{1,2})$""").matchEntire(raw.trim())
+        if (m != null) {
+            val y = m.groupValues[1].toIntOrNull()?.coerceIn(2000, 2199) ?: 2027
+            val mo = m.groupValues[2].toIntOrNull()?.coerceIn(1, 12) ?: 1
+            val d = m.groupValues[3].toIntOrNull()?.coerceIn(1, 31) ?: 1
+            return String.format(Locale.US, "%04d-%02d-%02d", y, mo, d)
+        }
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.DAY_OF_YEAR, 30)
+        return String.format(
+            Locale.US,
+            "%04d-%02d-%02d",
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH),
+        )
+    }
+
+    fun normalizeTimeHm(raw: String): String {
+        val m = Regex("""^(\d{1,2}):(\d{1,2})$""").matchEntire(raw.trim())
+        if (m != null) {
+            val h = m.groupValues[1].toIntOrNull()?.coerceIn(0, 23) ?: 0
+            val min = m.groupValues[2].toIntOrNull()?.coerceIn(0, 59) ?: 0
+            return String.format(Locale.US, "%02d:%02d", h, min)
+        }
+        return "00:00"
+    }
+
+    fun normalizeColorHex(raw: String): String {
+        val s = raw.trim()
+        return if (Regex("""^#[0-9a-fA-F]{6}$""").matches(s)) s.lowercase(Locale.US) else "#38bdf8"
+    }
 
     fun thumbFor(item: WebSceneItem): String =
         item.thumbAsset.ifBlank {
