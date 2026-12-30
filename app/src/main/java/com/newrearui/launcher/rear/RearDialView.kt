@@ -3797,9 +3797,16 @@ class RearDialView(context: Context) : View(context) {
         livePaint.alpha = 255
     }
 
-    /** Edge Back closes Rear Moments if open. */
+    /** Edge Back closes Rear Moments, Media player, or Widgets page cleanly back to the main screen. */
     fun edgeBack(): Boolean {
-        if (snap.open) { snap.close(SystemClock.uptimeMillis()); return true }
+        val now = SystemClock.uptimeMillis()
+        if (snap.open) { snap.close(now); notifyHomeOverlayState(); return true }
+        if (isShowingMediaPage() || isShowingFullscreenWidgets()) {
+            pager.goTo(clockPage, now, 240f)
+            invalidate()
+            notifyHomeOverlayState()
+            return true
+        }
         return false
     }
 
@@ -6370,10 +6377,12 @@ class RearDialView(context: Context) : View(context) {
                         pager.jumpTo(newClockPage)
                         if (aod && aodReturnPage == oldClockPage) aodReturnPage = newClockPage
                     }
-                    if (config.autoSwitchToMedia && !aod && !pager.animating() && pager.restingAt(newClockPage)) {
+                    if (config.autoSwitchToMedia && !mediaAutoSwitchedOnce && !aod && !pager.animating() && pager.restingAt(newClockPage)) {
+                        mediaAutoSwitchedOnce = true
                         pager.settleTo(mediaPage, frameNowMs)
                     }
                 } else {
+                    mediaAutoSwitchedOnce = false
                     // Media page removed above Clock: shift Clock & Widgets back up by -1.
                     if (wantsWidgetsPage && widgetsPageWasWanted && cur == oldWidgetsPage) {
                         pager.jumpTo(targetWidgetsPage)
@@ -8005,8 +8014,8 @@ class RearDialView(context: Context) : View(context) {
                 portalEdgeTaken = false
                 portalEdgeX = event.x
                 portalEdgeY = event.y
-                portalEdge = !aod && config.gestureBottomEdge == PanelConfig.GESTURE_APPS &&
-                    PortalPull.startsPull(event.x, event.y, Panel.CUTOUT_RIGHT.toFloat())
+                portalEdge = !aod && !isShowingMediaPage() && config.gestureBottomEdge == PanelConfig.GESTURE_APPS &&
+                    PortalPull.startsPull(event.x, event.y, deviceCutoutUnits)
             }
             android.view.MotionEvent.ACTION_MOVE -> {
                 val up = portalEdgeY - event.y
@@ -8185,7 +8194,10 @@ class RearDialView(context: Context) : View(context) {
                             Drag.SNAP
                         }
                         // Vertical drags in the camera strip belong to the global camera-strip volume slider.
-                        !sideways && downX < Panel.CUTOUT_RIGHT && !locked -> Drag.UNDECIDED
+                        !sideways && downX < deviceCutoutUnits && !locked -> Drag.UNDECIDED
+                        // Respect custom middle vertical swipe settings when resting on the main home screen.
+                        !sideways && pager.restingAt(clockPage) && event.y < downY && config.gestureMiddleUp != PanelConfig.GESTURE_WIDGETS -> Drag.UNDECIDED
+                        !sideways && pager.restingAt(clockPage) && event.y > downY && config.gestureMiddleDown != PanelConfig.GESTURE_MEDIA -> Drag.UNDECIDED
                         else -> Drag.PAGE
                     }
                     // NO auto-unmute here any more. It used to fire on the first move,
@@ -11035,6 +11047,7 @@ class RearDialView(context: Context) : View(context) {
     /** Whether the media page was wanted last frame, and whether that has been seen at all yet. */
     private var mediaPageWasWanted = false
     private var mediaWantKnown = false
+    private var mediaAutoSwitchedOnce = false
 
     /**
      * The artwork slot: the maker's mark, the user's own image, or the media controls.
