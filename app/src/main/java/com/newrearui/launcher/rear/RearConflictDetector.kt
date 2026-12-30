@@ -34,6 +34,7 @@ object RearConflictDetector {
         Candidate("com.newrearui.launcher.dev", "TergoUI (dev)"),
         Candidate("com.dustnator.rueckdisplay", "Rückdisplay"),
         Candidate("de.micv.rueckdisplay", "Rückdisplay-Mod"),
+        Candidate("de.rueckdisplay.app", "Rückdisplay"),
         Candidate("com.magicrear.launcher", "Magic Rear"),
         Candidate("com.xiaomi.magicrear", "Magic Rear"),
         Candidate("com.magic.rear", "Magic Rear"),
