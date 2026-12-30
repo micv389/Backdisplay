@@ -4213,10 +4213,12 @@ class RearDialView(context: Context) : View(context) {
         // ACTION_BATTERY_CHANGED for a status flip: the former fires once on the event,
         // the latter fires whenever the level or temperature moves and would have to be
         // filtered back down to the same thing.
+        // ACTION_POWER_CONNECTED is a protected system broadcast (uid 1000). On Android 14+
+        // (targetSdk 34+), RECEIVER_NOT_EXPORTED silently drops it — must be RECEIVER_EXPORTED.
         ContextCompat.registerReceiver(
             context, powerReceiver,
             android.content.IntentFilter(android.content.Intent.ACTION_POWER_CONNECTED),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
+            ContextCompat.RECEIVER_EXPORTED,
         )
         // GRAVITY, not the accelerometer. The accelerometer carries the hand's own
         // movement as well as gravity, so a surface answering it jitters while the phone
@@ -4235,7 +4237,7 @@ class RearDialView(context: Context) : View(context) {
 
     private val powerReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
-            showCharging()
+            showCharging(force = false)
         }
     }
 
@@ -7035,6 +7037,16 @@ class RearDialView(context: Context) : View(context) {
 
     }
 
+    /** Notifies the host Activity (e.g. to hide WebScene overlays above the dial) when charging UI toggles. */
+    var onChargingStateChanged: ((Boolean) -> Unit)? = null
+
+    /** True while the fullscreen charging overlay is actively animating. */
+    fun isChargingShowing(): Boolean {
+        val at = chargeAt
+        if (at == 0L) return false
+        return !ChargeOverlay.done((SystemClock.elapsedRealtime() - at).toFloat())
+    }
+
     /** When the cell arrived, and what it is filling to. */
     private var chargeAt = 0L
 
@@ -7066,14 +7078,29 @@ class RearDialView(context: Context) : View(context) {
      * while one is up restarts it rather than queueing: there is one charger and one
      * answer, and two cells in a row would be the same fact twice.
      */
-    fun showCharging(percent: Int = batteryPercent(), previewWatts: Int = 0) {
+    fun showCharging(percent: Int = batteryPercent(), previewWatts: Int = 0, force: Boolean = true) {
         if (percent < 0) return
+        val now = SystemClock.elapsedRealtime()
+        // Deduplicate multiple charger triggers (powerReceiver, RearPanelService ACTION_CHARGE,
+        // ACTION_BATTERY_CHANGED) arriving within ~1.2s so the animation does not stutter/restart.
+        if (!force && chargeAt != 0L && (now - chargeAt) < 1_200L) {
+            if (chargeWatts <= 0) {
+                val freshW = readChargingWatts()
+                if (freshW > 0) {
+                    chargeWatts = freshW
+                    invalidate()
+                }
+            }
+            return
+        }
+        val wasActive = chargeAt != 0L
         keepAwakeFor()
         chargePercent = percent
         chargeWatts = readChargingWatts().let { if (it > 0) it else previewWatts }
         chargeLevel = percent / 100f
-        chargeAt = SystemClock.elapsedRealtime()
+        chargeAt = now
         chargeCell.reset()
+        if (!wasActive) onChargingStateChanged?.invoke(true)
         invalidate()
     }
 
@@ -7081,6 +7108,7 @@ class RearDialView(context: Context) : View(context) {
     fun clearCharging() {
         if (chargeAt != 0L) {
             chargeAt = 0L
+            onChargingStateChanged?.invoke(false)
             invalidate()
         }
     }
@@ -7163,7 +7191,12 @@ class RearDialView(context: Context) : View(context) {
     private fun chargeAlphaNow(): Float {
         if (chargeAt == 0L) return 0f
         val elapsed = (SystemClock.elapsedRealtime() - chargeAt).toFloat()
-        if (ChargeOverlay.done(elapsed)) return 0f
+        if (ChargeOverlay.done(elapsed)) {
+            chargeAt = 0L
+            chargeCell.reset()
+            post { onChargingStateChanged?.invoke(false) }
+            return 0f
+        }
         val fadeInMs = 240f
         val fadeOutMs = 320f
         val exitAt = ChargeOverlay.TOTAL_MS - fadeOutMs
@@ -7180,6 +7213,7 @@ class RearDialView(context: Context) : View(context) {
         if (ChargeOverlay.done(elapsed)) {
             chargeAt = 0L
             chargeCell.reset()
+            post { onChargingStateChanged?.invoke(false) }
             return
         }
         animating = true
