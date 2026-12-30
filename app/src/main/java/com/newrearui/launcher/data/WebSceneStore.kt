@@ -19,7 +19,8 @@ data class WebSceneItem(
     val reloadSec: Int = 0,      // 0 = off
     val safeArea: Boolean = true,
     val builtin: Boolean = false,
-    val clockPos: String = CLOCK_AUTO, // auto | top | center | bottom | off
+    val clockPos: String = CLOCK_AUTO, // auto | top_left..bottom_right | off
+    val thumbAsset: String = "",
 ) {
     fun isWebUrl(): Boolean = url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)
 
@@ -58,6 +59,11 @@ data class WebSceneState(
 object WebSceneStore {
     private const val FILE_NAME = "backdisplay_web_scenes.json"
 
+    const val THUMB_CLOCK = "scene_thumbs/p_clock.jpg"
+    const val THUMB_FITNESS = "scene_thumbs/p_fitness.jpg"
+    const val THUMB_WEATHER = "scene_thumbs/p_weather.jpg"
+    const val THUMB_WEB = "scene_thumbs/p_web.jpg"
+
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -65,21 +71,32 @@ object WebSceneStore {
     }
 
     val BUILTIN_SCENES: List<WebSceneItem> = listOf(
-        WebSceneItem("scene_fuchs", "Fuchs", "file:///android_asset/scenes/s_fuchs.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_galaxie", "Galaxie", "file:///android_asset/scenes/s_galaxie.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_nordlicht", "Nordlicht", "file:///android_asset/scenes/s_nordlicht.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_feuerwerk", "Feuerwerk", "file:///android_asset/scenes/s_feuerwerk.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_quallen", "Quallen", "file:///android_asset/scenes/s_quallen.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_schnee", "Schnee", "file:///android_asset/scenes/s_schnee.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_wal", "Wal", "file:///android_asset/scenes/s_wal.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_gluehwurm", "Glühwürmchen", "file:///android_asset/scenes/s_gluehwurm.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_meteore", "Meteore", "file:///android_asset/scenes/s_meteore.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_neon", "Neon", "file:///android_asset/scenes/s_neon.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_seide", "Seide", "file:///android_asset/scenes/s_seide.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_sterne", "Sterne", "file:///android_asset/scenes/s_sterne.html", safeArea = false, builtin = true),
-        WebSceneItem("scene_countdown", "Countdown", "file:///android_asset/scenes/Countdown.html", safeArea = false, builtin = true, clockPos = WebSceneItem.CLOCK_OFF),
-        WebSceneItem("scene_lavalampe", "Lavalampe", "file:///android_asset/scenes/Lavalampe.html", safeArea = false, builtin = true),
+        WebSceneItem("scene_fuchs", "Fuchs", "file:///android_asset/scenes/s_fuchs.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_fuchs.jpg"),
+        WebSceneItem("scene_galaxie", "Galaxie", "file:///android_asset/scenes/s_galaxie.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_galaxie.jpg"),
+        WebSceneItem("scene_nordlicht", "Nordlicht", "file:///android_asset/scenes/s_nordlicht.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_nordlicht.jpg"),
+        WebSceneItem("scene_feuerwerk", "Feuerwerk", "file:///android_asset/scenes/s_feuerwerk.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_feuerwerk.jpg"),
+        WebSceneItem("scene_quallen", "Quallen", "file:///android_asset/scenes/s_quallen.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_quallen.jpg"),
+        WebSceneItem("scene_schnee", "Schnee", "file:///android_asset/scenes/s_schnee.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_schnee.jpg"),
+        WebSceneItem("scene_wal", "Wal", "file:///android_asset/scenes/s_wal.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_wal.jpg"),
+        WebSceneItem("scene_gluehwurm", "Glühwürmchen", "file:///android_asset/scenes/s_gluehwurm.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_gluehwurm.jpg"),
+        WebSceneItem("scene_meteore", "Meteore", "file:///android_asset/scenes/s_meteore.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_meteore.jpg"),
+        WebSceneItem("scene_neon", "Neon", "file:///android_asset/scenes/s_neon.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_neon.jpg"),
+        WebSceneItem("scene_seide", "Seide", "file:///android_asset/scenes/s_seide.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_seide.jpg"),
+        WebSceneItem("scene_sterne", "Sterne", "file:///android_asset/scenes/s_sterne.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_sterne.jpg"),
+        WebSceneItem("scene_countdown", "Countdown", "file:///android_asset/scenes/Countdown.html", safeArea = false, builtin = true, clockPos = WebSceneItem.CLOCK_OFF, thumbAsset = "scene_thumbs/p_countdown.jpg"),
+        WebSceneItem("scene_lavalampe", "Lavalampe", "file:///android_asset/scenes/Lavalampe.html", safeArea = false, builtin = true, thumbAsset = "scene_thumbs/p_lavalampe.jpg"),
     )
+
+    fun thumbFor(item: WebSceneItem): String =
+        item.thumbAsset.ifBlank {
+            BUILTIN_SCENES.firstOrNull { it.id == item.id }?.thumbAsset ?: THUMB_WEB
+        }
+
+    fun thumbForMainScreen(screenId: String): String = when (screenId) {
+        PanelConfig.MAIN_SCREEN_MI_FITNESS -> THUMB_FITNESS
+        PanelConfig.MAIN_SCREEN_WEATHER -> THUMB_WEATHER
+        else -> THUMB_CLOCK
+    }
 
     private fun storeFile(context: Context): File = File(context.applicationContext.filesDir, FILE_NAME)
 
@@ -139,6 +156,7 @@ object WebSceneStore {
             title = cleanTitle,
             url = cleanUrl,
             builtin = false,
+            thumbAsset = item.thumbAsset.ifBlank { THUMB_WEB },
         )
         val updatedList = cur.customItems.toMutableList()
         val idx = updatedList.indexOfFirst { it.id == cleanId }
