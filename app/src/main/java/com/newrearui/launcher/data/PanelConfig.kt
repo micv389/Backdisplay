@@ -1200,7 +1200,13 @@ data class PanelConfig(
     val clockOffsetY: Float = 0f,
     /** Rotation in degrees (-90f..90f) for all clock styles. */
     val clockRotation: Float = 0f,
+    /** Edge-aware 3x3 anchor for the clock (top_left .. bottom_right); works identically on Clock & HTML scenes. */
+    val clockAnchor: String = ANCHOR_CENTER,
     val infoDate: Boolean? = null,
+    /** When true (default), Date automatically follows the clock and aligns neatly above/below it. */
+    val dateFollowsClock: Boolean = true,
+    /** Edge-aware 3x3 anchor for Date when [dateFollowsClock] is false. */
+    val dateAnchor: String = ANCHOR_CENTER,
     /** Date size multiplier (0.65f..2.0f), offset (dp), and rotation (degrees). */
     val dateScale: Float = 1f,
     val dateOffsetX: Float = 0f,
@@ -1644,6 +1650,8 @@ data class PanelConfig(
                 else -> clockOffsetY
             }.coerceFiniteIn(CLOCK_OFFSET_Y_MIN, CLOCK_OFFSET_Y_MAX, 0f),
             clockRotation = clockRotation.coerceFiniteIn(-ELEMENT_ROTATION_MAX, ELEMENT_ROTATION_MAX, 0f),
+            clockAnchor = clockAnchor.takeIf { it in ANCHOR_POSITIONS } ?: ANCHOR_CENTER,
+            dateAnchor = dateAnchor.takeIf { it in ANCHOR_POSITIONS } ?: ANCHOR_CENTER,
             dateScale = dateScale.coerceFiniteIn(ELEMENT_SCALE_MIN, ELEMENT_SCALE_MAX, 1f),
             dateOffsetX = when (dateOffsetX) {
                 155f -> 52f
@@ -1760,6 +1768,21 @@ data class PanelConfig(
         const val FACE_SPLIT = "split"
         const val FACE_CORNER = "corner"
         const val FACE_DUAL = "dual"
+
+        const val ANCHOR_TOP_LEFT = "top_left"
+        const val ANCHOR_TOP = "top"
+        const val ANCHOR_TOP_RIGHT = "top_right"
+        const val ANCHOR_CENTER_LEFT = "center_left"
+        const val ANCHOR_CENTER = "center"
+        const val ANCHOR_CENTER_RIGHT = "center_right"
+        const val ANCHOR_BOTTOM_LEFT = "bottom_left"
+        const val ANCHOR_BOTTOM = "bottom"
+        const val ANCHOR_BOTTOM_RIGHT = "bottom_right"
+        val ANCHOR_POSITIONS = setOf(
+            ANCHOR_TOP_LEFT, ANCHOR_TOP, ANCHOR_TOP_RIGHT,
+            ANCHOR_CENTER_LEFT, ANCHOR_CENTER, ANCHOR_CENTER_RIGHT,
+            ANCHOR_BOTTOM_LEFT, ANCHOR_BOTTOM, ANCHOR_BOTTOM_RIGHT,
+        )
 
         const val GESTURE_NONE = "none"
         const val GESTURE_CAMERA = "camera"
