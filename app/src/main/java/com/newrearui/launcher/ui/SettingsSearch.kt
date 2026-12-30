@@ -138,7 +138,7 @@ object SettingsSearch {
 
         // ─── General -> Gestures & Control Center ───
         Entry("primary_tile", TAB_SYSTEM, "System", "general_behavior", "Primary quick tile (Silent / DND / Flashlight)", "Pick the action toggled by the first Control Center quick settings tile", listOf("primary quick tile", "silent ringer", "do not disturb", "dnd", "flashlight", "torch", "control center"), listOf("quick_settings"), previewSurface = MainActivity.PREVIEW_QS),
-        Entry("swap_top_pulls", TAB_SYSTEM, "System", "general_behavior", "Swap top pull sides", "Swap top-left Notification vs top-right Control Center pull-down sides", listOf("swap top pull sides", "top left", "top right", "pull down", "notification side", "control center side"), listOf("quick_settings", "notifications"), previewSurface = MainActivity.PREVIEW_QS),
+        Entry("swap_top_pulls", TAB_SYSTEM, "System", "general_behavior", "Edge swipe gestures (Left, Right, Top, Bottom)", "Customize actions for left, right, top-left, top-right, and bottom edge swipes (Camera, Control Center, Notifications, Widgets, Media, Switcher, Sleep)", listOf("swap top pull sides", "edge gestures", "randgesten", "wischen", "gesten", "camera swipe", "kamera", "left", "right", "top left", "top right", "bottom", "pull down", "pull up", "notification side", "control center side"), listOf("quick_settings", "notifications"), previewSurface = MainActivity.PREVIEW_QS),
         Entry("rear_moments", TAB_SYSTEM, "System", "general_behavior", "Rear Moments (three-finger crop)", "Swipe up with three fingers on the front screen to crop and send an image to the back", listOf("rear moments", "three finger", "3 fingers", "screenshot", "crop"), listOf("moments")),
 
         // ─── General -> System & About ───
