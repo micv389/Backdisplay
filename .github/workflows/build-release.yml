@@ -87,7 +87,7 @@ jobs:
           KEY_PASSWORD: ${{ steps.sign.outputs.key_pw }}
         run: |
           ./gradlew assembleStandardRelease assembleFullRelease bundleStandardRelease bundleFullRelease --no-daemon
-          mkdir -p release-assets
+          mkdir -p release-assets play-bundles
 
           STD_APK="$(ls app/build/outputs/apk/standard/release/*.apk | head -n1)"
           FULL_APK="$(ls app/build/outputs/apk/full/release/*.apk | head -n1)"
@@ -100,24 +100,26 @@ jobs:
 
           cp "$STD_APK" "release-assets/Backdisplay_Standard_v${VERSION_NAME}.apk"
           cp "$FULL_APK" "release-assets/Backdisplay_Full_v${VERSION_NAME}.apk"
-          cp "$STD_AAB" "release-assets/Backdisplay_Standard_v${VERSION_NAME}.aab"
-          cp "$FULL_AAB" "release-assets/Backdisplay_Full_v${VERSION_NAME}.aab"
-          ls -lh release-assets/
+          cp "$STD_AAB" "play-bundles/Backdisplay_Standard_v${VERSION_NAME}.aab"
+          cp "$FULL_AAB" "play-bundles/Backdisplay_Full_v${VERSION_NAME}.aab"
+          ls -lh release-assets/ play-bundles/
 
-      - name: Upload APKs & AABs as workflow artifact
+      - name: Upload APKs as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Backdisplay-Dual-APKs-and-AABs
-          path: |
-            release-assets/*.apk
-            release-assets/*.aab
+          name: Backdisplay-Dual-APKs
+          path: release-assets/*.apk
 
-      - name: Attach Standard & Full APKs & AABs to GitHub Release
+      - name: Upload Google Play AABs as workflow artifact (only in Actions, not public Release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Backdisplay-Play-AABs
+          path: play-bundles/*.aab
+
+      - name: Attach Standard & Full APKs to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          files: |
-            release-assets/*.apk
-            release-assets/*.aab
+          files: release-assets/*.apk
