@@ -11,10 +11,14 @@
 
 [![Release](https://img.shields.io/github/v/release/micv389/Backdisplay?include_prereleases&style=flat-square&color=3b82f6&label=Version)](https://github.com/micv389/Backdisplay/releases)
 [![Downloads](https://img.shields.io/github/downloads/micv389/Backdisplay/total?style=flat-square&color=8b5cf6&label=Downloads)](https://github.com/micv389/Backdisplay/releases)
+[![Editionen](https://img.shields.io/badge/2%20APKs-Standard%20%7C%20Full-14b8a6?style=flat-square)](#schritt-2--welche-apk-version-soll-ich-wählen-standard-vs-full)
 [![Lizenz](https://img.shields.io/github/license/micv389/Backdisplay?style=flat-square&color=10b981&label=Lizenz)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-14%2B%20%7C%20HyperOS-ff6900?style=flat-square&logo=android&logoColor=white)](https://github.com/micv389/Backdisplay/releases)
 [![Shizuku](https://img.shields.io/badge/Ben%C3%B6tigt-Shizuku%20(Ohne%20Root)-6366f1?style=flat-square)](https://github.com/RikkaApps/Shizuku/releases)
 [![Sprachen](https://img.shields.io/badge/Sprachen-Deutsch%20%7C%20English-0ea5e9?style=flat-square)](README.en.md)
+
+**📥 Download: [Alle Releases & APKs öffnen](https://github.com/micv389/Backdisplay/releases)** — jedes Release enthält **2 Versionen** *(gleiche Signatur, Wechsel jederzeit per Drüberinstallieren)*:  
+**`Backdisplay_Standard`** *(1-Klick-Installation ohne Play-Protect-Block; ohne Benachrichtigungen, Mediaplayer & System-Wecker)* · **`Backdisplay_Full`** *(voller Funktionsumfang; Installation über Shizuku/ADB oder kurz pausiertes Play Protect · [Vergleich & Details](#schritt-2--welche-apk-version-soll-ich-wählen-standard-vs-full))*
 
 **Backdisplay** kombiniert die komplette System-Power von **TergoUI** (*New Rear UI / Magic Rear*) mit den **14 interaktiven Offline-HTML-Szenen** und dem **Web-/Server-Manager** aus **Rückdisplay-Mod** — vollständig zweisprachig (**Deutsch & Englisch**) und **ohne Root** (über Shizuku).
 
@@ -164,6 +168,3 @@ Google Play Protect blockiert beim Sideloading (z. B. direkt aus Telegram, Whats
 - **Code-Lizenz:** [MIT](LICENSE)
 - **Schriften:** [SIL Open Font License 1.1](https://scripts.sil.org/OFL) — **Outfit** ([`OFL-Outfit.txt`](app/src/main/assets/licenses/OFL-Outfit.txt)) & **Departure Mono** von Helena Zhang ([`OFL-DepartureMono.txt`](app/src/main/assets/licenses/OFL-DepartureMono.txt))
 - **KI-Modelle, Icons & Bibliotheken:** ONNX Runtime (MIT), SFace & MiniFASNet (Apache-2.0), Material Symbols (Apache-2.0), Shizuku, MiuiX Compose, Kyant Backdrop, HiddenApiBypass, OkHttp, AndroidX/Media3/CameraX & ML Kit · alle Details siehe [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt)
-
-
-> Aktueller Release-Stand: **v1.0.27** – Backdisplay v1.0.27 (30.12.2026)
