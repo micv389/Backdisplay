@@ -491,9 +491,13 @@ class PanelPreviewView @JvmOverloads constructor(
         dial.setWidgetCarouselIndex(index)
     }
 
-    fun setWebScene(item: com.newrearui.launcher.data.WebSceneItem?, clockPos: String = item?.clockPos ?: com.newrearui.launcher.data.WebSceneItem.CLOCK_AUTO) {
+    fun setWebScene(
+        item: com.newrearui.launcher.data.WebSceneItem?,
+        clockPos: String = item?.clockPos ?: com.newrearui.launcher.data.WebSceneItem.CLOCK_AUTO,
+        countdownsJson: String = "",
+    ) {
         webOverlay.applyConfig(config)
-        webOverlay.applyScene(item, clockPos)
+        webOverlay.applyScene(item, clockPos, countdownsJson)
     }
 
     fun setWebSceneHidden(hidden: Boolean) {
