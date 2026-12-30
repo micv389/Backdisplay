@@ -1,5 +1,21 @@
 # Verlauf / Changelog
 
+## v1.0.16 (30.12.2026)
+
+### Deutsch
+- **ADB-Shizuku-Hilfsbefehl korrigiert:** Der kopierbare Notfall-Grant-Befehl nutzt jetzt dynamisch die echte Paket-ID (`de.micv.backdisplay`) statt der alten Paket-ID.
+- **Prozessübergreifender Live-Sprachwechsel (`:rear` & Benachrichtigung):** Ein Sprachwechsel zwischen Deutsch und Englisch greift jetzt sofort auch im Rückdisplay-Prozess (Screen-Wechsler & Datumsformat über HTML-Szenen) sowie in der dauerhaften Statusleisten-Benachrichtigung.
+- **Vorschau-WebView im Hintergrund pausiert:** Beim Verlassen der App wird die obere Vorschau-WebView sauber pausiert und beim Zurückkehren fortgesetzt – spart CPU und Akku bei animierten HTML-Szenen.
+- **Speicher- & Such-Optimierungen:** `SimpleDateFormat`-Formatter im HTML-Uhr-Overlay werden jetzt gecacht (kein sekündlicher GC-Overhead), Vorschaubilder im Rückdisplay-Wechsler werden beim Beenden sauber freigegeben, und die Einstellungs-Suche findet jetzt auch *Web / Server & HTML-Szenen* sowie *Sprache / Language*.
+- **README aktualisiert:** Deutsche und englische README auf den aktuellen Stand `v1.0.16` gebracht.
+
+### English
+- **Fixed ADB Shizuku grant command:** The copyable fallback ADB command now dynamically uses the actual application ID (`de.micv.backdisplay`) instead of the legacy package name.
+- **Cross-process live language sync (`:rear` & foreground notification):** Switching between German and English now immediately updates the isolated `:rear` process (rear switcher & HTML clock date format) and the ongoing status bar notification.
+- **Paused front preview WebView in background:** Pausing `MainActivity` now pauses the live preview WebView and resumes it on return, saving CPU and battery with animated HTML scenes.
+- **Memory & search optimizations:** Cached `SimpleDateFormat` instances in `WebSceneOverlayView`, properly recycled `RearSceneSwitcherOverlay` thumbnails on destroy, and added *Web / Server & HTML Scenes* and *App language* to Settings search.
+- **Updated READMEs:** Synced both German and English READMEs to `v1.0.16`.
+
 ## v1.0.15 (30.12.2026)
 
 ### Deutsch
