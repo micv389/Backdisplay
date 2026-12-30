@@ -50,6 +50,7 @@ class WebSceneOverlayView(
     private var displayActive: Boolean = true
     private var hiddenBySystem: Boolean = false
     private var sceneHidesClock: Boolean = false
+    private var currentCountdownsJson: String = ""
     private val deviceCutoutFraction: Float by lazy { RearGeometry.cutoutFraction(context) }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -110,11 +111,17 @@ class WebSceneOverlayView(
         }
     }
 
-    fun applyScene(item: WebSceneItem?, clockPos: String = item?.clockPos ?: WebSceneItem.CLOCK_AUTO) {
+    fun applyScene(
+        item: WebSceneItem?,
+        clockPos: String = item?.clockPos ?: WebSceneItem.CLOCK_AUTO,
+        countdownsJson: String = currentCountdownsJson,
+    ) {
         val sameUrl = item != null && currentItem?.url == item.url && webView != null
         val sameItem = item != null && currentItem == item && webView != null
+        val countdownsChanged = countdownsJson != currentCountdownsJson
         currentItem = item
         currentClockPos = clockPos
+        currentCountdownsJson = countdownsJson
         sceneHidesClock = item?.id == "scene_countdown"
         handler.removeCallbacks(reloadTask)
         if (item == null) {
@@ -128,7 +135,7 @@ class WebSceneOverlayView(
         if (!sameUrl) {
             val wv = ensureWebView()
             wv?.loadUrl(item.url)
-        } else if (!sameItem) {
+        } else if (!sameItem || countdownsChanged) {
             webView?.let {
                 if (item.isWebUrl()) applyWebOptimize(it, item) else applyLocalSceneEnv(it)
             }
@@ -313,6 +320,7 @@ class WebSceneOverlayView(
         val cutoutCss = String.format(Locale.US, "%.1f%%", cutoutPctVal)
         val lang = if (AppLang.isGerman()) "de" else "en"
         val model = XiaomiDevice.current().name
+        val quotedEvents = org.json.JSONObject.quote(currentCountdownsJson)
         val js = """
             (function(){
               try {
@@ -320,8 +328,15 @@ class WebSceneOverlayView(
                 root.style.setProperty('--bd-cutout-pct', '$cutoutCss');
                 root.style.setProperty('--bd-lang', '$lang');
                 root.dataset.bdModel = '$model';
+                var evs = null;
+                try {
+                  var rawEv = $quotedEvents;
+                  if (rawEv) evs = JSON.parse(rawEv);
+                } catch(_) {}
                 if (typeof window.__bdApplyEnv === 'function') {
-                  window.__bdApplyEnv({ cutoutPct: '$cutoutCss', lang: '$lang', model: '$model' });
+                  var env = { cutoutPct: '$cutoutCss', lang: '$lang', model: '$model' };
+                  if (Array.isArray(evs)) env.events = evs;
+                  window.__bdApplyEnv(env);
                 }
                 var m = document.querySelector('meta[name="uhr"]');
                 return m ? (m.getAttribute('content') || '').trim().toLowerCase() : '';
