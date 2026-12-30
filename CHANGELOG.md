@@ -1,5 +1,23 @@
 # Verlauf / Changelog
 
+## v1.0.22 (30.12.2026)
+
+### Deutsch
+- **Mediensteuerung entriegelt (kein Feststecken mehr bei Musik):**
+  - Auf der Musikplayer-Seite blockiert der untere App-Drawer-Rand das Zurückwischen nicht mehr – jedes Hochwischen (mittig oder von unten) bringt dich sofort zurück auf die Hauptanzeige bzw. deine aktive HTML-Szene.
+  - Zusätzlich schließt auch die Zurück-Geste (von rechts nach links) Musikplayer und Widgets sauber zur Startseite.
+  - *„Bei Wiedergabe automatisch wechseln“* ist jetzt standardmäßig aus (weiterhin im Medien-Tab einschaltbar; springt auch dann maximal einmal pro Wiedergabe um, damit du danach auf der Startseite bleibst).
+- **Mittige Wischgesten jetzt frei belegbar:** Unter **System → Gesten & Kontrollzentrum** stehen jetzt zusätzlich **Mittig nach oben wischen** (Standard: *Widgets öffnen*) und **Mittig nach unten wischen** (Standard: *Musikplayer öffnen*) direkt zur Auswahl – funktionieren auf allen Hauptscreens sowie über HTML-/Web-Szenen.
+- **Rear Moments verbessert & verständlicher erklärt:** Verbesserte Erkennung des Front-Touchscreens in `ThreeUp.kt` (unterstützt auch Hex-Achsen `0035`/`0036` aus `getevent -pl`) sowie klare deutsche Beschreibung in den Einstellungen (3 Finger schnell nach **OBEN** wischen – nach unten ist Xiaomis Screenshot – alternativ jederzeit über **Teilen → Rear Moments**).
+
+### English
+- **Fixed being trapped on the Media player page:**
+  - While on the Media page, the bottom App Drawer pull no longer intercepts upward swipes — swiping up from anywhere cleanly returns to the main screen or active HTML scene.
+  - Right-edge Back now also closes both the Media page and Widgets page back to Home.
+  - *Auto-switch on playback* now defaults to off (still toggleable in the Media tab, and triggers at most once per playback session so you are never pulled back).
+- **Configurable middle swipes:** Added **Middle swipe up** (default: *Open widgets*) and **Middle swipe down** (default: *Open media player*) under **System → Gestures & Control Center**, working across both standard screens and HTML/Web scenes.
+- **Improved Rear Moments detection & clarity:** Added hex-code axis fallback (`0035`/`0036`) in `ThreeUp.frontDevice()` and clarified the 3-finger swipe-UP vs Xiaomi screenshot-DOWN distinction and Android Share Sheet entry.
+
 ## v1.0.21 (30.12.2026)
 
 ### Deutsch
