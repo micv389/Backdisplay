@@ -1,5 +1,13 @@
 # Verlauf / Changelog
 
+## v1.0.29 (30.12.2026)
+
+### Deutsch
+- **Konflikt-Erkennung & Warnhinweis für andere Rückdisplay-Apps:** Erkennt beim Start und beim Deaktivieren installierte/aktive Alternativen (z. B. *Magic Rear*, *TergoUI / New Rear UI*, *Rückdisplay-Mod*) und zeigt direkt über dem Hauptbutton einen Hinweis mit Direkt-Link zur App-Info (zum Beenden oder Deinstallieren), damit Nutzer sofort sehen, falls eine andere App das Rückdisplay wieder übernimmt.
+
+### English
+- **Rival rear-display app detection & warning:** Detects installed or active alternatives (e.g. *Magic Rear*, *TergoUI / New Rear UI*, *Rueckdisplay-Mod*) on resume and disable, showing a notice above the toggle button with a shortcut to App Info.
+
 ## v1.0.28 (30.12.2026)
 
 ### Deutsch
