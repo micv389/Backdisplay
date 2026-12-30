@@ -542,6 +542,13 @@ class RearActivity : Activity() {
             when (intent?.action) {
                 ACTION_FACE_CHECK -> faceUnlock.receive(intent)
                 ACTION_WEB_SCENE -> refreshWebScene()
+                com.newrearui.launcher.data.AppLang.ACTION_LANG_CHANGED -> {
+                    com.newrearui.launcher.data.AppLang.reload(
+                        this@RearActivity,
+                        intent.getStringExtra(com.newrearui.launcher.data.AppLang.EXTRA_LANG),
+                    )
+                    if (::webOverlay.isInitialized) webOverlay.invalidateClock()
+                }
                 ACTION_FINISH -> finish()
                 ACTION_AOD_SLEEP_FAILED -> restoreAodAfterSleepFailure()
                 ACTION_ENTER_AOD -> {
@@ -993,6 +1000,7 @@ class RearActivity : Activity() {
             this, receiver,
             IntentFilter().apply {
                 addAction(ACTION_STATE); addAction(ACTION_FINISH); addAction(ACTION_NOTIFICATION); addAction(ACTION_WEB_SCENE)
+                addAction(com.newrearui.launcher.data.AppLang.ACTION_LANG_CHANGED)
                 addAction(ACTION_FACE_CHECK)
                 addAction(ACTION_MEDIA); addAction(ACTION_CHARGE); addAction(ACTION_LOCK)
                 addAction(ACTION_AOD_SLEEP_FAILED)
@@ -2776,7 +2784,7 @@ class RearActivity : Activity() {
         webLongPressHandler.removeCallbacks(webLongPressTask)
         webLongPressArmed = false
         webLongPressEaten = false
-        if (::sceneSwitcher.isInitialized) sceneSwitcher.close()
+        if (::sceneSwitcher.isInitialized) sceneSwitcher.release()
         if (::webOverlay.isInitialized) webOverlay.setDisplayActive(false)
         window.decorView.removeCallbacks(evictIfStranded)
     }
