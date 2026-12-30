@@ -95,7 +95,7 @@ private fun WebScenesManagerCard(activity: MainActivity) {
                 )
                 if (!activeId.isNullOrBlank()) {
                     MiuixButton(
-                        text = AppLang.t("Ausblenden", "Disable"),
+                        text = AppLang.t("Szene beenden", "Stop scene"),
                         primary = false,
                         onClick = { activity.setActiveWebScene(null) },
                         modifier = Modifier.weight(1f),
