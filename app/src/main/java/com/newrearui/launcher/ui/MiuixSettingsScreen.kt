@@ -2219,66 +2219,8 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
     }
 
     item(key = "general_weather") {
-        val geocoding = activity.uiGeocodingPlace.value
-        MiuixSectionCard(title = AppLang.t("Wetter", "Weather")) {
-            MiuixSwitchRow(
-                title = AppLang.t("Standort des Handys verwenden", "Use the phone's location"),
-                summary = AppLang.t("Lokales Wetter automatisch abrufen", "Fetch local weather automatically"),
-                checked = config.weatherUseDevice,
-                onCheckedChange = { on -> activity.onLocationToggle(on) },
-            )
-
-            AnimatedVisibility(
-                visible = !config.weatherUseDevice,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                var placeText by remember { mutableStateOf(config.weatherPlace) }
-                var placeFocused by remember { mutableStateOf(false) }
-                LaunchedEffect(config.weatherPlace, placeFocused, geocoding) {
-                    if (!placeFocused && config.weatherPlace != placeText && !geocoding) {
-                        placeText = config.weatherPlace
-                    }
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    TextField(
-                        value = placeText,
-                        onValueChange = { typed ->
-                            val capped = typed.take(40)
-                            placeText = capped
-                            activity.onPlaceTyped(capped.trim())
-                        },
-                        label = AppLang.t("Ort", "Place"),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { placeFocused = it.isFocused },
-                    )
-                    val statusPrefix = when {
-                        geocoding -> "Finding place… · "
-                        config.weatherPlaceLabel.isNotEmpty() -> "Weather for ${config.weatherPlaceLabel} · "
-                        config.weatherPlace.isNotBlank() -> "Not found · "
-                        else -> ""
-                    }
-                    Text(
-                        text = statusPrefix + AppLang.tr("Open-Meteo lookup (place name is sent there to search)"),
-                        fontSize = 12.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-            }
-
-            val units = listOf(TemperatureUnit.CELSIUS, TemperatureUnit.FAHRENHEIT)
-            MiuixPillsRow(
-                label = AppLang.t("Temperatur", "Temperature"),
-                options = listOf("°C", "°F"),
-                selectedIndex = if (config.temperatureUnit == TemperatureUnit.FAHRENHEIT) 1 else 0,
-                onSelect = { i -> activity.writeConfig { it.copy(temperatureUnit = units[i]) } },
-            )
+        MiuixSectionCard(title = AppLang.t("Wetter & Standort", "Weather & location")) {
+            WeatherLocationControls(activity = activity, config = config)
         }
     }
 
@@ -2713,11 +2655,9 @@ private fun LazyListScope.screensTabItems(
                                     activity.requestActivityRecognition()
                                 }
                                 if (id == PanelConfig.MAIN_SCREEN_WEATHER) {
-                                    val hasLoc = activity.uiHasLocationPermission.value
+                                    val hasLoc = activity.uiHasLocationPermission.value && config.weatherUseDevice
                                     val hasCity = config.weatherLat != null && config.weatherLon != null
-                                    if (!hasLoc && !hasCity) {
-                                        activity.onLocationToggle(true)
-                                    } else {
+                                    if (hasLoc || hasCity) {
                                         activity.fetchWeatherNowForPreview()
                                     }
                                 }
@@ -2849,55 +2789,7 @@ private fun LazyListScope.screensTabItems(
                     enter = expandVertically() + fadeIn(),
                     exit = shrinkVertically() + fadeOut(),
                 ) {
-                    val hasLocPerm = activity.uiHasLocationPermission.value
-                    val hasCity = config.weatherLat != null && config.weatherLon != null
-                    Column {
-                        BasicComponent(
-                            title = AppLang.t("Standort-Freigabe fürs Wetter", "Location access for weather"),
-                            summary = when {
-                                config.weatherUseDevice && hasLocPerm -> AppLang.t("Standort freigegeben · Tippen zum Aktualisieren", "Location granted · Tap to refresh now")
-                                hasCity -> AppLang.t("Fester Ort aktiv: ${config.weatherPlaceLabel.ifEmpty { config.weatherPlace }}", "Fixed city active: ${config.weatherPlaceLabel.ifEmpty { config.weatherPlace }}")
-                                else -> AppLang.t("Noch kein Standort erlaubt – tippen zum Freigeben für echtes Live-Wetter", "Location not granted yet — tap to allow for live local weather")
-                            },
-                            onClick = {
-                                if (config.weatherUseDevice && hasLocPerm) {
-                                    activity.fetchWeatherNowForPreview()
-                                } else {
-                                    activity.onLocationToggle(true)
-                                }
-                            },
-                            endActions = {
-                                Text(
-                                    text = if (config.weatherUseDevice && hasLocPerm) AppLang.t("Aktualisieren", "Refresh") else AppLang.t("Erlauben", "Allow"),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MiuixTheme.colorScheme.primary,
-                                )
-                            },
-                        )
-                        MiuixSwitchRow(
-                            title = AppLang.t("Standort automatisch erkennen", "Auto-detect phone location"),
-                            summary = AppLang.t("Nutzt zuerst den Handy-Standort, sonst den gespeicherten Ort", "Use the phone’s location first, then the saved city if unavailable"),
-                            checked = config.weatherUseDevice && hasLocPerm,
-                            onCheckedChange = activity::onLocationToggle,
-                        )
-                        val tempUnits = listOf(com.newrearui.launcher.data.TemperatureUnit.CELSIUS, com.newrearui.launcher.data.TemperatureUnit.FAHRENHEIT)
-                        MiuixPillsRow(
-                            label = AppLang.t("Temperatureinheit", "Temperature unit"),
-                            options = listOf("°C", "°F"),
-                            selectedIndex = tempUnits.indexOf(config.temperatureUnit).coerceAtLeast(0),
-                            onSelect = { idx -> activity.writeConfig { it.copy(temperatureUnit = tempUnits[idx]) } },
-                        )
-                        MiuixArrowRow(
-                            title = AppLang.t("Wetter-Ort manuell festlegen", "Set weather city manually"),
-                            summary = when {
-                                config.weatherUseDevice && hasLocPerm -> AppLang.t("Automatischer Handy-Standort aktiv", "Using phone location")
-                                config.weatherPlaceLabel.isNotEmpty() -> config.weatherPlaceLabel
-                                else -> AppLang.t("Ort unter System → Wetter eingeben", "Configure city in System → Weather")
-                            },
-                            onClick = onOpenWeatherSettings,
-                        )
-                    }
+                    WeatherLocationControls(activity = activity, config = config)
                 }
             }
         }
@@ -4587,6 +4479,152 @@ private fun clockMainScreenDisabledReason(config: PanelConfig): String? = when (
     PanelConfig.MAIN_SCREEN_MI_FITNESS -> "Disabled while Mi Fitness is main screen"
     PanelConfig.MAIN_SCREEN_WEATHER -> "Disabled while Weather is main screen"
     else -> null
+}
+
+@Composable
+private fun WeatherLocationControls(
+    activity: MainActivity,
+    config: PanelConfig,
+) {
+    val geocoding = activity.uiGeocodingPlace.value
+    val hasLocPerm = activity.uiHasLocationPermission.value
+    val resolvedLive = activity.uiWeatherResolvedLabel.value
+    var wantAutoUi by remember(config.weatherUseDevice) { mutableStateOf(config.weatherUseDevice) }
+
+    Column {
+        MiuixPillsRow(
+            label = AppLang.t("Standort-Modus", "Location mode"),
+            subtitle = AppLang.t(
+                "Manuell braucht keine Standort-Freigabe · Auto nutzt nur ungefähre Position (Stadt)",
+                "Manual needs no location permission · Auto uses approximate position (city level)",
+            ),
+            options = listOf(
+                AppLang.t("Manuell", "Manual"),
+                AppLang.t("Auto-Standort", "Auto location"),
+            ),
+            selectedIndex = if (wantAutoUi) 1 else 0,
+            onSelect = { idx ->
+                val pickAuto = idx == 1
+                wantAutoUi = pickAuto
+                if (!pickAuto) {
+                    if (config.weatherUseDevice) activity.onLocationToggle(false)
+                } else if (hasLocPerm) {
+                    activity.onLocationToggle(true)
+                }
+            },
+        )
+
+        AnimatedVisibility(
+            visible = !wantAutoUi,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            var placeText by remember { mutableStateOf(config.weatherPlace) }
+            var placeFocused by remember { mutableStateOf(false) }
+            LaunchedEffect(config.weatherPlace, placeFocused, geocoding) {
+                if (!placeFocused && config.weatherPlace != placeText && !geocoding) {
+                    placeText = config.weatherPlace
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                TextField(
+                    value = placeText,
+                    onValueChange = { typed ->
+                        val capped = typed.take(40)
+                        placeText = capped
+                        activity.onPlaceTyped(capped.trim())
+                    },
+                    label = AppLang.t("Ort (z. B. Neuenhaus, Berlin)", "City (e.g. Berlin, London)"),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { placeFocused = it.isFocused },
+                )
+                val statusPrefix = when {
+                    geocoding -> AppLang.t("Suche Ort… · ", "Finding place… · ")
+                    config.weatherPlaceLabel.isNotEmpty() -> AppLang.t(
+                        "Wetter für ${config.weatherPlaceLabel} · ",
+                        "Weather for ${config.weatherPlaceLabel} · ",
+                    )
+                    config.weatherPlace.isNotBlank() -> AppLang.t("Nicht gefunden · ", "Not found · ")
+                    else -> ""
+                }
+                Text(
+                    text = statusPrefix + AppLang.t(
+                        "Open-Meteo-Suche (ohne Standort-Freigabe)",
+                        "Open-Meteo lookup (no location permission needed)",
+                    ),
+                    fontSize = 12.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = wantAutoUi,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            val autoReady = config.weatherUseDevice && hasLocPerm
+            val fallbackLabel = config.weatherPlaceLabel.ifEmpty { config.weatherPlace }
+            BasicComponent(
+                title = if (autoReady) {
+                    AppLang.t("Automatischer Standort aktiv", "Automatic location active")
+                } else {
+                    AppLang.t("Standort-Freigabe fürs Wetter", "Location access for weather")
+                },
+                summary = when {
+                    autoReady && resolvedLive.isNotBlank() -> AppLang.t(
+                        "Erkannter Ort: $resolvedLive · Tippen zum Aktualisieren",
+                        "Detected city: $resolvedLive · Tap to refresh",
+                    )
+                    autoReady -> AppLang.t(
+                        "Standort freigegeben · Tippen zum Aktualisieren",
+                        "Location granted · Tap to refresh now",
+                    )
+                    hasLocPerm -> AppLang.t(
+                        "Freigabe vorhanden · Tippen zum Aktivieren",
+                        "Permission granted · Tap to activate",
+                    )
+                    fallbackLabel.isNotBlank() -> AppLang.t(
+                        "Optional – Fallback aktiv: $fallbackLabel. Tippen zum Freigeben.",
+                        "Optional — fallback active: $fallbackLabel. Tap to allow.",
+                    )
+                    else -> AppLang.t(
+                        "Optional: Fragt nur die ungefähre Position (Stadt-Genauigkeit) ab",
+                        "Optional: Requests approximate location (city level only)",
+                    )
+                },
+                onClick = {
+                    if (autoReady) {
+                        activity.fetchWeatherNowForPreview()
+                    } else {
+                        activity.onLocationToggle(true)
+                    }
+                },
+                endActions = {
+                    Text(
+                        text = if (autoReady) AppLang.t("Aktualisieren", "Refresh") else AppLang.t("Erlauben", "Allow"),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MiuixTheme.colorScheme.primary,
+                    )
+                },
+            )
+        }
+
+        val units = listOf(TemperatureUnit.CELSIUS, TemperatureUnit.FAHRENHEIT)
+        MiuixPillsRow(
+            label = AppLang.t("Temperatureinheit", "Temperature unit"),
+            options = listOf("°C", "°F"),
+            selectedIndex = if (config.temperatureUnit == TemperatureUnit.FAHRENHEIT) 1 else 0,
+            onSelect = { i -> activity.writeConfig { it.copy(temperatureUnit = units[i]) } },
+        )
+    }
 }
 
 @Composable
