@@ -65,7 +65,7 @@ class PanelPreviewView @JvmOverloads constructor(
                 faking = true
                 playFake()
             }
-            peek.show(shouldShowNoticePreview(noticeRequested, noticeForced, value.noticesOverApps))
+            peek.show(shouldShowNoticePreview(noticeRequested, noticeForced, value.noticesOverApps, value.showNotifications))
             peek.invalidate()
             lenses.invalidate()
             if (pageShown != null || aodShown || last != null) {
@@ -247,7 +247,7 @@ class PanelPreviewView @JvmOverloads constructor(
     fun notice(on: Boolean, force: Boolean = false) {
         noticeRequested = on
         noticeForced = force
-        peek.show(shouldShowNoticePreview(on, force, config.noticesOverApps))
+        peek.show(shouldShowNoticePreview(on, force, config.noticesOverApps, config.showNotifications))
     }
 
     private val closeControlCenterFlash = Runnable { dial.closeControlCenter() }
@@ -279,6 +279,10 @@ class PanelPreviewView @JvmOverloads constructor(
     fun flashCharging() {
         if (portalTo > 0f) return
         dial.showCharging(82, previewWatts = 45)
+    }
+
+    fun clearCharging() {
+        dial.clearCharging()
     }
 
     /** Show or hide the HyperOS hold-to-switch main screen selector carousel in the live preview. */
@@ -528,8 +532,12 @@ class PanelPreviewView @JvmOverloads constructor(
         /** Short, so the whole run from the start to the end and round again is seen. */
         const val FAKE_TRACK_MS = 30_000L
 
-        internal fun shouldShowNoticePreview(requested: Boolean, force: Boolean, noticesOverApps: Boolean): Boolean =
-            requested && (force || noticesOverApps)
+        internal fun shouldShowNoticePreview(
+            requested: Boolean,
+            force: Boolean,
+            noticesOverApps: Boolean,
+            showNotifications: Boolean = true,
+        ): Boolean = requested && showNotifications && (force || noticesOverApps)
 
         internal fun resolveShownMirror(
             base: RearDialView.Mirror,
