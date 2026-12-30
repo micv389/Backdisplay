@@ -70,7 +70,7 @@ Backdisplay erkennt dein Modell automatisch (`RearGeometry` + `XiaomiDevice`) un
 
 ---
 
-## Funktionsumfang (Stand v1.0.25)
+## Funktionsumfang (Stand v1.0.27)
 
 - **Designs, Liquid Glass & Hintergründe:** 3 Designs (*Glass, Material You, HyperOS*), Echtzeit-Liquid-Glass-Engine (5 Presets + Einzel-Element-Feintuning), Volltonfarbe, Bild-Zuschnitt, Video-Loop (Linear/Yoyo/Ping-Pong), 4 Live-AGSL-Shader (*Silk, Color bends, Metal, Liquid*), Gyroskop-Parallaxe, Glas-Wettereffekte (*Regen, Sturm, Schnee*) sowie eigene `.ttf`/`.otf`-Schriften.
 - **Hauptscreens, 14 HTML-Szenen & Web-/Server-Manager:**
@@ -120,15 +120,27 @@ Android blockiert normalen Apps den direkten Zugriff auf das Zweitdisplay. **Shi
 4. Öffne **Shizuku** → tippe unter *Start via Wireless Debugging* auf **Koppeln** → öffne im Handy-Menü *Kabelloses Debugging* → **Gerät mit Kopplungscode koppeln** und gib den 6-stelligen Code in der Shizuku-Benachrichtigung ein.
 5. Gehe zurück in **Shizuku** und tippe auf **Starten** — sobald *„Shizuku läuft“* erscheint, bist du bereit. *(Nach einem Handy-Neustart muss Shizuku einmal kurz über Kabelloses Debugging neu gestartet werden.)*
 
-### Schritt 2 — Backdisplay installieren & einrichten
+### Schritt 2 — Welche APK-Version soll ich wählen? (Standard vs. Full)
 
-1. Lade die aktuelle signierte **`Backdisplay_v*.apk`** aus den [**GitHub Releases**](https://github.com/micv389/Backdisplay/releases) herunter und installiere sie *(Updates lassen sich ab v1.0.8 direkt drüberinstallieren — deine Einstellungen bleiben erhalten)*.
+Google Play Protect blockiert beim Sideloading (z. B. direkt aus Telegram, WhatsApp oder dem Browser) automatisch APKs, die Androids `NotificationListenerService` (`BIND_NOTIFICATION_LISTENER_SERVICE`) im Manifest enthalten. Deshalb gibt es ab **v1.0.27** in jedem Release **zwei fertige APKs** mit identischer Signatur & Paket-ID (du kannst jederzeit direkt drüberinstallieren, alle Einstellungen bleiben erhalten):
+
+| Version | Empfohlen für | Enthaltene Funktionen | Einschränkungen / Installation |
+| :--- | :--- | :--- | :--- |
+| **`Backdisplay_Standard_v*.apk`** | **Einfache 1-Klick-Installation ohne Play-Protect-Block** | Liquid Glass, 9 Uhrstile (3×3), 14 HTML-Szenen, Countdown-Manager, Web-/Server-Manager, Wetter (Manuell & Auto), Mi Fitness, **lokaler Timer & Fokus-Timer**, Ladedaten, Systemmonitor, Notiz-Widget, App-Drawer (DPI & Drehung), Kontrollzentrum, Kamera, Screenshots/Aufnahme, 1 Hz LTPO AOD, BackLock, Gesichtsentsperrung, Rear Moments & alle 7 Gesten | **Ohne** gespiegelte Benachrichtigungen, **ohne** Mediaplayer-Steuerung und **ohne** synchronisierte System-Wecker/-Timer *(weil Android dafür zwingend `BIND_NOTIFICATION_LISTENER_SERVICE` im Manifest verlangt)* |
+| **`Backdisplay_Full_v*.apk`** | **Voller Funktionsumfang** | Alles aus *Standard* **plus** Benachrichtigungen auf dem Rückdisplay, Mediaplayer (Vinyl/Cover/Lyrics) und synchronisierte System-Wecker/-Timer | Kann beim direkten Antippen aus Telegram/Browser von **Play Protect** blockiert werden → Installation per **Shizuku-Installer** (*Install with Options*), **ADB** (`adb install`) oder kurz pausiertem Play-Protect-Scan |
+
+### Schritt 3 — Backdisplay installieren & einrichten
+
+1. Lade **`Backdisplay_Standard_v*.apk`** *(ohne Play-Protect-Block)* oder **`Backdisplay_Full_v*.apk`** *(inkl. Benachrichtigungen & Mediaplayer)* aus den [**GitHub Releases**](https://github.com/micv389/Backdisplay/releases) herunter und installiere sie *(beide teilen sich dieselbe Signatur — Wechsel & Updates funktionieren direkt drüber ohne Datenverlust)*.
 2. Wähle beim ersten Start **Deutsch** oder **English**.
 3. Folge dem eingebauten **Einrichtungsassistenten**:
    - **Shizuku** für Backdisplay freigeben
    - **Akku-Einstellung** auf *Keine Beschränkungen* setzen
    - HyperOS-**Autostart** aktivieren und Backdisplay in den *Letzten Apps* sperren
 4. Tippe auf **Auf Rückdisplay anzeigen** — mit **Ausblenden** kehrst du jederzeit sauber zu Xiaomis Original-Rückdisplay zurück.
+
+> **Hinweis zu Google Play Protect („App wurde zum Schutz deines Geräts blockiert“):**  
+> Google Play Protect blockiert beim Sideloading aus Browsern oder Telegram automatisch APKs, die den **Benachrichtigungszugriff** (`BIND_NOTIFICATION_LISTENER_SERVICE` – nötig für Benachrichtigungen, Mediaplayer & Timer-Sync) anfordern. Da Backdisplay Open Source ist, kannst du die APK sauber über **ADB** (`adb install Backdisplay_v*.apk`) oder einen **Shizuku-Installer** (z. B. *Install with Options*) installieren — alternativ im **Play Store → Profilbild → Play Protect → Zahnrad → „Apps mit Play Protect scannen“** kurz deaktivieren, APK installieren und danach sofort wieder einschalten.
 
 > **Hinweis zu „Eingeschränkte Einstellungen“:** Mit aktivem Shizuku schaltet Backdisplay den Benachrichtigungszugriff automatisch frei. Falls Android ihn dennoch sperrt: **Einstellungen → Apps → Backdisplay → ⋮ (oben rechts) → Eingeschränkte Einstellungen zulassen**.
 
