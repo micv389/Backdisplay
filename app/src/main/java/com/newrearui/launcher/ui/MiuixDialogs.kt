@@ -363,7 +363,7 @@ fun MiuixDialogShell(
                     .padding(horizontal = 16.dp, vertical = 20.dp),
             ) {
                 Text(
-                    text = title,
+                    text = AppLang.tr(title),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = MiuixTheme.colorScheme.onSurface,
@@ -419,7 +419,7 @@ internal fun MiuixConfirmDialog(
         },
     ) {
         Text(
-            text = message,
+            text = AppLang.tr(message),
             fontSize = 14.sp,
             color = if (danger) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
@@ -543,7 +543,7 @@ internal fun MiuixColorPickerDialog(
             0xFFC8F2C2.toInt(), 0xFFFFE7BA.toInt(), 0xFFFFE0D4.toInt(), 0xFFFFD9E5.toInt(),
         )
         Text(
-            text = "Theme & wallpaper palette",
+            text = AppLang.tr("Theme & wallpaper palette"),
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.78f),
@@ -582,7 +582,7 @@ internal fun MiuixColorPickerDialog(
 
         if (usedColours.isNotEmpty()) {
             Text(
-                text = "On the panel",
+                text = AppLang.tr("On the panel"),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.78f),
@@ -896,7 +896,7 @@ private fun MiuixGlassSettingsDialog(
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            text = "Drag the glass disc across the strip to test how it refracts.",
+            text = AppLang.tr("Drag the glass disc across the strip to test how it refracts."),
             fontSize = 12.sp,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
@@ -1032,7 +1032,7 @@ private fun MiuixCropBackdropDialog(
                         val finalPath = if (spec.pending) {
                             ArtImport.promote(activity, ArtImport.Slot.BACKGROUND_PENDING, ArtImport.Slot.BACKGROUND)
                                 ?: run {
-                                    Toast.makeText(activity, "Could not keep that image", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(activity, AppLang.tr("Could not keep that image"), Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                     return@MiuixButton
                                 }
@@ -1052,7 +1052,7 @@ private fun MiuixCropBackdropDialog(
                             )
                             if (opacity < 1f) next.copy(background = behind) else next
                         }
-                        Toast.makeText(activity, "Background set", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, AppLang.tr("Background set"), Toast.LENGTH_SHORT).show()
                         onDismiss()
                     },
                     modifier = Modifier.weight(1f),
@@ -1061,7 +1061,7 @@ private fun MiuixCropBackdropDialog(
         },
     ) {
         Text(
-            text = "Drag to move, pinch to zoom.",
+            text = AppLang.tr("Drag to move, pinch to zoom."),
             fontSize = 12.sp,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
@@ -1161,7 +1161,7 @@ private fun MiuixMediaGuideDialog(onDismiss: () -> Unit) {
         )
         MediaGuide.GESTURES.forEach { line ->
             Text(
-                text = "·  $line",
+                text = "·  ${AppLang.tr(line)}",
                 fontSize = 13.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
@@ -1319,7 +1319,7 @@ private fun MiuixAppFilterDialog(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 MiuixButton(
-                    text = "Clear (${selected.size})",
+                    text = AppLang.t("Leeren (${selected.size})", "Clear (${selected.size})"),
                     onClick = { selected = emptySet() },
                     modifier = Modifier.weight(1f),
                 )
@@ -1334,19 +1334,19 @@ private fun MiuixAppFilterDialog(
         TextField(
             value = query,
             onValueChange = { query = it },
-            label = "Search apps",
+            label = AppLang.tr("Search apps"),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         if (apps == null) {
             Text(
-                text = "Loading apps…",
+                text = AppLang.tr("Loading apps…"),
                 fontSize = 13.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
         } else if (filtered.isEmpty()) {
             Text(
-                text = "No matching apps",
+                text = AppLang.tr("No matching apps"),
                 fontSize = 13.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
@@ -1451,14 +1451,14 @@ private fun MiuixAppPickerDialog(
         TextField(
             value = query,
             onValueChange = { query = it },
-            label = "Search apps",
+            label = AppLang.tr("Search apps"),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         when {
             apps == null -> {
                 Text(
-                    text = "Loading installed apps…",
+                    text = AppLang.tr("Loading installed apps…"),
                     fontSize = 13.5.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(vertical = 18.dp),
@@ -1466,7 +1466,7 @@ private fun MiuixAppPickerDialog(
             }
             arranged.isEmpty() -> {
                 Text(
-                    text = if (query.isBlank()) "No launchable apps found." else "No app matches “${query.trim()}”.",
+                    text = if (query.isBlank()) AppLang.tr("No launchable apps found.") else AppLang.t("Keine App passt zu „${query.trim()}“.", "No app matches “${query.trim()}”."),
                     fontSize = 13.5.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(vertical = 18.dp),
@@ -1605,7 +1605,7 @@ private fun MiuixAppPickerDialog(
                                 onCheckedChange = { turnOn ->
                                     val next = PortalApps.pinned(pinned, app.pkg, turnOn)
                                     if (turnOn && app.pkg !in next) {
-                                        activity.toastPub("Up to ${PortalApps.MAX} apps can be selected")
+                                        activity.toastPub(AppLang.t("Es können maximal ${PortalApps.MAX} Apps ausgewählt werden", "Up to ${PortalApps.MAX} apps can be selected"))
                                     } else {
                                         activity.writeConfig { cur ->
                                             if (turnOn) {
@@ -1894,7 +1894,7 @@ private fun MiuixFontPickerDialog(
     val removePending = confirmRemove
     if (removePending != null) {
         MiuixConfirmDialog(
-            title = "Remove ${removePending.name}?",
+            title = AppLang.t("${removePending.name} entfernen?", "Remove ${removePending.name}?"),
             message = "Its font files will be deleted from the app.",
             confirmText = "Remove",
             danger = true,
@@ -2013,7 +2013,7 @@ private fun MiuixFontPickerDialog(
                     }
                     if (chosen) {
                         Text(
-                            text = "Active",
+                            text = AppLang.tr("Active"),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MiuixTheme.colorScheme.primary,
@@ -2024,7 +2024,7 @@ private fun MiuixFontPickerDialog(
             if (systemFonts == null) {
                 item(key = "loading_fonts") {
                     Text(
-                        text = "Loading phone fonts…",
+                        text = AppLang.tr("Loading phone fonts…"),
                         fontSize = 13.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
@@ -2080,7 +2080,7 @@ private fun MiuixCropArtworkDialog(
                         val accepted = if (spec.pending) {
                             ArtImport.promote(activity, ArtImport.Slot.ART_PENDING, ArtImport.Slot.ART)
                                 ?: run {
-                                    activity.toastPub("Could not save that image")
+                                    activity.toastPub(AppLang.tr("Could not save that image"))
                                     onDismiss()
                                     return@MiuixButton
                                 }
@@ -2097,7 +2097,7 @@ private fun MiuixCropArtworkDialog(
                                 ),
                             )
                         }
-                        activity.toastPub("Artwork set")
+                        activity.toastPub(AppLang.tr("Artwork set"))
                         onDismiss()
                     },
                     modifier = Modifier.weight(1f),
@@ -2172,7 +2172,7 @@ private fun MiuixVideoEditorDialog(
                     modifier = Modifier.weight(1f),
                 )
                 MiuixButton(
-                    text = if (exporting) "Trimming $progressPct%" else "Use it",
+                    text = if (exporting) AppLang.t("Schneide Video $progressPct%", "Trimming $progressPct%") else "Use it",
                     primary = true,
                     enabled = !exporting && !unplayable,
                     onClick = {
@@ -2240,7 +2240,7 @@ private fun MiuixVideoEditorDialog(
         },
     ) {
         Text(
-            text = "Drag to move, pinch to zoom, and trim the clip range below.",
+            text = AppLang.tr("Drag to move, pinch to zoom, and trim the clip range below."),
             fontSize = 12.sp,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
