@@ -196,4 +196,6 @@ interface IRearService {
     boolean openCameraWithHome(int displayId, in Bitmap home) = 46;
     /** Lift restricted settings and grant NotificationListenerService via shell privileges. */
     boolean grantNotificationAccess() = 47;
+    /** Top package currently stacked on [displayId] from `am stack list`, or empty if none. */
+    String rearTopPackage(int displayId) = 48;
 }
