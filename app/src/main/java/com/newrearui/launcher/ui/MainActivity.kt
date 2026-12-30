@@ -197,6 +197,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        previewView?.setWebSceneActive(false)
         stopWatchingConfig?.invoke()
         stopWatchingConfig = null
         if (uiPreviewConfigState.value != null) {
@@ -234,6 +235,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         uiWebSceneState.value = WebSceneStore.load(this)
+        previewView?.setWebSceneActive(true)
         refreshPreview()
         refreshStatus()
         buildSetupRows(autoOpen = false)
@@ -1476,7 +1478,7 @@ class MainActivity : ComponentActivity() {
                 "TOKEN=\$(cat /proc/sys/kernel/random/uuid); \$(dirname \$SRC)/lib/arm64/libshizuku.so " +
                 "--apk=\$SRC --token=\$TOKEN --package=moe.shizuku.privileged.api &'"
 
-        const val SHIZUKU_GRANT_COMMAND =
-            "adb shell pm grant com.newrearui.launcher moe.shizuku.manager.permission.API_V23"
+        val SHIZUKU_GRANT_COMMAND =
+            "adb shell pm grant ${com.newrearui.launcher.BuildConfig.APPLICATION_ID} moe.shizuku.manager.permission.API_V23"
     }
 }
