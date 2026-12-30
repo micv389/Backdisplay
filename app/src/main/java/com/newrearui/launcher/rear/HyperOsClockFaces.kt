@@ -7,6 +7,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.graphics.ColorUtils
+import com.newrearui.launcher.data.AppLang
 import com.newrearui.launcher.data.PanelConfig
 import com.newrearui.launcher.data.PanelTheme
 import java.util.Calendar
@@ -78,7 +79,7 @@ class HyperOsClockFaces {
             PanelConfig.FACE_CONDENSED,
             PanelConfig.FACE_DUAL -> {
                 val w = min(maxW * 0.92f, 540f)
-                val h = min(maxH * 0.96f, 340f)
+                val h = min(maxH * 0.96f, 430f)
                 out.set(cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f)
             }
             PanelConfig.FACE_EASTERN -> {
@@ -1014,9 +1015,15 @@ class HyperOsClockFaces {
         }
         primaryPaint.letterSpacing = 0f
 
-        val topDate = String.format(Locale.US, "%tB %d", now, now.get(Calendar.DAY_OF_MONTH)).uppercase(Locale.US)
+        val isDe = AppLang.isGerman()
+        val loc = if (isDe) Locale.GERMANY else Locale.US
+        val topDate = if (isDe) {
+            String.format(loc, "%d. %tB", now.get(Calendar.DAY_OF_MONTH), now).uppercase(loc)
+        } else {
+            String.format(loc, "%tB %d", now, now.get(Calendar.DAY_OF_MONTH)).uppercase(loc)
+        }
         val baseDay = buildString {
-            append(String.format(Locale.US, "%tA", now).uppercase(Locale.US))
+            append(String.format(loc, "%tA", now).uppercase(loc))
             if (amPm != null) append(" · ").append(amPm)
         }
         val secSuffix = " · $secStr"
@@ -1060,8 +1067,14 @@ class HyperOsClockFaces {
     ) {
         val (hh, mm, meta) = formattedTimeParts(now, twelveHour)
         val timeStr = "$hh:$mm"
-        val monthStr = String.format(Locale.US, "%tb", now).uppercase(Locale.US)
-        val dateStr = "${now.get(Calendar.MONTH) + 1}/${now.get(Calendar.DAY_OF_MONTH)}"
+        val isDe = AppLang.isGerman()
+        val loc = if (isDe) Locale.GERMANY else Locale.US
+        val monthStr = String.format(loc, "%tb", now).trimEnd('.').uppercase(loc)
+        val dateStr = if (isDe) {
+            "${now.get(Calendar.DAY_OF_MONTH)}.${now.get(Calendar.MONTH) + 1}."
+        } else {
+            "${now.get(Calendar.MONTH) + 1}/${now.get(Calendar.DAY_OF_MONTH)}"
+        }
         val secStr = meta.substringBefore(" ")
         val amPm = meta.substringAfter(" ", "").takeIf { it.isNotEmpty() }
 
