@@ -650,11 +650,15 @@ class RearPanelService : Service() {
                 }
                 Intent.ACTION_POWER_CONNECTED -> {
                     scope.launch(Dispatchers.IO) {
-                        if (Graph.of(this@RearPanelService).bridge.wake("the charger")) {
+                        val woke = Graph.of(this@RearPanelService).bridge.wake("the charger")
+                        if (woke) {
                             sendBroadcast(
                                 Intent(RearActivity.ACTION_LOCK).setPackage(packageName),
                             )
                         }
+                        sendBroadcast(
+                            Intent(RearActivity.ACTION_CHARGE).setPackage(packageName),
+                        )
                     }
                     return
                 }
