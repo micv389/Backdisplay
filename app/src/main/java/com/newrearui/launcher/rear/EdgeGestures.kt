@@ -91,6 +91,13 @@ class EdgeGestures(
     var sheet = false
     /** Whether top-edge pulls are swapped (false = left Notifications / right Control Center). Any thread. */
     @Volatile var swapTopPulls = false
+    /** Optional explicit overrides for custom edge-gesture mapping (null = legacy swapTopPulls behavior). */
+    @Volatile var noticesAllowed = true
+    @Volatile var noticesOnLeft: Boolean? = null
+    @Volatile var noticesOnRight: Boolean? = null
+    @Volatile var ccOnLeft: Boolean? = null
+    @Volatile var ccOnRight: Boolean? = null
+    @Volatile var bottomPullAllowed = true
 
     private var kind = Kind.NONE
 
@@ -124,9 +131,13 @@ class EdgeGestures(
             committed = false; sideways = false; roaming = false
             kind = when {
                 sheet -> Kind.SHEET
-                PortalPull.startsPull(e.x, e.y, usableLeft) -> Kind.PULL
-                ControlCenter.startsPull(e.x, e.y, usableLeft, swapped = swapTopPulls) -> Kind.TOP
-                NoticeShade.startsPull(e.x, e.y, usableLeft, swapped = swapTopPulls) -> Kind.NOTICES
+                bottomPullAllowed && PortalPull.startsPull(e.x, e.y, usableLeft) -> Kind.PULL
+                ((ccOnLeft ?: swapTopPulls) && ControlCenter.startsPull(e.x, e.y, usableLeft, swapped = true)) ||
+                    ((ccOnRight ?: !swapTopPulls) && ControlCenter.startsPull(e.x, e.y, usableLeft, swapped = false)) -> Kind.TOP
+                noticesAllowed && (
+                    ((noticesOnLeft ?: !swapTopPulls) && NoticeShade.startsPull(e.x, e.y, usableLeft, swapped = false)) ||
+                        ((noticesOnRight ?: swapTopPulls) && NoticeShade.startsPull(e.x, e.y, usableLeft, swapped = true))
+                    ) -> Kind.NOTICES
                 e.x >= BACK_LEFT -> Kind.BACK
                 else -> Kind.NONE
             }
