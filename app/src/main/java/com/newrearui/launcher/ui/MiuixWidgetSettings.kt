@@ -1,5 +1,7 @@
 package com.newrearui.launcher.ui
 
+import com.newrearui.launcher.data.AppLang
+
 import android.app.DatePickerDialog
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
@@ -182,7 +184,7 @@ internal fun LazyListScope.rearWidgetConfigItems(
         } else {
             "$enabledCount enabled · $visibleCount showing"
         }
-        MiuixSectionCard(title = "Widget display · $statusBadge") {
+        MiuixSectionCard(title = AppLang.t("Widget-Anzeige · $statusBadge", "Widget display · $statusBadge")) {
             MiuixPillsRow(
                 label = "Layout mode",
                 options = listOf("Swipe pages", "All together"),
@@ -196,7 +198,7 @@ internal fun LazyListScope.rearWidgetConfigItems(
             val panelFontLabel = config.font?.name ?: "Theme default"
             MiuixArrowRow(
                 title = "Widget font",
-                summary = widgets.font?.name ?: "Match panel font ($panelFontLabel)",
+                summary = widgets.font?.name ?: AppLang.t("Wie Panel-Schrift ($panelFontLabel)", "Match panel font ($panelFontLabel)"),
                 onClick = { activity.openWidgetFontPickerPub() },
             )
             AnimatedVisibility(
@@ -311,7 +313,7 @@ internal fun LazyListScope.rearWidgetConfigItems(
     item(key = "widgets_order") {
         MiuixSectionCard(title = "Widget order") {
             Text(
-                text = "Move widgets up or down. Applies to both Swipe pages and All together.",
+                text = AppLang.tr("Move widgets up or down. Applies to both Swipe pages and All together."),
                 fontSize = 13.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -377,7 +379,7 @@ internal fun LazyListScope.rearWidgetConfigItems(
                 onClick = { activity.requestActivityRecognition() },
                 endActions = {
                     Text(
-                        text = if (hasPerm) "Sync" else "Grant",
+                        text = AppLang.tr(if (hasPerm) "Sync" else "Grant"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MiuixTheme.colorScheme.primary,
@@ -591,7 +593,7 @@ internal fun LazyListScope.rearWidgetConfigItems(
             activity = activity,
             id = WidgetId.CHARGING,
             title = "3 · Charging data",
-            summary = if (ch.frame.enabled) "${modeAwarePrefix(widgets, ch.frame)} · %, W, mA, V, °C & health" else "Off · Live wattage, current, voltage & temp",
+            summary = if (ch.frame.enabled) AppLang.t("${modeAwarePrefix(widgets, ch.frame)} · %, W, mA, V, °C & Zustand", "${modeAwarePrefix(widgets, ch.frame)} · %, W, mA, V, °C & health") else AppLang.tr("Off · Live wattage, current, voltage & temp"),
             enabled = ch.frame.enabled,
             frame = ch.frame,
             defaultFrame = ChargingWidgetConfig().frame,
@@ -888,7 +890,7 @@ internal fun LazyListScope.rearWidgetConfigItems(
             activity = activity,
             id = WidgetId.SYSTEM,
             title = "5 · System monitor",
-            summary = if (sys.frame.enabled) "${modeAwarePrefix(widgets, sys.frame)} · RAM, storage, CPU & uptime" else "Off · Live RAM, storage & uptime meters",
+            summary = if (sys.frame.enabled) AppLang.t("${modeAwarePrefix(widgets, sys.frame)} · RAM, Speicher, CPU & Laufzeit", "${modeAwarePrefix(widgets, sys.frame)} · RAM, storage, CPU & uptime") else AppLang.tr("Off · Live RAM, storage & uptime meters"),
             enabled = sys.frame.enabled,
             frame = sys.frame,
             defaultFrame = SystemWidgetConfig().frame,
@@ -1031,7 +1033,7 @@ internal fun LazyListScope.rearWidgetConfigItems(
             activity = activity,
             id = WidgetId.NOTE,
             title = "6 · Custom note & countdown",
-            summary = if (nt.frame.enabled) "${modeAwarePrefix(widgets, nt.frame)} · Pinned note, icon & day countdown" else "Off · Custom headline, subtitle, badge & countdown",
+            summary = if (nt.frame.enabled) AppLang.t("${modeAwarePrefix(widgets, nt.frame)} · Notiz, Symbol & Tage-Countdown", "${modeAwarePrefix(widgets, nt.frame)} · Pinned note, icon & day countdown") else AppLang.tr("Off · Custom headline, subtitle, badge & countdown"),
             enabled = nt.frame.enabled,
             frame = nt.frame,
             defaultFrame = NoteWidgetConfig().frame,
@@ -1114,7 +1116,7 @@ internal fun LazyListScope.rearWidgetConfigItems(
             )
             MiuixSwitchWithColorRow(
                 title = "Date countdown badge",
-                summary = if (nt.targetDateIso.isNotBlank()) "Target: ${nt.targetDateIso}" else "Tap below to pick a target date",
+                summary = if (nt.targetDateIso.isNotBlank()) AppLang.t("Ziel: ${nt.targetDateIso}", "Target: ${nt.targetDateIso}") else AppLang.tr("Tap below to pick a target date"),
                 checked = nt.showCountdown,
                 color = nt.countdownColor,
                 onCheckedChange = { on -> update { it.copy(showCountdown = on) } },
@@ -1148,7 +1150,7 @@ internal fun LazyListScope.rearWidgetConfigItems(
                     )
                     if (nt.targetDateIso.isNotBlank()) {
                         MiuixButton(
-                            text = "Clear",
+                            text = AppLang.t("Leeren", "Clear"),
                             onClick = { update { it.copy(targetDateIso = "") } },
                         )
                     }
@@ -1209,7 +1211,7 @@ internal fun LazyListScope.rearWidgetConfigItems(
             activity = activity,
             id = WidgetId.TIMER,
             title = "7 · Focus timer",
-            summary = if (tm.frame.enabled) "${modeAwarePrefix(widgets, tm.frame)} · ${tm.durationMinutes} min interactive timer" else "Off · Tap on rear screen to start, pause or reset",
+            summary = if (tm.frame.enabled) AppLang.t("${modeAwarePrefix(widgets, tm.frame)} · ${tm.durationMinutes} Min. Timer", "${modeAwarePrefix(widgets, tm.frame)} · ${tm.durationMinutes} min interactive timer") else AppLang.tr("Off · Tap on rear screen to start, pause or reset"),
             enabled = tm.frame.enabled,
             frame = tm.frame,
             defaultFrame = TimerWidgetConfig().frame,
@@ -1733,7 +1735,7 @@ private fun WidgetOrderBubbleList(
                             maxLines = 1,
                         )
                         Text(
-                            text = if (enabled) "Shown in widgets" else "Hidden (disabled)",
+                            text = AppLang.tr(if (enabled) "Shown in widgets" else "Hidden (disabled)"),
                             fontSize = 11.5.sp,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             maxLines = 1,
