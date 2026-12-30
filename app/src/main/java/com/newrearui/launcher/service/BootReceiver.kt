@@ -41,6 +41,9 @@ import android.content.Intent
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
+        if (com.newrearui.launcher.ui.Setup.isPanelDisabled(context) ||
+            com.newrearui.launcher.ui.Setup.shownByXiaomi(context)
+        ) return
         try {
             RearPanelService.start(context)
         } catch (e: Exception) {
