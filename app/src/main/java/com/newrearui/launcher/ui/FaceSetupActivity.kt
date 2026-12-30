@@ -67,7 +67,7 @@ class FaceSetupActivity : ComponentActivity() {
         denied = !granted
         cameraAllowed = granted
         when {
-            !granted -> status = "Allow camera access to use face unlock."
+            !granted -> status = AppLang.tr("Allow camera access to use face unlock.")
             enrolled -> {
                 status = ""
                 syncFace()
@@ -101,15 +101,15 @@ class FaceSetupActivity : ComponentActivity() {
     private fun confirm(remove: Boolean) {
         if (prompt != null || saving || scan != null) return
         if (!getSystemService(KeyguardManager::class.java).isDeviceSecure) {
-            if (remove) save(null) else status = "Set a phone screen lock first."
+            if (remove) save(null) else status = AppLang.tr("Set a phone screen lock first.")
             return
         }
         val signal = CancellationSignal()
         prompt = signal
         runCatching {
             BiometricPrompt.Builder(this)
-                .setTitle(if (remove) "Delete the saved face?" else "Set up rear face unlock")
-                .setSubtitle("Confirm your identity to change rear screen security")
+                .setTitle(if (remove) AppLang.tr("Delete the saved face?") else AppLang.tr("Set up rear face unlock"))
+                .setSubtitle(AppLang.tr("Confirm your identity to change rear screen security"))
                 .setAllowedAuthenticators(Authenticators.BIOMETRIC_STRONG or Authenticators.DEVICE_CREDENTIAL)
                 .build().authenticate(signal, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
@@ -129,7 +129,7 @@ class FaceSetupActivity : ComponentActivity() {
                 })
         }.onFailure {
             prompt = null
-            status = "Couldn’t open phone security. Try again."
+            status = AppLang.tr("Couldn’t open phone security. Try again.")
         }
     }
 
@@ -162,11 +162,11 @@ class FaceSetupActivity : ComponentActivity() {
             when (result) {
                 is FaceScan.Result.Captured -> save(result.vector)
                 is FaceScan.Result.Failure -> status = when (result.reason) {
-                    FaceHint.UNAVAILABLE -> "Camera unavailable. Check camera access and close other camera apps."
-                    FaceHint.TIMEOUT -> "Scan timed out. Try again in good light."
+                    FaceHint.UNAVAILABLE -> AppLang.tr("Camera unavailable. Check camera access and close other camera apps.")
+                    FaceHint.TIMEOUT -> AppLang.tr("Scan timed out. Try again in good light.")
                     else -> result.reason.prompt + ". Please try again."
                 }
-                else -> status = "Please try again."
+                else -> status = AppLang.tr("Please try again.")
             }
         })
         scan = camera
@@ -182,7 +182,7 @@ class FaceSetupActivity : ComponentActivity() {
 
     private fun save(vector: FloatArray?) {
         saving = true
-        status = if (vector == null) "Removing face…" else "Saving face…"
+        status = if (vector == null) AppLang.tr("Removing face…") else AppLang.tr("Saving face…")
         lifecycleScope.launch {
             val ok = try {
                 withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
@@ -197,9 +197,9 @@ class FaceSetupActivity : ComponentActivity() {
             enrolled = store.enrolled()
             saving = false
             status = when {
-                !ok -> "Couldn’t update your saved face. Try again."
-                vector == null -> "Face deleted"
-                else -> "Face saved"
+                !ok -> AppLang.tr("Couldn’t update your saved face. Try again.")
+                vector == null -> AppLang.tr("Face deleted")
+                else -> AppLang.tr("Face saved")
             }
         }
     }
@@ -207,7 +207,7 @@ class FaceSetupActivity : ComponentActivity() {
     override fun onPause() {
         if (scan != null) {
             stopScan()
-            status = "Setup paused. Start again when you’re ready."
+            status = AppLang.tr("Setup paused. Start again when you’re ready.")
         }
         super.onPause()
     }
@@ -230,7 +230,7 @@ class FaceSetupActivity : ComponentActivity() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("Rear face unlock", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+            Text(AppLang.tr("Rear face unlock"), fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
             Spacer(Modifier.height(24.dp))
             Box(
                 Modifier.size(if (camera == null) 118.dp else 248.dp).clip(CircleShape)
@@ -251,42 +251,42 @@ class FaceSetupActivity : ComponentActivity() {
             Spacer(Modifier.height(22.dp))
             Text(status.ifBlank {
                 when {
-                    !enrolled -> "Set up your face"
-                    !cameraAllowed -> "Face unlock is paused"
-                    else -> "Face unlock is on"
+                    !enrolled -> AppLang.tr("Set up your face")
+                    !cameraAllowed -> AppLang.tr("Face unlock is paused")
+                    else -> AppLang.tr("Face unlock is on")
                 }
             },
                 fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
             Text(
                 when {
-                    camera != null -> "Keep your face inside the circle in good light. Look straight ahead and hold still."
-                    enrolled && !cameraAllowed -> "Allow camera access to use the face already saved on this phone."
-                    enrolled -> "Look at the rear camera when the scanner appears. Tap the keypad icon to use your phone’s code at any time."
-                    else -> "Set up with the front camera. The rear screen will scan your face automatically when it needs to unlock."
+                    camera != null -> AppLang.tr("Keep your face inside the circle in good light. Look straight ahead and hold still.")
+                    enrolled && !cameraAllowed -> AppLang.tr("Allow camera access to use the face already saved on this phone.")
+                    enrolled -> AppLang.tr("Look at the rear camera when the scanner appears. Tap the keypad icon to use your phone’s code at any time.")
+                    else -> AppLang.tr("Set up with the front camera. The rear screen will scan your face automatically when it needs to unlock.")
                 },
                 fontSize = 16.sp, lineHeight = 23.sp, color = colors.onSurface, textAlign = TextAlign.Center,
             )
             if (camera == null) {
                 Spacer(Modifier.height(16.dp))
-                Text("Only the rear interface opens. Your phone stays locked. A photo, video or similar face could fool this 2D check.",
+                Text(AppLang.tr("Only the rear interface opens. Your phone stays locked. A photo, video or similar face could fool this 2D check."),
                     fontSize = 14.sp, lineHeight = 20.sp, color = colors.onSurfaceVariantSummary, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
-                Text("An encrypted face template stays on this phone. No photos or videos are saved. Google ML Kit may send usage and device diagnostics.",
+                Text(AppLang.tr("An encrypted face template stays on this phone. No photos or videos are saved. Google ML Kit may send usage and device diagnostics."),
                     fontSize = 14.sp, lineHeight = 20.sp, color = colors.onSurfaceVariantSummary, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(24.dp))
                 MiuixButton(
                     text = when {
-                        denied && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) -> "Open app permissions"
-                        enrolled && !cameraAllowed -> "Allow camera access"
-                        enrolled -> "Replace saved face"
-                        else -> "Set up face unlock"
+                        denied && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) -> AppLang.tr("Open app permissions")
+                        enrolled && !cameraAllowed -> AppLang.tr("Allow camera access")
+                        enrolled -> AppLang.tr("Replace saved face")
+                        else -> AppLang.tr("Set up face unlock")
                     },
                     onClick = ::begin, enabled = !saving, primary = true, modifier = Modifier.fillMaxWidth(),
                 )
                 if (enrolled) {
                     Spacer(Modifier.height(10.dp))
-                    MiuixButton("Turn off and delete face", { confirm(remove = true) },
+                    MiuixButton(AppLang.tr("Turn off and delete face"), { confirm(remove = true) },
                         enabled = !saving, danger = true, modifier = Modifier.fillMaxWidth())
                 }
             }
