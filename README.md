@@ -275,4 +275,4 @@ Backdisplay erkennt dein Gerät automatisch (über Systemeigenschaften, Modellco
 - **Lizenz:** [MIT](LICENSE) · siehe auch [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt)
 
 
-> Aktueller Release-Stand: **v1.0.14** – Backdisplay v1.0.14 (30.12.2026)
+> Aktueller Release-Stand: **v1.0.15** – Backdisplay v1.0.15 (30.12.2026)
