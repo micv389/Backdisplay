@@ -1193,6 +1193,8 @@ data class PanelConfig(
     /** Migration guard so earlier Dual defaults reset cleanly to 0.30f once. */
     val dualGlassOpacityVersion: Int = 3,
     /** Size multiplier for the rear clock across all clock styles (0.65f..2.0f). */
+    val clockAnchor: String = ANCHOR_CENTER,
+    val dateAnchor: String = ANCHOR_FOLLOW_CLOCK,
     val clockScale: Float = 1f,
     /** Horizontal placement offset in dp for all clock styles. */
     val clockOffsetX: Float = 0f,
@@ -1630,6 +1632,8 @@ data class PanelConfig(
                 }
             },
             verticalClockX = verticalClockX.coerceFiniteIn(0f, 1f, 0.5f),
+            clockAnchor = clockAnchor.takeIf { it in CLOCK_ANCHORS } ?: ANCHOR_CENTER,
+            dateAnchor = dateAnchor.takeIf { it in DATE_ANCHORS } ?: ANCHOR_FOLLOW_CLOCK,
             clockScale = clockScale.coerceFiniteIn(ELEMENT_SCALE_MIN, ELEMENT_SCALE_MAX, 1f),
             clockOffsetX = when (clockOffsetX) {
                 165f -> 52f
@@ -1758,6 +1762,23 @@ data class PanelConfig(
         const val FACE_SPLIT = "split"
         const val FACE_CORNER = "corner"
         const val FACE_DUAL = "dual"
+
+        const val ANCHOR_TOP_LEFT = "top_left"
+        const val ANCHOR_TOP = "top"
+        const val ANCHOR_TOP_RIGHT = "top_right"
+        const val ANCHOR_CENTER_LEFT = "center_left"
+        const val ANCHOR_CENTER = "center"
+        const val ANCHOR_CENTER_RIGHT = "center_right"
+        const val ANCHOR_BOTTOM_LEFT = "bottom_left"
+        const val ANCHOR_BOTTOM = "bottom"
+        const val ANCHOR_BOTTOM_RIGHT = "bottom_right"
+        const val ANCHOR_FOLLOW_CLOCK = "follow"
+        val CLOCK_ANCHORS = setOf(
+            ANCHOR_TOP_LEFT, ANCHOR_TOP, ANCHOR_TOP_RIGHT,
+            ANCHOR_CENTER_LEFT, ANCHOR_CENTER, ANCHOR_CENTER_RIGHT,
+            ANCHOR_BOTTOM_LEFT, ANCHOR_BOTTOM, ANCHOR_BOTTOM_RIGHT,
+        )
+        val DATE_ANCHORS = CLOCK_ANCHORS + ANCHOR_FOLLOW_CLOCK
 
         const val GESTURE_NONE = "none"
         const val GESTURE_CAMERA = "camera"
