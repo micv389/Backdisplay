@@ -494,6 +494,7 @@ class RearActivity : Activity() {
     private lateinit var panelContainer: FrameLayout
     private lateinit var webOverlay: WebSceneOverlayView
     private lateinit var sceneSwitcher: RearSceneSwitcherOverlay
+    private val rearCutoutFraction: Float by lazy { RearGeometry.cutoutFraction(this) }
     private val webLongPressHandler = Handler(Looper.getMainLooper())
     private var webLongPressArmed = false
     private var webLongPressEaten = false
@@ -2920,7 +2921,7 @@ class RearActivity : Activity() {
         val cfg = dial.config
         val panelW = panelContainer.width.takeIf { it > 0 }?.toFloat() ?: Panel.WIDTH.toFloat()
         val panelH = panelContainer.height.takeIf { it > 0 }?.toFloat() ?: Panel.HEIGHT.toFloat()
-        val cutoutPx = (Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()) * panelW
+        val cutoutPx = rearCutoutFraction * panelW
         val topBandPx = (ControlCenter.EDGE / Panel.HEIGHT.toFloat()) * panelH
         val bottomBandPx = (PortalPull.EDGE / Panel.HEIGHT.toFloat()) * panelH
 
@@ -3134,7 +3135,7 @@ class RearActivity : Activity() {
 
         val panelW = panelContainer.width.takeIf { it > 0 }?.toFloat() ?: Panel.WIDTH.toFloat()
         val panelH = panelContainer.height.takeIf { it > 0 }?.toFloat() ?: Panel.HEIGHT.toFloat()
-        val cutoutPx = (Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()) * panelW
+        val cutoutPx = rearCutoutFraction * panelW
         val topBandPx = (ControlCenter.EDGE / Panel.HEIGHT.toFloat()) * panelH
         val bottomBandPx = (PortalPull.EDGE / Panel.HEIGHT.toFloat()) * panelH
 
