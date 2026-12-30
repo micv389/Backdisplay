@@ -557,7 +557,7 @@ class RearActivity : Activity() {
                     )
                     if (::webOverlay.isInitialized) webOverlay.invalidateClock()
                 }
-                ACTION_FINISH -> finish()
+                ACTION_FINISH -> finishAndRemoveTask()
                 ACTION_AOD_SLEEP_FAILED -> restoreAodAfterSleepFailure()
                 ACTION_ENTER_AOD -> {
                     syncPowerPolicy(forceArm = false)
