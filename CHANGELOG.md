@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v1.0.19 (30.12.2026)
+
+### Deutsch
+- **Einheitliche Uhr-Engine für Uhr-Screen & alle HTML-/Web-Szenen:** Die doppelte HTML-Hilfsuhr wurde komplett entfernt. HTML-Szenen und Web-Dashboards liegen jetzt direkt hinter `RearDialView`, sodass exakt dieselbe native Uhr-, Datum- und Akku-Engine über dem Uhr-Hauptscreen, dem Glas-Tab und allen 14 HTML-Szenen / Webseiten rendert – 100 % pixelgleich, kein Nachjustieren beim Wechseln mehr.
+- **Intelligente randerkennende 3×3-Uhrposition:** Die 9 Positions-Buttons (*Oben links* bis *Unten rechts*) messen jetzt live die exakte Breite und Höhe der aktiven Uhr (abhängig von Stil, Schrift, Größe & Sekunden) und richten sie bündig mit sauberem Abstand an den Displaykanten und dem Kamerabereich aus – ohne jemals Ziffern abzuschneiden. Auch die Fein-Regler stoppen sauber am Rand.
+- **Datum an Uhr koppeln (Standard: An) & sauberes deutsches Datumsformat:** Neuer Schalter **„Datum an Uhr koppeln“** – das Datum wandert automatisch mit der Uhr mit, richtet sich links/mittig/rechts bündig aus und platziert sich automatisch darüber (wenn die Uhr unten steht) oder darunter (wenn sie oben/mittig steht). Ausgeschaltet lässt sich das Datum weiterhin komplett frei per eigenem 3×3-Raster platzieren. Zusätzlich nutzt das Datum jetzt das kompakte Format *„Mi., 30. Dez.“* (DE) bzw. *„Wed, Dec 30“* (EN).
+
+### English
+- **Single unified Clock engine across Clock screen & all HTML/Web scenes:** Removed the duplicate HTML HUD clock completely. HTML scenes and web dashboards now render directly underneath `RearDialView`, so the exact same native clock, date, and battery renderer draws everywhere with zero pixel difference when switching screens.
+- **Edge-aware 3×3 clock positioning:** The 9 position presets (*Top left* to *Bottom right*) now dynamically measure the actual rendered bounds of the active clock (accounting for face, font, size, and seconds) and snap cleanly to the display edges and camera cutout without ever clipping digits; fine-tuning sliders also clamp cleanly at the edges.
+- **Attach Date to Clock (on by default) & compact localized dates:** Added an **"Attach date to clock"** toggle so the date automatically travels with the clock, matching its alignment and sitting cleanly above or below it (toggle off for independent 3×3 edge-aware date placement). Switched the date format to crisp localized *"Wed, Dec 30"* / *"Mi., 30. Dez."*.
+
 ## v1.0.18 (30.12.2026)
 
 ### Deutsch
