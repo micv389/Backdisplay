@@ -96,6 +96,7 @@ class RearSceneSwitcherOverlay(
     }
 
     fun open(activeMainScreen: String) {
+        AppLang.reload(context)
         val w = width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels.coerceAtLeast(Panel.WIDTH)
         val h = height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels.coerceAtLeast(Panel.HEIGHT)
         val cutout = ((Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()) * w).roundToInt()
@@ -358,6 +359,15 @@ class RearSceneSwitcherOverlay(
         if (visibility != View.VISIBLE) return
         visibility = View.GONE
         onClosed()
+    }
+
+    /** Releases cached preview thumbnails when RearActivity is destroyed. */
+    fun release() {
+        close()
+        strip?.let { removeView(it) }
+        strip = null
+        thumbCache.values.forEach { bmp -> if (!bmp.isRecycled) bmp.recycle() }
+        thumbCache.clear()
     }
 
     /** HorizontalScrollView that always snaps cleanly to the nearest centered card. */
