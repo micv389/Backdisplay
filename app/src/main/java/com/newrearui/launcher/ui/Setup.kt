@@ -1,5 +1,6 @@
 package com.newrearui.launcher.ui
 
+import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -36,6 +37,7 @@ object Setup {
         SHIZUKU,
         XIAOMI_APP,
         NOTIFICATIONS,
+        AUTOSTART,
     }
 
     private fun shizukuIntent(context: Context): Intent =
@@ -44,6 +46,8 @@ object Setup {
     private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
     private const val PREF_CONTROL = "panel_control"
     private const val KEY_PANEL_DISABLED = "panel_disabled"
+    private const val KEY_AUTOSTART_CONFIRMED = "autostart_confirmed"
+    private const val MIUI_OP_AUTO_START = 10008
 
     fun isPanelDisabled(context: Context): Boolean =
         context.getSharedPreferences(PREF_CONTROL, Context.MODE_PRIVATE)
@@ -54,6 +58,39 @@ object Setup {
             .edit()
             .putBoolean(KEY_PANEL_DISABLED, disabled)
             .commit()
+    }
+
+    fun isAutostartConfirmed(context: Context): Boolean =
+        context.getSharedPreferences(PREF_CONTROL, Context.MODE_PRIVATE)
+            .getBoolean(KEY_AUTOSTART_CONFIRMED, false)
+
+    fun setAutostartConfirmed(context: Context, confirmed: Boolean) {
+        context.getSharedPreferences(PREF_CONTROL, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_AUTOSTART_CONFIRMED, confirmed)
+            .apply()
+    }
+
+    /**
+     * Checks Xiaomi/HyperOS hidden AppOp OP_AUTO_START (10008) when readable.
+     * Only trusts MODE_ALLOWED as true; otherwise falls back to local confirmation
+     * or null (never false), so it never blocks Setup.allDone() on HyperOS versions
+     * that restrict or ignore this op code.
+     */
+    fun autostartState(context: Context): Boolean? {
+        val allowedByOp = runCatching {
+            val ops = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return@runCatching false
+            val method = ops.javaClass.getMethod(
+                "checkOpNoThrow",
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                String::class.java,
+            )
+            val mode = method.invoke(ops, MIUI_OP_AUTO_START, android.os.Process.myUid(), context.packageName) as? Int
+            mode == AppOpsManager.MODE_ALLOWED
+        }.getOrDefault(false)
+        if (allowedByOp) return true
+        return if (isAutostartConfirmed(context)) true else null
     }
 
     fun xiaomiRearAppInstalled(context: Context): Boolean? {
@@ -148,19 +185,17 @@ object Setup {
             Step(
                 title = AppLang.t("Autostart", "Autostart"),
                 why = AppLang.t(
-                    "HyperOS lässt diese App sonst nicht von selbst starten – weder nach einem " +
-                        "Neustart noch nachdem der Prozess beendet wurde. Mit Autostart kommt das " +
-                        "Rückdisplay automatisch wieder.",
-                    "HyperOS will not let this app start itself otherwise — not after a " +
-                        "reboot, and not after it has killed the process. This is the setting " +
-                        "that makes the panel come back on its own instead of waiting for you " +
-                        "to open the app.",
+                    "HyperOS lässt diese App sonst nicht von selbst starten. Falls der Status im System " +
+                        "nicht automatisch lesbar ist, genügt ein kurzes Prüfen über diese Zeile – sie bleibt jederzeit antippbar.",
+                    "HyperOS blocks background restarts without Autostart. If HyperOS hides this toggle from apps, " +
+                        "tapping this row marks it checked and lets you verify it anytime.",
                 ),
-                satisfied = null,
+                satisfied = autostartState(context),
+                kind = Kind.AUTOSTART,
                 access = Privacy.Access.AUTOSTART,
                 next = AppLang.t(
-                    "Als Nächstes öffnet sich die HyperOS-Autostart-Liste. Aktiviere dort Backdisplay.",
-                    "Next: HyperOS's Autostart list. Turn it on for this app.",
+                    "Als Nächstes öffnet sich die HyperOS-Autostart-Liste. Prüfe bzw. aktiviere dort Backdisplay.",
+                    "Next: HyperOS's Autostart list. Verify or enable Autostart for this app.",
                 ),
                 open = {
                     Intent().setClassName(
@@ -168,6 +203,7 @@ object Setup {
                         "com.miui.permcenter.autostart.AutoStartManagementActivity",
                     )
                 },
+                optional = true,
             ),
             Step(
                 title = AppLang.t("Rückdisplay", "Rear display"),
