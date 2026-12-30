@@ -517,7 +517,7 @@ class RearActivity : Activity() {
         webLongPressEaten = true
         val now = SystemClock.uptimeMillis()
         val cancelEv = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, webDownRawX, webDownRawY, 0)
-        runCatching { super.dispatchTouchEvent(cancelEv) }
+        runCatching { webOverlay.dispatchTouchEvent(cancelEv) }
         cancelEv.recycle()
         panelContainer.performHapticFeedback(
             android.view.HapticFeedbackConstants.LONG_PRESS,
@@ -554,7 +554,7 @@ class RearActivity : Activity() {
                         this@RearActivity,
                         intent.getStringExtra(com.newrearui.launcher.data.AppLang.EXTRA_LANG),
                     )
-                    if (::webOverlay.isInitialized) webOverlay.invalidateClock()
+                    if (::dial.isInitialized) dial.invalidate()
                 }
                 ACTION_FINISH -> finish()
                 ACTION_AOD_SLEEP_FAILED -> restoreAodAfterSleepFailure()
@@ -976,8 +976,8 @@ class RearActivity : Activity() {
             onClosed = { armSleep() },
         )
         panelContainer = FrameLayout(this).apply {
-            addView(dial, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(webOverlay, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(dial, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(sceneSwitcher, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
         setContentView(panelContainer)
@@ -1074,7 +1074,6 @@ class RearActivity : Activity() {
             val mediaEnabled = decoded.config.showMedia &&
                 (!dial.config.showMedia || (dial.config.demoMode && !decoded.config.demoMode))
             dial.config = decoded.config
-            if (::webOverlay.isInitialized) webOverlay.applyConfig(decoded.config)
             dial.state = decoded.state
             dial.weather = decoded.weather
             // A paused player may never send another update. Ask after the receiver
@@ -1696,7 +1695,7 @@ class RearActivity : Activity() {
             announceHold()
         }
         dial.displayAwake = takesUpdates(display?.state) && !on
-        if (::webOverlay.isInitialized) { val hide = calibrating || inAod || on || dial.isLocked; webOverlay.setSystemHidden(hide); webOverlay.setDisplayActive(panelResumed && dial.displayAwake && !hide) }
+        syncWebOverlayState()
         armSleep()
     }
 
@@ -2145,10 +2144,7 @@ class RearActivity : Activity() {
         intent ?: return
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
-        if (level >= 0) {
-            batteryPercent = (level * 100) / scale
-            if (::webOverlay.isInitialized) webOverlay.setBatteryPercent(batteryPercent)
-        }
+        if (level >= 0) batteryPercent = (level * 100) / scale
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         batteryCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
             status == BatteryManager.BATTERY_STATUS_FULL
@@ -2842,15 +2838,19 @@ class RearActivity : Activity() {
         val hide = calibrating || inAod || covered || dial.isLocked || !onHome
         webOverlay.setSystemHidden(hide)
         webOverlay.setDisplayActive(panelResumed && dial.displayAwake && !hide)
+        if (::dial.isInitialized) {
+            dial.webUnderlayActive = webOverlay.hasActiveScene() && !hide
+        }
     }
 
     private fun cancelWebViewTouch(ev: MotionEvent) {
         val cancelEv = MotionEvent.obtain(ev.downTime, ev.eventTime, MotionEvent.ACTION_CANCEL, ev.x, ev.y, 0)
-        runCatching { super.dispatchTouchEvent(cancelEv) }
+        runCatching { webOverlay.dispatchTouchEvent(cancelEv) }
         cancelEv.recycle()
     }
 
     private fun forwardStartAndMoveToDial(ev: MotionEvent) {
+        dial.webUnderlayActive = false
         webOverlay.setSystemHidden(true)
         val downEv = MotionEvent.obtain(webDownTime, webDownEventTime, MotionEvent.ACTION_DOWN, webDownRawX, webDownRawY, 0)
         dial.toPanel(downEv)
@@ -2870,6 +2870,7 @@ class RearActivity : Activity() {
                 true
             }
             com.newrearui.launcher.data.PanelConfig.GESTURE_CONTROL_CENTER -> {
+                dial.webUnderlayActive = false
                 if (::webOverlay.isInitialized) webOverlay.setSystemHidden(true)
                 dial.openControlCenter()
                 true
@@ -2941,7 +2942,7 @@ class RearActivity : Activity() {
                     camEv.recycle()
                 }
                 if (systemDoubleTapTakenOver) doubleTaps.onTouchEvent(ev)
-                return super.dispatchTouchEvent(ev)
+                return webOverlay.dispatchTouchEvent(ev)
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 webLongPressArmed = false
@@ -2950,7 +2951,7 @@ class RearActivity : Activity() {
                 return if (webTouchMode == 3) {
                     val copy = MotionEvent.obtain(ev); dial.toPanel(copy)
                     val r = dial.dispatchTouchEvent(copy); copy.recycle(); r
-                } else super.dispatchTouchEvent(ev)
+                } else webOverlay.dispatchTouchEvent(ev)
             }
             MotionEvent.ACTION_MOVE -> {
                 when (webTouchMode) {
@@ -2969,7 +2970,7 @@ class RearActivity : Activity() {
                         return true
                     }
                     5 -> return true // custom edge already fired
-                    2 -> return super.dispatchTouchEvent(ev) // WebView owns scroll/drag
+                    2 -> return webOverlay.dispatchTouchEvent(ev) // WebView owns scroll/drag
                 }
 
                 // Mode 1: deciding
@@ -2996,7 +2997,7 @@ class RearActivity : Activity() {
                     webLongPressHandler.removeCallbacks(webLongPressTask)
                 }
                 if (maxOf(absDx, absDy) < 26f) {
-                    return super.dispatchTouchEvent(ev)
+                    return webOverlay.dispatchTouchEvent(ev)
                 }
 
                 webLongPressArmed = false
@@ -3075,7 +3076,7 @@ class RearActivity : Activity() {
                 }
 
                 webTouchMode = 2
-                return super.dispatchTouchEvent(ev)
+                return webOverlay.dispatchTouchEvent(ev)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 webLongPressArmed = false
@@ -3107,10 +3108,10 @@ class RearActivity : Activity() {
                     camEv.recycle()
                 }
                 if (systemDoubleTapTakenOver) doubleTaps.onTouchEvent(ev)
-                return super.dispatchTouchEvent(ev)
+                return webOverlay.dispatchTouchEvent(ev)
             }
         }
-        return super.dispatchTouchEvent(ev)
+        return webOverlay.dispatchTouchEvent(ev)
     }
 
     /**
@@ -3203,9 +3204,7 @@ class RearActivity : Activity() {
         if (!::webOverlay.isInitialized) return
         val state = WebSceneStore.load(this)
         val active = WebSceneStore.activeItem(state)
-        webOverlay.applyConfig(dial.config)
-        webOverlay.setBatteryPercent(batteryPercent)
-        webOverlay.applyScene(active, WebSceneStore.effectiveClockPos(state, active))
+        webOverlay.applyScene(active)
         syncWebOverlayState()
     }
 }
