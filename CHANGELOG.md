@@ -7,6 +7,7 @@
   - **Ursache behoben:** `powerReceiver` für den System-Broadcast `ACTION_POWER_CONNECTED` war mit `RECEIVER_NOT_EXPORTED` registriert — unter Android 14/15/16 (`targetSdk 36`) blockiert das System den Broadcast dadurch komplett. Jetzt korrekt als `RECEIVER_EXPORTED` registriert.
   - **Dreifach abgesichert ohne Doppel-Start:** Zusätzlich leitet `RearPanelService` beim Anstecken `ACTION_CHARGE` nach dem Aufwecken an `RearActivity` weiter und `RearActivity` erkennt den Wechsel `nicht ladend → ladend` auch direkt über `ACTION_BATTERY_CHANGED` (mit 1,2-Sekunden-Deduplizierung gegen Stottern).
   - **Sichtbar auch über aktiven Web-Szenen:** Während die 5-Sekunden-Ladeanimation läuft, blendet `RearActivity` ein darüberliegendes `WebSceneOverlayView` kurz aus und direkt danach sauber wieder ein.
+- **Einheitlicher 30-Minuten-Auto-Update-Check mit Push & ETag (`UpdateCheck.kt`, `RearPanelService.kt`):** Prüft jetzt alle 30 Minuten automatisch im Hintergrund sowie beim App-Start per GitHub-ETag (`If-None-Match` / `304`, verbraucht kein API-Limit), sendet einmal pro neuer Version eine Android-Push-Benachrichtigung und zeigt das wegdrückbare Update-Banner (manueller Check blendet es wieder ein).
 - **Konflikt-Erkennung & Google Play AAB (`RearConflictDetector.kt`, Workflow):** Erkennt jetzt zusätzlich die Paket-ID `de.rueckdisplay.app`; GitHub Actions baut neben den APKs jetzt auch signierte `.aab`-Bundles für Google Play (`Backdisplay-Play-AABs` ausschließlich als Actions-Artifact, nicht im öffentlichen Release).
 
 ### English
@@ -14,6 +15,7 @@
   - **Root cause fixed:** `powerReceiver` for `ACTION_POWER_CONNECTED` used `RECEIVER_NOT_EXPORTED`, causing Android 14+ (`targetSdk 36`) to silently drop the system broadcast. Switched to `RECEIVER_EXPORTED`.
   - **Triple fallback with deduplication:** `RearPanelService` now forwards `ACTION_CHARGE` on plug-in after waking the rear screen, and `RearActivity` also catches `not charging → charging` edges via `ACTION_BATTERY_CHANGED` (deduplicated within 1.2s).
   - **Visible over active WebScenes:** Temporarily hides `WebSceneOverlayView` while the 5-second charging animation plays, restoring it immediately afterwards.
+- **Unified 30-minute auto-update check with push & ETag (`UpdateCheck.kt`, `RearPanelService.kt`):** Automatically checks GitHub Releases every 30 minutes in the background and on app resume using ETag (`304 Not Modified`, zero rate-limit burn), sends an Android push notification once per version, and keeps the dismissible banner in sync.
 - **Conflict detector & Google Play AAB (`RearConflictDetector.kt`, workflow):** Added `de.rueckdisplay.app` to conflict detection and added signed `.aab` Google Play bundle builds as a dedicated GitHub Actions artifact (kept out of public releases).
 
 ## v1.0.31 (30.12.2026)
