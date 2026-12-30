@@ -50,6 +50,7 @@ class RearSceneSwitcherOverlay(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val autoCloseTask = Runnable { close() }
     private val thumbCache = HashMap<String, Bitmap>()
+    private val cutoutFraction: Float by lazy { RearGeometry.cutoutFraction(context) }
 
     private val titleView = TextView(context)
     private val closeBtn = TextView(context)
@@ -99,7 +100,7 @@ class RearSceneSwitcherOverlay(
         AppLang.reload(context)
         val w = width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels.coerceAtLeast(Panel.WIDTH)
         val h = height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels.coerceAtLeast(Panel.HEIGHT)
-        val cutout = ((Panel.CUTOUT_RIGHT.toFloat() / Panel.WIDTH.toFloat()) * w).roundToInt()
+        val cutout = (cutoutFraction * w).roundToInt()
         val usableLeft = cutout + 14
         val usableRight = w - 14
         val usableW = (usableRight - usableLeft).coerceAtLeast(240)
