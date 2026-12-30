@@ -1458,16 +1458,25 @@ private fun LazyListScope.generalTabItems(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (rivals.isNotEmpty()) {
                 val names = rivals.joinToString(", ") { r ->
-                    if (r.running) "${r.label} (${AppLang.t("aktiv", "running")})" else r.label
+                    when {
+                        r.onRearDisplay -> "${r.label} (${AppLang.t("auf Rückdisplay aktiv", "active on rear")})"
+                        r.running -> "${r.label} (${AppLang.t("läuft", "running")})"
+                        else -> r.label
+                    }
                 }
+                val hasActiveTakeover = rivals.any { it.onRearDisplay }
                 MiuixSectionCard(
-                    title = AppLang.t("Hinweis: Andere Rückdisplay-App erkannt", "Notice: Rival rear-display app detected"),
+                    title = if (hasActiveTakeover) {
+                        AppLang.t("Konflikt: Andere App auf Rückdisplay aktiv", "Conflict: Another app active on rear display")
+                    } else {
+                        AppLang.t("Hinweis: Andere Rückdisplay-App erkannt", "Notice: Rival rear-display app detected")
+                    },
                 ) {
                     MiuixArrowRow(
                         title = names,
                         summary = AppLang.t(
-                            "Kann nach dem Deaktivieren wieder das Rückdisplay übernehmen. Tippen für App-Info / Beenden.",
-                            "May re-claim the rear display after disabling. Tap to open App Info / Force stop.",
+                            "Übernimmt das Rückdisplay, sobald Backdisplay deaktiviert ist. Tippen für App-Info / Beenden.",
+                            "Takes over the rear display when Backdisplay is disabled. Tap to open App Info / Force stop.",
                         ),
                     ) {
                         activity.openAppDetails(rivals.first().packageName)
