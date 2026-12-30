@@ -773,7 +773,7 @@ class RearActivity : Activity() {
         dial.onMirror = { m ->
             lastMirror = m
             sendMirror()
-            announceGuard(m.aod || m.locked || m.controlCenter, m.controlCenter, m.aod)
+            announceGuard(m.aod || m.locked || m.controlCenter || m.page == RearDialView.PAGE_MEDIA, m.controlCenter, m.aod)
         }
 
         dial.onWeatherRefreshTap = {
@@ -3062,16 +3062,46 @@ class RearActivity : Activity() {
                     return true
                 }
 
-                // 5. Middle vertical swipe UP = Widgets, DOWN = Media Player (works on all HTML scenes + non-scrolling dashboards!)
+                // 5. Configurable middle vertical swipes UP & DOWN (works on all HTML scenes + non-scrolling dashboards!)
                 if (webDownRawX >= cutoutPx && absDy > absDx * 1.05f) {
                     val webCanScroll = webOverlay.isCurrentWebUrl() && webOverlay.canWebScrollVertically(if (dy < 0f) 1 else -1)
-                    val wantsWidgets = dy < 0f && dial.wantsFullscreenWidgetsPage()
-                    val wantsMedia = dy > 0f && dial.hasMediaPage()
-                    if (!webCanScroll && (wantsWidgets || wantsMedia)) {
-                        cancelWebViewTouch(ev)
-                        webTouchMode = 3
-                        forwardStartAndMoveToDial(ev)
-                        return true
+                    if (!webCanScroll) {
+                        val act = if (dy < 0f) cfg.gestureMiddleUp else cfg.gestureMiddleDown
+                        when (act) {
+                            com.newrearui.launcher.data.PanelConfig.GESTURE_WIDGETS -> {
+                                if (dy < 0f && dial.wantsFullscreenWidgetsPage()) {
+                                    cancelWebViewTouch(ev)
+                                    webTouchMode = 3
+                                    forwardStartAndMoveToDial(ev)
+                                    return true
+                                } else if (dial.openWidgetsPage()) {
+                                    cancelWebViewTouch(ev)
+                                    syncWebOverlayState()
+                                    webTouchMode = 5
+                                    return true
+                                }
+                            }
+                            com.newrearui.launcher.data.PanelConfig.GESTURE_MEDIA -> {
+                                if (dy > 0f && dial.hasMediaPage()) {
+                                    cancelWebViewTouch(ev)
+                                    webTouchMode = 3
+                                    forwardStartAndMoveToDial(ev)
+                                    return true
+                                } else if (dial.openMediaPage()) {
+                                    cancelWebViewTouch(ev)
+                                    syncWebOverlayState()
+                                    webTouchMode = 5
+                                    return true
+                                }
+                            }
+                            com.newrearui.launcher.data.PanelConfig.GESTURE_NONE -> Unit
+                            else -> {
+                                cancelWebViewTouch(ev)
+                                triggerRearGestureAction(act)
+                                webTouchMode = 5
+                                return true
+                            }
+                        }
                     }
                 }
 
@@ -3127,6 +3157,8 @@ class RearActivity : Activity() {
             cfg.gestureLeftEdge != com.newrearui.launcher.data.PanelConfig.GESTURE_CAMERA ||
             cfg.gestureRightEdge != com.newrearui.launcher.data.PanelConfig.GESTURE_MOMENTS ||
             cfg.gestureBottomEdge != com.newrearui.launcher.data.PanelConfig.GESTURE_APPS ||
+            cfg.gestureMiddleUp != com.newrearui.launcher.data.PanelConfig.GESTURE_WIDGETS ||
+            cfg.gestureMiddleDown != com.newrearui.launcher.data.PanelConfig.GESTURE_MEDIA ||
             (tl != com.newrearui.launcher.data.PanelConfig.GESTURE_NOTIFICATIONS &&
                 tl != com.newrearui.launcher.data.PanelConfig.GESTURE_CONTROL_CENTER) ||
             (tr != com.newrearui.launcher.data.PanelConfig.GESTURE_CONTROL_CENTER &&
@@ -3176,6 +3208,12 @@ class RearActivity : Activity() {
                 } else if (customEdgeDownX >= panelW * 0.78f && dx < 0f && absDx > absDy * 1.1f) {
                     if (cfg.gestureRightEdge != com.newrearui.launcher.data.PanelConfig.GESTURE_MOMENTS) {
                         matchedAction = cfg.gestureRightEdge
+                    }
+                } else if (customEdgeDownX >= cutoutPx && absDy > absDx * 1.05f) {
+                    if (dy < 0f && cfg.gestureMiddleUp != com.newrearui.launcher.data.PanelConfig.GESTURE_WIDGETS) {
+                        matchedAction = cfg.gestureMiddleUp
+                    } else if (dy > 0f && cfg.gestureMiddleDown != com.newrearui.launcher.data.PanelConfig.GESTURE_MEDIA) {
+                        matchedAction = cfg.gestureMiddleDown
                     }
                 }
                 customEdgeArmed = false
