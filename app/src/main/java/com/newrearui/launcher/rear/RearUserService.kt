@@ -287,15 +287,36 @@ class RearUserService : IRearService.Stub {
         }
         // dropGuest resets it when there was a guest; this covers there being none.
         syncDensity("the panel was hidden")
-        // Actively remove our RearActivity task from display 1 and terminate any lingering :rear
-        // process so Backdisplay's clock / control center / Magic Snap disappear immediately.
+        // Actively remove our RearActivity task(s) from display 1 and terminate ONLY the app's
+        // :rear UI process — NEVER our own Shizuku shell process (which shares the :rear suffix
+        // via UserServiceArgs.processNameSuffix("rear") and runs under UID 2000/0).
         val stackDump = exec("am stack list")
-        val ownTask = StackList.parseTaskId(stackDump, PKG, OwnPanel.ACTIVITY)
-        if (ownTask > 0) {
-            Log.i(TAG, "hide: removing RearActivity task $ownTask")
-            exec("am stack remove $ownTask")
+        val ownTasks = GuestTask.entries(stackDump)
+            .filter { it.pkg == PKG && (it.top.contains(OwnPanel.ACTIVITY) || it.display == Panel.DISPLAY_ID) }
+            .map { it.task }
+            .distinct()
+        if (ownTasks.isNotEmpty()) {
+            for (t in ownTasks) {
+                Log.i(TAG, "hide: removing RearActivity task $t")
+                exec("am stack remove $t")
+            }
+        } else {
+            val ownTask = StackList.parseTaskId(stackDump, PKG, OwnPanel.ACTIVITY)
+            if (ownTask > 0) {
+                Log.i(TAG, "hide: removing RearActivity task $ownTask")
+                exec("am stack remove $ownTask")
+            }
         }
-        exec("pkill -f '${PKG}:rear' 2>/dev/null || true")
+        val myPid = android.os.Process.myPid()
+        exec(
+            "for d in /proc/[0-9]*; do " +
+                "p=${'$'}{d#/proc/}; [ "${'$'}p" = "$myPid" ] && continue; " +
+                "u=${'$'}(awk '/^Uid:/{print ${'$'}2}' "${'$'}d/status" 2>/dev/null); " +
+                "[ "${'$'}u" = "0" ] || [ "${'$'}u" = "2000" ] && continue; " +
+                "c=${'$'}(tr '\0' ' ' < "${'$'}d/cmdline" 2>/dev/null); " +
+                "case "${'$'}c" in '${PKG}:rear'*) kill -9 "${'$'}p" 2>/dev/null ;; esac; " +
+                "done",
+        )
     }
 
     /**
@@ -303,6 +324,7 @@ class RearUserService : IRearService.Stub {
      * broadcast, perhaps `am stack list`, perhaps `wm density`) that took that thread with it.
      */
     override fun update(payload: String) {
+        if (hiddenOnPurpose) return
         // Kept like show()'s, so a later show(lastPayload) — endGuest's — does not bring
         // back an older config (its portalDpi with it).
         lastPayload = payload
@@ -6599,6 +6621,12 @@ class RearUserService : IRearService.Stub {
             exec("input -d ${Panel.DISPLAY_ID} keyevent KEYCODE_WAKEUP 2>/dev/null || true")
         }
         return ok
+    }
+
+    override fun rearTopPackage(displayId: Int): String {
+        if (displayId < 0) return ""
+        val entries = GuestTask.entries(exec("am stack list"))
+        return entries.firstOrNull { it.display == displayId && it.pkg.isNotEmpty() }?.pkg.orEmpty()
     }
 
     /**
