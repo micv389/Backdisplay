@@ -440,18 +440,19 @@ class WebSceneOverlayView(
             }
             // Subtract the global quick-position preset reference so clockOffsetX/Y fine-tune cleanly
             // without double-shifting when sharing offsets with the standard Clock screen.
+            val dpToPanel = PanelConfig.PANEL_DP
             val presetRefX = when (horizMode) {
-                -1 -> -165f
-                1 -> 165f
+                -1 -> -52f
+                1 -> 52f
                 else -> 0f
             }
             val presetRefY = when (vertMode) {
-                -1 -> -145f
-                1 -> 145f
+                -1 -> -58f
+                1 -> 58f
                 else -> 0f
             }
-            val fineClockX = cfg.clockOffsetX - presetRefX
-            val fineClockY = cfg.clockOffsetY - presetRefY
+            val fineClockX = (cfg.clockOffsetX - presetRefX) * dpToPanel
+            val fineClockY = (cfg.clockOffsetY - presetRefY) * dpToPanel
 
             val face = PanelType.face(resources, cfg.theme, cfg.font)
             nowDate.time = System.currentTimeMillis()
@@ -605,8 +606,8 @@ class WebSceneOverlayView(
                     1 -> clockTopY - 20f * s
                     else -> clockBottomY + dateSz * 1.15f
                 }.coerceIn(dateSz + 14f * s, h - 18f * s)
-                val dx = baseX + cfg.dateOffsetX * sx
-                val dy = defaultDateY + cfg.dateOffsetY * sy
+                val dx = baseX + cfg.dateOffsetX * dpToPanel * sx
+                val dy = defaultDateY + cfg.dateOffsetY * dpToPanel * sy
                 canvas.save()
                 if (kotlin.math.abs(cfg.dateRotation) > 0.1f) {
                     canvas.rotate(cfg.dateRotation, dx, dy)
@@ -619,8 +620,8 @@ class WebSceneOverlayView(
             if (showBattery) {
                 val bScale = cfg.batteryScale.coerceIn(0.65f, 2.0f)
                 val defaultBx = if (vertMode == -1 && horizMode == 1) safeLeft + 112f * s else w - 92f * s
-                val bx = defaultBx + cfg.batteryOffsetX * sx
-                val by = (44f * s) + cfg.batteryOffsetY * sy
+                val bx = defaultBx + cfg.batteryOffsetX * dpToPanel * sx
+                val by = (44f * s) + cfg.batteryOffsetY * dpToPanel * sy
                 val bw = 54f * s * bScale
                 val bh = 26f * s * bScale
                 val tint = cfg.infoBatteryTint
@@ -666,8 +667,8 @@ class WebSceneOverlayView(
                 subPaint.setShadowLayer(8f * s, 0f, 2f * s, 0xCC000000.toInt())
                 canvas.drawText(
                     "$batteryPercent%",
-                    battRect.left - 10f * s + cfg.batteryPctOffsetX * sx,
-                    by + subPaint.textSize * 0.34f + cfg.batteryPctOffsetY * sy,
+                    battRect.left - 10f * s + cfg.batteryPctOffsetX * dpToPanel * sx,
+                    by + subPaint.textSize * 0.34f + cfg.batteryPctOffsetY * dpToPanel * sy,
                     subPaint,
                 )
                 subPaint.textAlign = Paint.Align.CENTER
