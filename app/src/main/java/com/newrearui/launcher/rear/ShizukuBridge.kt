@@ -114,6 +114,13 @@ class ShizukuBridge(private val context: Context) {
                 p
             }
             rpcExecutor.execute {
+                val allowed = gate(status())
+                if (!allowed) {
+                    // Connected solely for a one-off control action (e.g. restore/remove Xiaomi app
+                    // or hide). Keep the binder alive for that call, but never arm frontSwipe,
+                    // rear updates, or keep-alive supervision while Backdisplay is disabled.
+                    return@execute
+                }
                 runCatching { svc.migrateComponents() }
                 portalApps?.let { b -> runCatching { svc.setPortalApps(b) } }
                 notices?.let { b -> runCatching { svc.setNotices(b, "") } }
@@ -144,7 +151,7 @@ class ShizukuBridge(private val context: Context) {
         }
         override fun onServiceDisconnected(name: ComponentName?) {
             synchronized(bindLock) { service = null }
-            bindWhenReachable()
+            if (gate(status())) bindWhenReachable()
         }
     }
 
@@ -205,7 +212,7 @@ class ShizukuBridge(private val context: Context) {
             synchronized(bindLock) {
                 if (svc == null || service === svc) service = null
             }
-            bindWhenReachable()
+            if (gate(status())) bindWhenReachable()
         }
     }
 
@@ -275,6 +282,7 @@ class ShizukuBridge(private val context: Context) {
 
     /** Bind now if Shizuku is reachable, or the moment its binder arrives. */
     private fun bindWhenReachable() {
+        if (!gate(status())) return
         if (status().ready) bind() else {
             synchronized(bindLock) { bindWanted = true }
             armBinderListener()
@@ -303,7 +311,11 @@ class ShizukuBridge(private val context: Context) {
     }
 
     fun hide() {
-        synchronized(bindLock) { pending = null }
+        synchronized(bindLock) {
+            pending = null
+            bindWanted = false
+            lastPayload = null
+        }
         toPanel(RearActivity.ACTION_FINISH)
         val svc = service ?: if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
             awaitService(3_000)
@@ -352,6 +364,39 @@ class ShizukuBridge(private val context: Context) {
             if (installed) svc.restoreXiaomiRearApp() else svc.removeXiaomiRearApp()
         } catch (e: Exception) {
             Log.e(TAG, "xiaomi rear app change failed", e); handleRemoteFailure(e, svc); false
+        }
+    }
+
+    /** Top package currently stacked on the rear display via `am stack list`, or null if unavailable. */
+    fun rearTopPackage(): String? {
+        val id = rearDisplayId()
+        if (id < 0) return null
+        val svc = service ?: return null
+        return try {
+            svc.rearTopPackage(id)?.takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            Log.w(TAG, "rearTopPackage failed: ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * Cleanly unbinds and tears down the Shizuku UserService process (remove = true)
+     * when Backdisplay is disabled so zero shell touch/getevent watchers or overlays remain.
+     */
+    fun disconnectUserService() {
+        synchronized(bindLock) {
+            pending = null
+            bindWanted = false
+            lastPayload = null
+            service = null
+        }
+        runCatching {
+            if (Shizuku.pingBinder()) {
+                Shizuku.unbindUserService(args, connection, true)
+            }
+        }.onFailure {
+            Log.w(TAG, "unbindUserService failed: ${it.message}")
         }
     }
 
@@ -553,6 +598,7 @@ class ShizukuBridge(private val context: Context) {
      * Costs nothing when the display is already on, which is most of the time.
      */
     fun wake(reason: String = ""): Boolean {
+        if (!gate(status())) return false
         // In a pocket (pocket mode switched the back off for it): a notification, the
         // charger, always-on after the lock — none of them lights the back inside it. What
         // arrived meanwhile is in the panel's list when the pocket is left, the slider up.
