@@ -1967,7 +1967,7 @@ private fun LazyListScope.generalTabItems(
                 )
                 if (config.parallaxTilt && kind == BackdropKind.VIDEO && config.video.margin <= 0f) {
                     Text(
-                        text = "This clip was cut without a margin, so parallax enlarges it slightly. Edit video, then Use it, to keep it sharp.",
+                        text = AppLang.tr("This clip was cut without a margin, so parallax enlarges it slightly. Edit video, then Use it, to keep it sharp."),
                         fontSize = 12.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -2233,7 +2233,7 @@ private fun LazyListScope.systemTabItems(activity: MainActivity) {
                         else -> ""
                     }
                     Text(
-                        text = statusPrefix + "Open-Meteo lookup (place name is sent there to search)",
+                        text = statusPrefix + AppLang.tr("Open-Meteo lookup (place name is sent there to search)"),
                         fontSize = 12.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -2516,13 +2516,13 @@ private fun LazyListScope.screensTabItems(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             Text(
-                                text = title,
+                                text = AppLang.tr(title),
                                 fontSize = 15.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MiuixTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = subtitle,
+                                text = AppLang.tr(subtitle),
                                 fontSize = 12.5.sp,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
@@ -2721,14 +2721,14 @@ private fun LazyListScope.glassTabItems(activity: MainActivity) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Preset",
+                        text = AppLang.tr("Preset"),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                         color = MiuixTheme.colorScheme.onSurface,
                     )
                     if (activePreset < 0) {
                         Text(
-                            text = "Custom",
+                            text = AppLang.tr("Custom"),
                             fontSize = 12.sp,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -3119,7 +3119,7 @@ private fun GlassElementOverrideRow(
     val summary = when {
         !groupEnabled -> "Group toggle is off"
         !ov.enabled -> "Glass off"
-        ov.custom -> "Custom · ${(ov.style.opaqueness * 100f).roundToInt()}% opq · ${ov.style.blur.roundToInt()}px blur"
+        ov.custom -> AppLang.t("Eigene · ${(ov.style.opaqueness * 100f).roundToInt()}% Deckkr. · ${ov.style.blur.roundToInt()}px Unschärfe", "Custom · ${(ov.style.opaqueness * 100f).roundToInt()}% opq · ${ov.style.blur.roundToInt()}px blur")
         else -> "Using global glass"
     }
 
@@ -3127,8 +3127,8 @@ private fun GlassElementOverrideRow(
 
     Column(modifier = Modifier.fillMaxWidth()) {
         BasicComponent(
-            title = title,
-            summary = summary,
+            title = AppLang.tr(title),
+            summary = AppLang.tr(summary),
             enabled = sectionEnabled,
             endActions = {
                 Row(
@@ -3136,7 +3136,7 @@ private fun GlassElementOverrideRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = if (expanded && sectionEnabled) "Hide" else "Tune",
+                        text = if (expanded && sectionEnabled) AppLang.tr("Hide") else AppLang.tr("Tune"),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = if ((ov.custom || expanded) && sectionEnabled) MiuixTheme.colorScheme.primary
@@ -3519,7 +3519,7 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                                     activity.setWebSceneClockPos(activeWebScene.id, pos)
                                     activity.writeConfig { it.copy(clockOffsetX = 0f, clockOffsetY = 0f) }
                                 } else {
-                                    val (ox, oy) = quickOffsetsForPos(pos, leftX = -115f, rightX = 115f, topY = -95f, bottomY = 95f)
+                                    val (ox, oy) = quickOffsetsForPos(pos, leftX = -165f, rightX = 165f, topY = -145f, bottomY = 145f)
                                     activity.writeConfig { it.copy(clockOffsetX = ox, clockOffsetY = oy) }
                                 }
                             },
@@ -3665,7 +3665,7 @@ private fun LazyListScope.clockTabItems(activity: MainActivity) {
                                 selected = quickPosFromOffsets(config.dateOffsetX, config.dateOffsetY, 95f, 90f),
                                 showOff = false,
                                 onSelect = { pos ->
-                                    val (ox, oy) = quickOffsetsForPos(pos, leftX = -115f, rightX = 95f, topY = -95f, bottomY = 125f)
+                                    val (ox, oy) = quickOffsetsForPos(pos, leftX = -165f, rightX = 155f, topY = -145f, bottomY = 165f)
                                     activity.writeConfig { it.copy(dateOffsetX = ox, dateOffsetY = oy) }
                                 },
                             )
@@ -4088,7 +4088,7 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                 summary = if (config.alwaysOn) {
                     "Only available when Always-on display is off"
                 } else {
-                    "Flip face-down (front covered, rear open) to peek AOD for ${config.flipToPeekSeconds}s; turns off immediately when flipped back"
+                    AppLang.t("Handy umdrehen (Front verdeckt, Rückseite frei), um AOD für ${config.flipToPeekSeconds}s anzuzeigen; schaltet beim Zurückdrehen sofort aus", "Flip face-down (front covered, rear open) to peek AOD for ${config.flipToPeekSeconds}s; turns off immediately when flipped back")
                 },
                 checked = !config.alwaysOn && config.flipToPeek,
                 enabled = !config.alwaysOn,
@@ -4257,7 +4257,7 @@ private fun LazyListScope.aodTabItems(activity: MainActivity) {
                 summary = if (config.lowBatteryAodCutoff <= 0) {
                     "Off"
                 } else {
-                    "Pause AOD and cap timeout to 10s at or below ${config.lowBatteryAodCutoff}% unplugged"
+                    AppLang.t("Pausiert AOD und begrenzt Timeout auf 10 s ab ${config.lowBatteryAodCutoff}% Akku (ohne Kabel)", "Pause AOD and cap timeout to 10s at or below ${config.lowBatteryAodCutoff}% unplugged")
                 },
                 onClick = {
                     val labels = cutoffOptions.map { if (it == 0) "Off" else "$it%" }
@@ -4382,7 +4382,7 @@ internal fun MiuixButton(
         modifier = modifier,
     ) {
         Text(
-            text = text,
+            text = AppLang.tr(text),
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -4400,7 +4400,7 @@ internal fun MiuixSectionCard(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = title,
+            text = AppLang.tr(title),
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.78f),
@@ -4484,8 +4484,8 @@ internal fun MiuixSwitchRow(
     SuperSwitch(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        title = title,
-        summary = summary,
+        title = AppLang.tr(title),
+        summary = summary?.let { AppLang.tr(it) },
         enabled = enabled && LocalSettingsEnabled.current,
     )
 }
@@ -4501,8 +4501,8 @@ internal fun MiuixSwitchWithColorRow(
 ) {
     val enabled = LocalSettingsEnabled.current
     BasicComponent(
-        title = title,
-        summary = summary,
+        title = AppLang.tr(title),
+        summary = summary?.let { AppLang.tr(it) },
         enabled = enabled,
         endActions = {
             Row(
@@ -4528,8 +4528,8 @@ internal fun MiuixArrowRow(
     onClick: () -> Unit,
 ) {
     SuperArrow(
-        title = title,
-        summary = summary,
+        title = AppLang.tr(title),
+        summary = summary?.let { AppLang.tr(it) },
         enabled = LocalSettingsEnabled.current,
         onClick = onClick,
     )
@@ -4557,8 +4557,8 @@ internal fun MiuixColorRow(
 ) {
     val enabled = LocalSettingsEnabled.current
     BasicComponent(
-        title = title,
-        summary = summary,
+        title = AppLang.tr(title),
+        summary = summary?.let { AppLang.tr(it) },
         enabled = enabled,
         endActions = {
             Row(
@@ -4573,7 +4573,7 @@ internal fun MiuixColorRow(
                         color = MiuixTheme.colorScheme.secondaryContainer,
                     ) {
                         Text(
-                            text = "Reset",
+                            text = AppLang.tr("Reset"),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = MiuixTheme.colorScheme.onSurface,
@@ -4629,14 +4629,14 @@ internal fun MiuixPillsRow(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = label,
+                text = AppLang.tr(label),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface.copy(alpha = dimAlpha),
             )
             if (subtitle != null) {
                 Text(
-                    text = subtitle,
+                    text = AppLang.tr(subtitle),
                     fontSize = 12.5.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = dimAlpha),
                 )
@@ -4679,9 +4679,10 @@ internal fun MiuixPillsRow(
                             .clickable(enabled = enabled) { onSelect(i) },
                         contentAlignment = Alignment.Center,
                     ) {
+                        val trTitle = AppLang.tr(title)
                         Text(
-                            text = title,
-                            fontSize = if (options.size >= 5 || options.any { it.length >= 8 }) 12.5.sp else 14.sp,
+                            text = trTitle,
+                            fontSize = if (options.size >= 5 || options.any { AppLang.tr(it).length >= 8 }) 12.5.sp else 14.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (selected) MiuixTheme.colorScheme.onSurface.copy(alpha = dimAlpha)
                             else MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = dimAlpha),
@@ -4731,14 +4732,14 @@ internal fun MiuixClockStyleRow(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = label,
+                text = AppLang.tr(label),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface.copy(alpha = dimAlpha),
             )
             if (subtitle != null) {
                 Text(
-                    text = subtitle,
+                    text = AppLang.tr(subtitle),
                     fontSize = 12.5.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = dimAlpha),
                 )
@@ -4851,7 +4852,7 @@ internal fun MiuixSliderRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = label,
+                text = AppLang.tr(label),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface.copy(alpha = dimAlpha),
@@ -4875,7 +4876,7 @@ internal fun MiuixSliderRow(
                     modifier = Modifier.padding(end = 4.dp),
                 ) {
                     Text(
-                        text = "Reset",
+                        text = AppLang.tr("Reset"),
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = MiuixTheme.colorScheme.onSurface.copy(alpha = dimAlpha),
