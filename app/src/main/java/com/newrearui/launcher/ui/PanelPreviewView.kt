@@ -166,6 +166,7 @@ class PanelPreviewView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        webOverlay.setDisplayActive(true)
         dial.invalidate()
         invalidate()
         if (!realMedia) post { if (!realMedia) fakeMedia() }
@@ -178,6 +179,7 @@ class PanelPreviewView @JvmOverloads constructor(
         portalAnim?.cancel()
         portalAnim = null
         portalAt(portalTo)
+        webOverlay.setDisplayActive(false)
         peek.release()
         super.onDetachedFromWindow()
     }
@@ -496,6 +498,10 @@ class PanelPreviewView @JvmOverloads constructor(
 
     fun setWebSceneHidden(hidden: Boolean) {
         webOverlay.setSystemHidden(hidden)
+    }
+
+    fun setWebSceneActive(active: Boolean) {
+        webOverlay.setDisplayActive(active)
     }
 
     fun releaseWebPreview() {
