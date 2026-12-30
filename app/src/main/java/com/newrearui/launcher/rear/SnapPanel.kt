@@ -157,6 +157,7 @@ class SnapPanel(private val host: Host) {
         host.redraw()
     }
 
+    fun openNow(nowMs: Long) { if (hasItems && !slide.heading) { slide.show(true, nowMs); host.redraw() } }
     fun close(nowMs: Long) { if (slide.heading) { slide.show(false, nowMs); free = ""; host.redraw() } }
 
     // ---- brought in from the right on the clock page: the view hands the drag over ----------
