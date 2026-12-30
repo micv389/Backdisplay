@@ -145,14 +145,15 @@ class WeatherApi(
 
     private fun reverseGeocodeCity(latitude: Double, longitude: Double): String {
         if (forecastUrl.host != "api.open-meteo.com") return ""
-        val key = "${nearKm(latitude)},${nearKm(longitude)}"
+        val apiLang = if (AppLang.isGerman()) "de" else "en"
+        val key = "${nearKm(latitude)},${nearKm(longitude)},$apiLang"
         synchronized(cacheLock) {
             if (key == cachedReverseKey && cachedReverseCity.isNotBlank()) return cachedReverseCity
         }
         val url = "https://api.bigdatacloud.net/data/reverse-geocode-client".toHttpUrl().newBuilder()
             .addQueryParameter("latitude", nearKm(latitude))
             .addQueryParameter("longitude", nearKm(longitude))
-            .addQueryParameter("localityLanguage", "en")
+            .addQueryParameter("localityLanguage", apiLang)
             .build()
         val body = get(url) ?: return ""
         val city = runCatching {
@@ -248,7 +249,7 @@ class WeatherApi(
             .addPathSegments("v1/search")
             .addQueryParameter("name", query.trim())
             .addQueryParameter("count", "1")
-            .addQueryParameter("language", "en")
+            .addQueryParameter("language", if (AppLang.isGerman()) "de" else "en")
             .addQueryParameter("format", "json")
             .build()
         val body = get(url) ?: return null
