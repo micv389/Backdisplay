@@ -3244,7 +3244,11 @@ class RearActivity : Activity() {
         val active = WebSceneStore.activeItem(state)
         webOverlay.applyConfig(dial.config)
         webOverlay.setBatteryPercent(batteryPercent)
-        webOverlay.applyScene(active, WebSceneStore.effectiveClockPos(state, active))
+        webOverlay.applyScene(
+            active,
+            WebSceneStore.effectiveClockPos(state, active),
+            WebSceneStore.countdownsJson(state),
+        )
         syncWebOverlayState()
     }
 }
