@@ -52,6 +52,7 @@ class RearPanelService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var displays: DisplayManager
+    private var stoppedEarly = false
 
     /** Watchdog's own memory of the last observed state, so it can tell a genuine
      *  transition from a repeated reading — see ensurePlaced(). */
@@ -248,6 +249,13 @@ class RearPanelService : Service() {
             notification(),
             android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
         )
+        if (com.newrearui.launcher.ui.Setup.isPanelDisabled(this) ||
+            com.newrearui.launcher.ui.Setup.shownByXiaomi(this)
+        ) {
+            stoppedEarly = true
+            stopSelf()
+            return
+        }
         val app = Graph.of(this)
         // Step samples and slider edits also write config. Neither should enumerate installed apps.
         val loader = PortalAppsLoader(this) { app.bridge.setPortalApps(it) }.also { portalApps = it }
@@ -936,6 +944,12 @@ class RearPanelService : Service() {
 
     /** Watchdog-only pass: no fetch, just make sure the panel is still up. */
     private fun safeSupervise() {
+        if (com.newrearui.launcher.ui.Setup.isPanelDisabled(this) ||
+            com.newrearui.launcher.ui.Setup.shownByXiaomi(this)
+        ) {
+            stopSelf()
+            return
+        }
         try {
             val app = Graph.of(this)
             if (app.bridge.ensureOnRear()) Log.w(TAG, "panel was on the main display — moved back")
@@ -1218,7 +1232,7 @@ class RearPanelService : Service() {
         runCatching { unregisterReceiver(mirrorReceiver) }
         runCatching { unregisterReceiver(langReceiver) }
         portalApps?.stop()
-        displays.unregisterDisplayListener(displayListener)
+        if (::displays.isInitialized) displays.unregisterDisplayListener(displayListener)
         pocket?.stop()
         pocket = null
         flipPeek?.stop()
