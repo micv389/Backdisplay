@@ -517,9 +517,13 @@ class WebSceneOverlayView(
                     val defaultCy = safeArea.centerY
                     val useHyperOsFace = hyperOsClockFaces.isCustomFace(cfg.clockFace)
 
+                    val dateFollows = showDate && cfg.dateAnchor == PanelConfig.ANCHOR_FOLLOW_CLOCK
+                    val dateReserveH = if (dateFollows) (30f * face.scale * cfg.dateScale.coerceIn(0.65f, 2.0f) + 22f) else 0f
+                    val clockSafe = ClockAnchorLayout.reserveDateSpace(safeArea, clockAnchor, dateReserveH)
+
                     if (useHyperOsFace) {
                         nowCal.timeInMillis = nowDate.time
-                        customClockArea.set(safeArea.left, 50f, safeArea.right, ph - 32f)
+                        customClockArea.set(safeArea.left, 72f, safeArea.right, ph - 64f)
                         hyperOsClockFaces.aodBand(cfg.clockFace, defaultCx, customClockArea, customBandBox)
                         val rawBox = if (!customBandBox.isEmpty) {
                             ClockAnchorLayout.Box(customBandBox.left, customBandBox.top, customBandBox.right, customBandBox.bottom)
@@ -528,16 +532,25 @@ class WebSceneOverlayView(
                         }
                         val pivotX = rawBox.centerX
                         val pivotY = rawBox.centerY
-                        val scaledBox = ClockAnchorLayout.scaleRotateBox(
+                        var effScale = scale
+                        var scaledBox = ClockAnchorLayout.scaleRotateBox(
                             rawBox.left, rawBox.top, rawBox.right, rawBox.bottom,
-                            pivotX, pivotY, scale, rotDeg,
+                            pivotX, pivotY, effScale, rotDeg,
                         )
-                        val place = ClockAnchorLayout.resolveAnchor(scaledBox, safeArea, clockAnchor, fineClockDx, fineClockDy)
+                        val fitFactor = ClockAnchorLayout.fitScale(scaledBox, clockSafe, minFactor = 0.65f)
+                        if (fitFactor < 0.995f) {
+                            effScale *= fitFactor
+                            scaledBox = ClockAnchorLayout.scaleRotateBox(
+                                rawBox.left, rawBox.top, rawBox.right, rawBox.bottom,
+                                pivotX, pivotY, effScale, rotDeg,
+                            )
+                        }
+                        val place = ClockAnchorLayout.resolveAnchor(scaledBox, clockSafe, clockAnchor, fineClockDx, fineClockDy)
                         finalClockBox = place.box
 
                         canvas.save()
                         canvas.translate(place.dx, place.dy)
-                        if (kotlin.math.abs(scale - 1f) > 0.005f) canvas.scale(scale, scale, pivotX, pivotY)
+                        if (kotlin.math.abs(effScale - 1f) > 0.005f) canvas.scale(effScale, effScale, pivotX, pivotY)
                         if (kotlin.math.abs(rotDeg) > 0.1f) canvas.rotate(rotDeg, pivotX, pivotY)
                         hyperOsClockFaces.draw(
                             canvas = canvas,
@@ -579,16 +592,25 @@ class WebSceneOverlayView(
                             val rawBot = if (cfg.clockSeconds) y2 + textSz * 0.58f else y2 + textSz * 0.10f
                             val pivotX = defaultCx
                             val pivotY = (rawTop + rawBot) * 0.5f
-                            val scaledBox = ClockAnchorLayout.scaleRotateBox(
+                            var effScale = scale
+                            var scaledBox = ClockAnchorLayout.scaleRotateBox(
                                 defaultCx - halfW, rawTop, defaultCx + halfW, rawBot,
-                                pivotX, pivotY, scale, rotDeg,
+                                pivotX, pivotY, effScale, rotDeg,
                             )
-                            val place = ClockAnchorLayout.resolveAnchor(scaledBox, safeArea, clockAnchor, fineClockDx, fineClockDy)
+                            val fitF = ClockAnchorLayout.fitScale(scaledBox, clockSafe, minFactor = 0.65f)
+                            if (fitF < 0.995f) {
+                                effScale *= fitF
+                                scaledBox = ClockAnchorLayout.scaleRotateBox(
+                                    defaultCx - halfW, rawTop, defaultCx + halfW, rawBot,
+                                    pivotX, pivotY, effScale, rotDeg,
+                                )
+                            }
+                            val place = ClockAnchorLayout.resolveAnchor(scaledBox, clockSafe, clockAnchor, fineClockDx, fineClockDy)
                             finalClockBox = place.box
 
                             canvas.save()
                             canvas.translate(place.dx, place.dy)
-                            if (kotlin.math.abs(scale - 1f) > 0.005f) canvas.scale(scale, scale, pivotX, pivotY)
+                            if (kotlin.math.abs(effScale - 1f) > 0.005f) canvas.scale(effScale, effScale, pivotX, pivotY)
                             if (kotlin.math.abs(rotDeg) > 0.1f) canvas.rotate(rotDeg, pivotX, pivotY)
                             canvas.drawText(hh, defaultCx, y1, timePaint)
                             canvas.drawText(mm, defaultCx, y2, timePaint)
@@ -626,7 +648,7 @@ class WebSceneOverlayView(
                                 defaultCx - halfW, rawTop, defaultCx + halfW, rawBot,
                                 pivotX, pivotY, scale, rotDeg,
                             )
-                            val place = ClockAnchorLayout.resolveAnchor(scaledBox, safeArea, clockAnchor, fineClockDx, fineClockDy)
+                            val place = ClockAnchorLayout.resolveAnchor(scaledBox, clockSafe, clockAnchor, fineClockDx, fineClockDy)
                             finalClockBox = place.box
 
                             canvas.save()
