@@ -1,17 +1,6 @@
 package com.newrearui.launcher.ui
 
-import android.content.Context
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -103,26 +92,6 @@ private fun WebScenesManagerCard(activity: MainActivity) {
                 }
             }
 
-            val activeScene = WebSceneStore.activeItem(webState)
-            if (activeScene != null) {
-                val currentPos = WebSceneStore.effectiveClockPos(webState, activeScene)
-                ClockPositionGrid(
-                    title = AppLang.t("Uhr & Datum Position („${activeScene.title}“)", "Clock & Date position (“${activeScene.title}”)"),
-                    selected = currentPos,
-                    showOff = true,
-                    onSelect = { pos ->
-                        activity.setWebSceneClockPos(activeScene.id, pos)
-                    },
-                )
-                Text(
-                    text = AppLang.t(
-                        "Schrift, Farbe, Größe, Sekunden & Feinversatz kommen aus dem Uhr-Tab. Auf der Rückseite 0,45 s halten öffnet den Screen-Wechsler.",
-                        "Font, color, size, seconds & fine offset come from the Clock tab. Hold 0.45s on the rear screen to open the screen switcher.",
-                    ),
-                    fontSize = 11.5.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
 
             if (webState.customItems.isNotEmpty()) {
                 Text(
@@ -152,14 +121,6 @@ private fun WebScenesManagerCard(activity: MainActivity) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        SceneThumbThumbnail(
-                            assetPath = WebSceneStore.thumbFor(entry),
-                            contentDescription = entry.title,
-                            modifier = Modifier
-                                .width(64.dp)
-                                .height(42.dp)
-                                .clip(RoundedCornerShape(10.dp)),
-                        )
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -231,77 +192,48 @@ private fun WebScenesManagerCard(activity: MainActivity) {
                 modifier = Modifier.padding(top = 6.dp),
             )
 
-            val previewCardShape = RoundedCornerShape(16.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 WebSceneStore.BUILTIN_SCENES.chunked(2).forEach { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         rowItems.forEach { scene ->
                             val isActive = activeId == scene.id
-                            Box(
+                            Row(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .aspectRatio(1.56f)
-                                    .clip(previewCardShape)
+                                    .clip(cardShape)
                                     .background(if (isActive) activeBg else idleBg)
                                     .border(
-                                        width = if (isActive) 2.dp else 1.dp,
-                                        color = if (isActive) accentBlue
-                                        else if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f),
-                                        shape = previewCardShape,
+                                        1.dp,
+                                        if (isActive) accentBlue.copy(alpha = 0.65f)
+                                        else if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
+                                        cardShape,
                                     )
                                     .clickable {
                                         activity.setActiveWebScene(if (isActive) null else scene.id)
-                                    },
-                            ) {
-                                SceneThumbThumbnail(
-                                    assetPath = WebSceneStore.thumbFor(scene),
-                                    contentDescription = scene.title,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(
-                                            Brush.verticalGradient(
-                                                colors = listOf(
-                                                    Color.Black.copy(alpha = 0.08f),
-                                                    Color.Black.copy(alpha = 0.18f),
-                                                    Color.Black.copy(alpha = 0.80f),
-                                                ),
-                                            ),
-                                        ),
-                                )
-                                if (isActive) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(8.dp)
-                                            .clip(CircleShape)
-                                            .background(accentBlue)
-                                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                                    ) {
-                                        Text(
-                                            text = AppLang.t("Aktiv", "Active"),
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White,
-                                        )
                                     }
-                                }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
                                 Text(
                                     text = scene.title,
                                     fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White,
+                                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isActive) accentBlue else MiuixTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomStart)
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    modifier = Modifier.weight(1f),
                                 )
+                                if (isActive) {
+                                    Text(
+                                        text = "●",
+                                        fontSize = 10.sp,
+                                        color = accentBlue,
+                                    )
+                                }
                             }
                         }
                         if (rowItems.size == 1) {
@@ -346,7 +278,6 @@ private fun WebSceneEditorDialog(
         mutableIntStateOf(opts.indexOf(initial.reloadSec).coerceAtLeast(0))
     }
     var safeArea by remember(initial) { mutableStateOf(initial.safeArea) }
-    var clockPos by remember(initial) { mutableStateOf(initial.clockPos) }
 
     val scaleValues = listOf(0, 60, 75, 85, 100)
     val optValues = listOf(WebSceneItem.OPT_SOFT, WebSceneItem.OPT_FOCUS, WebSceneItem.OPT_OFF)
@@ -437,13 +368,6 @@ private fun WebSceneEditorDialog(
                 onSelect = { reloadIdx = it },
             )
 
-            ClockPositionGrid(
-                title = AppLang.t("Uhr- & Datum-Position", "Clock & Date position"),
-                selected = clockPos,
-                showOff = true,
-                onSelect = { clockPos = it },
-            )
-
             MiuixSwitchRow(
                 title = AppLang.t("Kamera-Safe-Area", "Camera safe area"),
                 summary = AppLang.t(
@@ -477,7 +401,6 @@ private fun WebSceneEditorDialog(
                                     optMode = optValues[optIdx],
                                     reloadSec = reloadValues[reloadIdx],
                                     safeArea = safeArea,
-                                    clockPos = clockPos,
                                 ),
                             )
                         }
@@ -601,45 +524,3 @@ internal fun ClockPositionGrid(
         }
     }
 }
-
-
-private val sceneThumbCache = ConcurrentHashMap<String, ImageBitmap>()
-
-@Composable
-internal fun SceneThumbThumbnail(
-    assetPath: String,
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    var bitmap by remember(assetPath) { mutableStateOf(sceneThumbCache[assetPath]) }
-    LaunchedEffect(assetPath) {
-        if (bitmap == null && assetPath.isNotBlank()) {
-            val loaded = withContext(Dispatchers.IO) {
-                loadSceneThumbBitmap(context, assetPath)
-            }
-            if (loaded != null) {
-                sceneThumbCache[assetPath] = loaded
-                bitmap = loaded
-            }
-        }
-    }
-    val bmp = bitmap
-    if (bmp != null) {
-        Image(
-            bitmap = bmp,
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
-            modifier = modifier,
-        )
-    } else {
-        Box(modifier = modifier.background(Color(0xFF151822)))
-    }
-}
-
-private fun loadSceneThumbBitmap(context: Context, assetPath: String): ImageBitmap? =
-    runCatching {
-        context.assets.open(assetPath).use { stream ->
-            BitmapFactory.decodeStream(stream)?.asImageBitmap()
-        }
-    }.getOrNull()
