@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v1.0.17 (30.12.2026)
+
+### Deutsch
+- **Hauptscreen „Uhr“ wieder sauber sichtbar & einstellbar:** Die 3×3-Schnellposition (`±52 dp` / `±58 dp`) und die Verschiebegrenzen (`±140 dp` / `±120 dp`) wurden exakt an den `PANEL_DP`-Faktor (2,8125 px/dp) angepasst. Dadurch rutscht die Uhr auf dem normalen Uhr-Hauptscreen nicht mehr aus dem Bild, alle 9 Stile, Größe und Verschieberegler reagieren sofort synchron auf dem Uhr-Screen und allen HTML-Szenen (alte `+165/+145 dp`-Werte werden beim Start automatisch korrigiert).
+- **Wetter-Standortfreigabe direkt beim Auswählen:** Die Optionen für den gewählten Hauptscreen stehen jetzt direkt unter „Aktiver Hauptscreen“ (über den HTML-Szenen). Beim Auswählen von **Wetter** fragt die App automatisch nach der Standort-Freigabe, zeigt den Standort-Status direkt an und lädt Live-Wetter sofort in die Vorschau (statt „Sample“).
+
+### English
+- **Fixed invisible Clock on main Clock screen:** Calibrated 3×3 quick-position offsets (`±52 dp` / `±58 dp`) and slider bounds (`±140 dp` / `±120 dp`) to match `PANEL_DP` (2.8125 px/dp), keeping the clock cleanly inside every corner on both the standard Clock screen and HTML/Web scenes (automatically recovering legacy `+165/+145 dp` values on startup).
+- **Direct Weather location prompt & live preview fetch:** Moved selected-screen options right under "Active Main Screen" (above HTML scenes), automatically prompt for location access when picking **Weather**, display clear location status with a one-tap Allow/Refresh row, and fetch live weather directly into the front preview.
+
 ## v1.0.16 (30.12.2026)
 
 ### Deutsch
