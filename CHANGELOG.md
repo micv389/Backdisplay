@@ -1,5 +1,31 @@
 # Verlauf / Changelog
 
+## v1.0.27 (30.12.2026)
+
+### Deutsch
+- **Dual-APK-Build (Standard + Full) gegen Google-Play-Protect-Blockierung:** Ab sofort baut GitHub Actions automatisch zwei signierte APKs pro Release mit identischer Paket-ID (Wechsel jederzeit per Drüberinstallieren ohne Datenverlust):
+  - **`Backdisplay_Standard_v*.apk`:** Entfernt den `NotificationListenerService` komplett aus dem Manifest (`app/src/standard/AndroidManifest.xml`), damit Google Play Protect das Sideloading aus Telegram/Browsern nicht blockiert. Alle Kernfunktionen (Liquid Glass, 9 Uhren, 14 HTML-Szenen, Countdown-Manager, Wetter, App-Drawer, Kontrollzentrum, 1 Hz AOD, lokaler Timer/Fokus-Timer, Rear Moments & alle 7 Gesten) laufen vollständig; lediglich gespiegelte Benachrichtigungen, Mediaplayer und synchronisierte System-Wecker/-Timer entfallen.
+  - **`Backdisplay_Full_v*.apk`:** Voller Funktionsumfang inklusive Benachrichtigungen, Mediaplayer und synchronisierten System-Weckern/-Timern.
+- **Saubere Standard-Edition-UX:** Einrichtungsassistent überspringt in der Standard-Edition automatisch den Benachrichtigungszugriff; die Bereiche *Benachrichtigungen* und *Medien* zeigen einen klaren Hinweis mit Direktlink zu den Releases, und der Footer zeigt die installierte Edition (`Standard` / `Full`).
+- **Enthält ebenfalls den Fix aus `v1.0.26`:** *„Rückdisplay ausblenden“* beendet Backdisplay sauber und stellt Xiaomis Original-Rückdisplay sofort wieder her.
+
+### English
+- **Dual-APK Build (Standard + Full) to avoid Google Play Protect blocks:** GitHub Actions now automatically builds two signed APKs per release sharing the same package ID (switch in place anytime without losing settings):
+  - **`Backdisplay_Standard_v*.apk`:** Strips `NotificationListenerService` completely from the merged manifest (`app/src/standard/AndroidManifest.xml`) so Play Protect does not block sideloading from Telegram/browsers. Keeps all core features (Liquid Glass, 9 clocks, 14 HTML scenes, Countdown Manager, Weather, App Drawer, Control Center, 1Hz AOD, local Timer/Focus Timer, Rear Moments & all 7 gestures), omitting only mirrored notifications, media player controls, and synced system alarms/timers.
+  - **`Backdisplay_Full_v*.apk`:** Complete feature set including mirrored notifications, media player, and synced system alarms/timers.
+- **Clean Standard Edition UX:** Setup checklist automatically skips Notification Access on Standard builds; Notifications & Media cards explain the difference with a direct Releases link, and the footer displays the active edition (`Standard` / `Full`).
+- **Also includes `v1.0.26` fix:** *Hide rear display* now cleanly closes Backdisplay and immediately restores Xiaomi's stock rear display.
+
+## v1.0.26 (30.12.2026)
+
+### Deutsch
+- **„Rückdisplay ausblenden“ korrigiert:** Beim Wiederherstellen von Xiaomis Original-Rückdisplay (`com.xiaomi.subscreencenter`) wird Backdisplay jetzt vorher sauber beendet und ausgeblendet (`bridge.hide()` + `ACTION_FINISH`), statt sich direkt danach wieder über Xiaomis Anzeige zu legen. Auch die Status-Meldungen wurden auf Deutsch umgestellt.
+- **Installations-Hinweis zu Google Play Protect ergänzt:** Klare Schritt-für-Schritt-Anleitung in `README.md` / `README.en.md` für die Installation per ADB/Shizuku-Installer oder kurz pausiertem Play-Protect-Scan.
+
+### English
+- **Fixed "Hide rear display":** Restoring Xiaomi's stock rear display (`com.xiaomi.subscreencenter`) now cleanly hides and finishes Backdisplay (`bridge.hide()` + `ACTION_FINISH`) instead of immediately re-launching Backdisplay on top of it.
+- **Added Google Play Protect installation note:** Added clear instructions in `README.md` / `README.en.md` for installing via ADB/Shizuku installer or temporarily pausing Play Protect scanning.
+
 ## v1.0.25 (30.12.2026)
 
 ### Deutsch
