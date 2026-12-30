@@ -94,12 +94,13 @@ class ThreeUp(private val maxY: Int) {
                 if (p != null && mx > 0 && my > 0 && my > mx && my > (found?.second ?: 0)) found = p to my
             }
             val add = Regex("""^add device \d+: (\S+)""")
-            val axis = Regex("""(ABS_MT_POSITION_[XY])\s*:.*\bmax (\d+)""")
+            val axis = Regex("""(ABS_MT_POSITION_[XY]|0035|0036)\s*:.*\bmax (\d+)""")
             for (line in dump.lineSequence()) {
                 add.find(line)?.let { close(); path = it.groupValues[1]; mx = -1; my = -1; return@let }
                 axis.find(line)?.let {
                     val max = it.groupValues[2].toInt()
-                    if (it.groupValues[1].endsWith("X")) mx = max else my = max
+                    val k = it.groupValues[1]
+                    if (k.endsWith("X") || k == "0035") mx = max else my = max
                 }
             }
             close()
