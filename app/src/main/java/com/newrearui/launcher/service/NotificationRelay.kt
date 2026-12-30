@@ -273,6 +273,7 @@ class NotificationRelay : NotificationListenerService() {
             maybeUpdateExternalAlarm(sbn)
         }
         val config = ConfigStore(this).load()
+        if (com.newrearui.launcher.ui.Setup.isPanelDisabled(this)) return
         if (!config.showNotifications) return
 
         // Ours would be a loop: the poll service's own ongoing notification is posted
