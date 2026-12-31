@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v1.0.33 (31.12.2026)
+
+### Deutsch
+- **1-Klick-In-App-APK-Update (`UpdateCheck.kt`, `MainActivity.kt`, `MiuixSettingsScreen.kt`, `AndroidManifest.xml`):**
+  - Erkennt im GitHub-Release automatisch die passende Edition (`Backdisplay_Standard_v*.apk` bzw. `Backdisplay_Full_v*.apk`), lädt die APK mit Fortschrittsanzeige direkt in die App herunter und startet sofort den nativen Android-Installer (`FileProvider` + `REQUEST_INSTALL_PACKAGES`) — auch direkt über **Jetzt updaten** in der Push-Benachrichtigung.
+- **Einheitliche Fork-Fußzeile & Workflow-Pflege:**
+  - Dezente zweite Fußzeile `Fork von 896kb/TergoUI & Dustnator/rueckdisplay (MIT)` unter der Versionszeile ergänzt.
+  - `.github/workflows/build-release.yml` auf `actions/setup-java@v5` und `timeout-minutes: 25` aktualisiert.
+
+### English
+- **1-Click In-App APK Self-Updater (`UpdateCheck.kt`, `MainActivity.kt`, `MiuixSettingsScreen.kt`, `AndroidManifest.xml`):**
+  - Automatically matches the installed edition (`Standard` vs. `Full`) from GitHub Releases, downloads the APK with live progress directly inside the app, and launches Android's PackageInstaller via `FileProvider` + `REQUEST_INSTALL_PACKAGES` (also directly from push notifications).
+- **Unified fork attribution & CI maintenance:** Added subtle fork footer line and updated GitHub Actions to `actions/setup-java@v5` with job timeout.
+
 ## v1.0.32 (30.12.2026)
 
 ### Deutsch
