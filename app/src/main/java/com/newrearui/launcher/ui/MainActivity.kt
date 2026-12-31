@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
         AppLang.init(this)
         uiWebSceneState.value = WebSceneStore.load(this)
         uiUpdateState.value = UpdateCheck.state(this)
+        handleAutoUpdateIntent(intent)
 
         setContent {
             MiuixSettingsApp(activity = this)
@@ -314,6 +315,87 @@ class MainActivity : ComponentActivity() {
     internal fun dismissUpdateBanner(tag: String) {
         UpdateCheck.dismiss(this, tag)
         uiUpdateState.value = UpdateCheck.state(this)
+    }
+
+    internal val uiUpdateDownloading = mutableStateOf(false)
+    internal val uiUpdateProgressText = mutableStateOf("")
+    private var pendingInstallApk: java.io.File? = null
+
+    private val unknownSourcesLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        val apk = pendingInstallApk
+        if (apk != null && apk.exists()) {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
+                pendingInstallApk = null
+                launchApkInstallFile(apk)
+            } else {
+                toast(AppLang.t("Installation aus dieser Quelle wurde nicht erlaubt", "Install from this source was not allowed"))
+            }
+        }
+    }
+
+    private fun launchApkInstallFile(apkFile: java.io.File) {
+        try {
+            startActivity(UpdateCheck.installIntent(this, apkFile))
+        } catch (e: Exception) {
+            toast(AppLang.t("Installer konnte nicht geöffnet werden", "Could not open installer"))
+        }
+    }
+
+    internal fun installUpdate(release: UpdateCheck.Release) {
+        if (release.apkUrl.isBlank()) {
+            openRelease(release)
+            return
+        }
+        installApkFromUrl(release.apkUrl, release.tag, release.url)
+    }
+
+    internal fun installApkFromUrl(apkUrl: String, tag: String, fallbackReleaseUrl: String = "") {
+        if (uiUpdateDownloading.value) {
+            toast(AppLang.t("Update wird bereits heruntergeladen…", "Update is already downloading…"))
+            return
+        }
+        uiUpdateDownloading.value = true
+        uiUpdateProgressText.value = AppLang.t("Starte APK-Download…", "Starting APK download…")
+        lifecycleScope.launch {
+            try {
+                val apkFile = UpdateCheck.downloadApk(this@MainActivity, apkUrl, tag) { _, msg ->
+                    runOnUiThread { uiUpdateProgressText.value = msg }
+                }
+                uiUpdateProgressText.value = AppLang.t("Öffne Android-Installer…", "Opening Android installer…")
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                    pendingInstallApk = apkFile
+                    toast(AppLang.t("Bitte einmalig „Aus dieser Quelle zulassen“ aktivieren", "Please allow installing from this source once"))
+                    unknownSourcesLauncher.launch(UpdateCheck.unknownSourcesIntent(this@MainActivity))
+                } else {
+                    launchApkInstallFile(apkFile)
+                }
+            } catch (e: Exception) {
+                toast(AppLang.t("Update-Download fehlgeschlagen: ${e.message ?: ""}", "Update download failed: ${e.message ?: ""}"))
+                if (fallbackReleaseUrl.startsWith("https://")) {
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackReleaseUrl))) }
+                }
+            } finally {
+                uiUpdateDownloading.value = false
+                uiUpdateProgressText.value = ""
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAutoUpdateIntent(intent)
+    }
+
+    private fun handleAutoUpdateIntent(intent: Intent?) {
+        val url = intent?.getStringExtra(UpdateCheck.EXTRA_AUTO_UPDATE_APK)?.trim().orEmpty()
+        val tag = intent?.getStringExtra(UpdateCheck.EXTRA_AUTO_UPDATE_TAG)?.trim().orEmpty()
+        if (url.startsWith("https://")) {
+            intent?.removeExtra(UpdateCheck.EXTRA_AUTO_UPDATE_APK)
+            installApkFromUrl(url, tag)
+        }
     }
 
     internal fun openRelease(release: UpdateCheck.Release) {
