@@ -7,7 +7,7 @@
 **[Deutsch](README.md)** · **[English](README.en.md)**
 
 ### Vollwertiger 120-Hz-Rückdisplay-Launcher für Xiaomi 17 Pro, 17 Pro Max, 18 Pro & 18 Pro Max
-#### Liquid Glass UI · 9 Uhrstile (3×3) · 7 Widgets · App-Drawer · Kontrollzentrum · 14 HTML-Szenen (Countdown-Manager) · Web-/Server-Manager
+#### Liquid Glass UI · 9 Uhrstile (3×3) · 7 Widgets · App-Drawer · Kontrollzentrum · 14 HTML-Szenen · Web-/Server-Manager · 1-Klick-In-App-Updater
 
 [![Release](https://img.shields.io/github/v/release/micv389/Backdisplay?include_prereleases&style=flat-square&color=3b82f6&label=Version)](https://github.com/micv389/Backdisplay/releases)
 [![Downloads](https://img.shields.io/github/downloads/micv389/Backdisplay/total?style=flat-square&color=8b5cf6&label=Downloads)](https://github.com/micv389/Backdisplay/releases)
@@ -84,7 +84,9 @@ Backdisplay erkennt dein Modell automatisch (`RearGeometry` + `XiaomiDevice`) un
 
 ---
 
-## Funktionsumfang (Stand v1.0.31)
+## Funktionsumfang (Stand v1.0.33)
+
+- **1-Klick-In-App-APK-Update & Push-Meldung:** Prüft automatisch GitHub Releases, erkennt selbstständig deine installierte Edition (`Standard` vs. `Full`), lädt die passende APK mit Fortschritt direkt in die App und öffnet den Android-Installer (`FileProvider` + `REQUEST_INSTALL_PACKAGES`) — auch direkt über **Jetzt updaten** in der Push-Benachrichtigung.
 
 - **Designs, Liquid Glass & Hintergründe:** 3 Designs (*Glass, Material You, HyperOS*), Echtzeit-Liquid-Glass-Engine (5 Presets + Einzel-Element-Feintuning), Volltonfarbe, Bild-Zuschnitt, Video-Loop (Linear/Yoyo/Ping-Pong), 4 Live-AGSL-Shader (*Silk, Color bends, Metal, Liquid*), Gyroskop-Parallaxe, Glas-Wettereffekte (*Regen, Sturm, Schnee*) sowie eigene `.ttf`/`.otf`-Schriften.
 - **Hauptscreens, 14 HTML-Szenen & Web-/Server-Manager:**
