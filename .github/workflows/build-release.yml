@@ -10,6 +10,11 @@ on:
         description: 'Versionsname (leer = automatisch aus app/build.gradle.kts)'
         required: false
         default: ''
+      attach_release:
+        description: 'APKs auch bei manuellem Lauf direkt ans GitHub Release (Tag v<version>) anhängen'
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -117,10 +122,26 @@ jobs:
           name: Backdisplay-Play-AABs
           path: play-bundles/*.aab
 
+      - name: Write build summary
+        shell: bash
+        env:
+          VER: ${{ steps.ver.outputs.name }}
+        run: |
+          {
+            echo "### Backdisplay Release-Status (v${VER})"
+            echo ""
+            echo "| Artefakt | Status |"
+            echo "| :--- | :--- |"
+            echo "| Backdisplay Standard APK | \`success\` |"
+            echo "| Backdisplay Full APK | \`success\` |"
+            echo "| Play Store AABs (Artifact) | \`success\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Attach Standard & Full APKs to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.attach_release == 'true'
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          tag_name: v${{ steps.ver.outputs.name }}
           files: release-assets/*.apk
