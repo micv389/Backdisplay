@@ -9,6 +9,10 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.FileProvider
+import android.provider.Settings
+import java.io.File
+import java.io.FileOutputStream
 import com.newrearui.launcher.BuildConfig
 import com.newrearui.launcher.R
 import com.newrearui.launcher.data.AppLang
@@ -18,6 +22,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.OkHttpClient
@@ -29,7 +34,7 @@ import java.util.concurrent.TimeUnit
 
 /** Checks the public GitHub releases for this repository; installation stays user-controlled. */
 object UpdateCheck {
-    data class Release(val tag: String, val name: String, val notes: String, val url: String)
+    data class Release(val tag: String, val name: String, val notes: String, val url: String, val apkUrl: String = "")
 
     data class State(
         val checking: Boolean = false,
@@ -53,6 +58,9 @@ object UpdateCheck {
     private const val RELEASE_NAME = "release_name"
     private const val RELEASE_NOTES = "release_notes"
     private const val RELEASE_URL = "release_url"
+    private const val RELEASE_APK_URL = "release_apk_url"
+    const val EXTRA_AUTO_UPDATE_APK = "extra_auto_update_apk"
+    const val EXTRA_AUTO_UPDATE_TAG = "extra_auto_update_tag"
     private const val DISMISSED_TAG = "dismissed_tag"
     private const val NOTIFIED_TAG = "notified_tag"
     private const val RELEASE_ETAG = "release_etag"
@@ -175,11 +183,19 @@ object UpdateCheck {
             openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val openReleaseIntent = Intent(Intent.ACTION_VIEW, Uri.parse(release.url))
+        val actionIntent = if (release.apkUrl.startsWith("https://")) {
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_AUTO_UPDATE_APK, release.apkUrl)
+                putExtra(EXTRA_AUTO_UPDATE_TAG, release.tag)
+            }
+        } else {
+            Intent(Intent.ACTION_VIEW, Uri.parse(release.url))
+        }
         val releasePi = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID + 1,
-            openReleaseIntent,
+            actionIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val title = AppLang.t("Backdisplay $tagLabel verfügbar", "Backdisplay $tagLabel available")
@@ -195,7 +211,7 @@ object UpdateCheck {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
             .setContentIntent(pi)
-            .addAction(0, AppLang.t("Release öffnen", "View release"), releasePi)
+            .addAction(0, if (release.apkUrl.startsWith("https://")) AppLang.t("Jetzt updaten", "Update now") else AppLang.t("Release öffnen", "View release"), releasePi)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
@@ -257,11 +273,31 @@ object UpdateCheck {
         ) {
             throw IOException("GitHub returned an unexpected release link")
         }
+        val edition = BuildConfig.EDITION_LABEL.lowercase()
+        var matchedApk = ""
+        var fallbackApk = ""
+        val assetsEl = root["assets"]
+        if (assetsEl != null) {
+            runCatching {
+                for (el in assetsEl.jsonArray) {
+                    val obj = el.jsonObject
+                    val aname = (obj["name"] as? JsonPrimitive)?.contentOrNull.orEmpty().trim()
+                    val aurl = (obj["browser_download_url"] as? JsonPrimitive)?.contentOrNull.orEmpty().trim()
+                    if (!aname.lowercase().endsWith(".apk") || !aurl.startsWith("https://")) continue
+                    if (fallbackApk.isEmpty()) fallbackApk = aurl
+                    if (aname.lowercase().contains(edition)) {
+                        matchedApk = aurl
+                        break
+                    }
+                }
+            }
+        }
         return Release(
             tag = tag,
             name = optional("name")?.takeIf(String::isNotBlank) ?: tag,
             notes = optional("body").orEmpty(),
             url = url,
+            apkUrl = matchedApk.ifBlank { fallbackApk },
         )
     }
 
@@ -272,6 +308,7 @@ object UpdateCheck {
             .putString(RELEASE_NAME, release.name)
             .putString(RELEASE_NOTES, release.notes)
             .putString(RELEASE_URL, release.url)
+            .putString(RELEASE_APK_URL, release.apkUrl)
         if (!etag.isNullOrBlank()) ed.putString(RELEASE_ETAG, etag)
         ed.apply()
     }
@@ -285,6 +322,7 @@ object UpdateCheck {
             name = prefs.getString(RELEASE_NAME, null) ?: tag,
             notes = prefs.getString(RELEASE_NOTES, null).orEmpty(),
             url = url,
+            apkUrl = prefs.getString(RELEASE_APK_URL, null).orEmpty(),
         )
     }
 
@@ -360,4 +398,76 @@ object UpdateCheck {
         .replace(Regex("^[ \\t]*[-*]{1}[ \\t]+", RegexOption.MULTILINE), "• ")
         .replace(Regex("\\[([^\\]]+)\\]\\([^)]*\\)"), "$1")
         .trim()
+
+    private val dlHttp = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
+
+    suspend fun downloadApk(
+        context: Context,
+        apkUrl: String,
+        tag: String,
+        onProgress: (Int, String) -> Unit,
+    ): File = withContext(Dispatchers.IO) {
+        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+        dir.listFiles()?.forEach { runCatching { it.delete() } }
+        val cleanTag = tag.trim().replace(Regex("[^A-Za-z0-9._-]"), "").ifBlank { "latest" }
+        val tmp = File(dir, "Backdisplay_$cleanTag.apk.tmp")
+        val out = File(dir, "Backdisplay_$cleanTag.apk")
+        val req = Request.Builder()
+            .url(apkUrl)
+            .header("User-Agent", "Backdisplay/${BuildConfig.VERSION_NAME}")
+            .build()
+        dlHttp.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw IOException("Download HTTP ${resp.code}")
+            val body = resp.body ?: throw IOException("Leere Antwort beim APK-Download")
+            val total = body.contentLength()
+            body.byteStream().use { input ->
+                FileOutputStream(tmp).use { output ->
+                    val buf = ByteArray(32768)
+                    var got = 0L
+                    var lastPct = -1
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        output.write(buf, 0, n)
+                        got += n
+                        val pct = if (total > 0L) ((got * 100L) / total).toInt().coerceIn(2, 99) else 50
+                        if (pct != lastPct) {
+                            lastPct = pct
+                            val mb = String.format(java.util.Locale.GERMAN, "%.1f MB", got / (1024.0 * 1024.0))
+                            val tot = if (total > 0L) String.format(java.util.Locale.GERMAN, " / %.1f MB", total / (1024.0 * 1024.0)) else ""
+                            onProgress(pct, AppLang.t("Lade APK ($mb$tot)…", "Downloading APK ($mb$tot)…"))
+                        }
+                    }
+                }
+            }
+        }
+        val hdr = ByteArray(4)
+        val nRead = tmp.inputStream().use { it.read(hdr) }
+        if (nRead != 4 || hdr[0] != 0x50.toByte() || hdr[1] != 0x4B.toByte() || tmp.length() < 200_000L) {
+            tmp.delete()
+            throw IOException(AppLang.t("Ungültige APK-Datei", "Invalid APK file"))
+        }
+        if (out.exists()) out.delete()
+        if (!tmp.renameTo(out)) {
+            tmp.copyTo(out, overwrite = true)
+            tmp.delete()
+        }
+        out
+    }
+
+    fun installIntent(context: Context, apkFile: File): Intent {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apkFile)
+        return Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
+    fun unknownSourcesIntent(context: Context): Intent =
+        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
 }
