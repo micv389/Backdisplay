@@ -352,13 +352,27 @@ fun MiuixSettingsApp(activity: MainActivity) {
                                     .padding(top = 8.dp, bottom = 6.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(
-                                    text = "Backdisplay (${BuildConfig.EDITION_LABEL}) · micv389 · v${BuildConfig.VERSION_NAME}",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.72f),
-                                    textAlign = TextAlign.Center,
-                                )
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = "Backdisplay (${BuildConfig.EDITION_LABEL}) · micv389 · v${BuildConfig.VERSION_NAME}",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.72f),
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    Text(
+                                        text = AppLang.t(
+                                            "Fork von 896kb/TergoUI & Dustnator/rueckdisplay (MIT)",
+                                            "Fork of 896kb/TergoUI & Dustnator/rueckdisplay (MIT)",
+                                        ),
+                                        fontSize = 10.5.sp,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.56f),
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
                             }
                         }
                     }
@@ -1090,10 +1104,15 @@ private fun LazyListScope.updateBannerItem(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val dlBusy = activity.uiUpdateDownloading.value
+                    val dlTxt = activity.uiUpdateProgressText.value
                     MiuixButton(
-                        text = AppLang.t("Release öffnen", "View release"),
+                        text = if (dlBusy) dlTxt.ifBlank { AppLang.t("Lädt…", "Loading…") }
+                        else if (release.apkUrl.isNotBlank()) AppLang.t("Jetzt direkt updaten", "Update now")
+                        else AppLang.t("Release öffnen", "View release"),
                         primary = true,
-                        onClick = { activity.openRelease(release) },
+                        enabled = !dlBusy,
+                        onClick = { activity.installUpdate(release) },
                         modifier = Modifier.weight(1f),
                     )
                     MiuixButton(
@@ -1216,12 +1235,13 @@ private fun LazyListScope.updateCardItem(activity: MainActivity) {
                             onDismiss = { showChangelog = false },
                             buttons = {
                                 MiuixButton(
-                                    text = AppLang.t("Release öffnen", "Open release"),
+                                    text = if (currentRelease.apkUrl.isNotBlank()) AppLang.t("Jetzt direkt updaten", "Update now")
+                                    else AppLang.t("Release öffnen", "Open release"),
                                     primary = true,
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = {
                                         showChangelog = false
-                                        activity.openRelease(currentRelease)
+                                        activity.installUpdate(currentRelease)
                                     },
                                 )
                                 MiuixButton(
